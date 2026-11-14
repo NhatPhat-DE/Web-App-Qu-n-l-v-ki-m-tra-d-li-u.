@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import SessionApp from './SessionApp'
+import ConfirmationHost from './workspace/ConfirmationHost'
 import { ThemeProvider } from './theme/ThemeContext'
 import './workspace/design.css'
 import './workspace/demoReference.css'
@@ -10,7 +11,7 @@ import './workspace/mvp.css'
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
-      <SessionApp />
+      <SessionApp /><ConfirmationHost />
     </ThemeProvider>
   </StrictMode>
 )

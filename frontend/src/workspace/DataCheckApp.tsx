@@ -101,8 +101,8 @@ function OperationalApp({
 
   useEffect(() => {
     let current = location.hash
-    const change = () => {
-      if (!confirmLeave()) {
+    const change = async () => {
+      if (!await confirmLeave()) {
         history.replaceState(null, '', current || '#/dashboard')
         return
       }
@@ -473,8 +473,8 @@ function OperationalApp({
                 aria-label="Đăng xuất"
                 title="Đăng xuất"
                 disabled={logoutBusy}
-                onClick={() => {
-                  if (confirmLeave()) onLogout()
+                onClick={async () => {
+                  if (await confirmLeave()) onLogout()
                 }}
               >
                 <LogOut size={18} />

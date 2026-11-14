@@ -32,7 +32,7 @@ def require_business_access(request: Request):
             raise HTTPException(403,detail={'code':'FORBIDDEN','message':'Không có quyền thực hiện thao tác.'})
         if session['role']=='data_owner' and request.method not in {'GET','HEAD','OPTIONS'}:
             path=request.url.path
-            allowed='/workflow/' in path or path.endswith('/versions/import') or (path.endswith('/runs') and '/versions/' in path)
+            allowed='/handling/' in path or '/workflow/' in path or path.endswith('/versions/import') or (path.endswith('/runs') and '/versions/' in path)
             if not allowed:raise HTTPException(403,detail={'code':'FORBIDDEN','message':'Data Owner không được sửa cấu hình nghiệp vụ.'})
         if request.method not in {'GET','HEAD','OPTIONS'}:
             check_origin(request)

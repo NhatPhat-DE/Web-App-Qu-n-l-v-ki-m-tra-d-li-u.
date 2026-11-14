@@ -64,6 +64,8 @@ export async function createDataset(input: CreateDatasetInput, signal?: AbortSig
 }
 
 export interface DatasetItem {
+  owner_user_id?:number|null
+  owner_username?:string|null
   id: number
   name: string
   description: string | null
@@ -118,7 +120,8 @@ export async function importVersion(datasetId: number, file: File, batchId?: num
   catch { throw new UploadAcknowledgementError('Không đọc được kết quả nhập. Máy chủ có thể đã lưu phiên bản; hãy kiểm tra danh sách phiên bản trước khi gửi lại.') }
 }
 
-export interface DatasetColumn { id: number; name: string; position: number; description: string | null }
+export interface DatasetColumn {
+  data_type?:string|null; id: number; name: string; position: number; description: string | null }
 export interface InferredColumn {
   column_name: string; position: number
   inferred_type: 'integer' | 'decimal' | 'boolean' | 'date' | 'text' | 'unknown'

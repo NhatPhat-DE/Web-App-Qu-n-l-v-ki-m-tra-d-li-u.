@@ -52,3 +52,6 @@ app.include_router(suppliers_router,prefix='/api',dependencies=[Depends(audited_
 
 from app.routers.admin_users import router as admin_users_router
 app.include_router(admin_users_router, prefix='/api')
+
+from app.routers.manual_handling import router as manual_handling_router
+app.include_router(manual_handling_router,prefix='/api',dependencies=[Depends(audited_business_access)])

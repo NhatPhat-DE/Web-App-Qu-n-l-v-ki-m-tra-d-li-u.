@@ -1,3 +1,4 @@
+import {confirmAction} from './confirmationState'
 import CellValue from './CellValue'
 import {supplierLabel} from './Suppliers'
 import { useEffect, useRef, useState } from 'react'
@@ -106,7 +107,7 @@ export default function UploadDialog({
   const candidates=verified?.versions.filter(v=>!pending?.beforeIds.includes(v.id))??[]
   function useSaved(version:BatchDetail['versions'][number]){if(!dataset||!targetBatch)return;localStorage.removeItem(pendingKey);setPending(null);guard.markSaved();setResult({id:dataset.id,version:version.version_number,versionId:version.id,batchId:targetBatch.id});setStep(3);setError('');onSaved(dataset.id)}
   function viewVersions(){if(dataset)onSaved(dataset.id);onClose();location.hash=dataset&&targetBatch?`#/datasets/${dataset.id}/batches/${targetBatch.id}?tab=intake`:'#/datasets'}
-  function allowRetry(legacy=false){if(!legacy&&(!verified||candidates.length||checking))return;if(!window.confirm('Bạn đã kiểm tra danh sách phiên bản? Yêu cầu trước có thể vẫn hoàn tất muộn; gửi lại có thể tạo thêm phiên bản. Chỉ tiếp tục nếu muốn gửi một yêu cầu mới.'))return;localStorage.removeItem(pendingKey);setPending(null);setVerified(null);setError('');setStep(dataset?(file&&preview?2:1):0)}
+  async function allowRetry(legacy=false){if(!legacy&&(!verified||candidates.length||checking))return;if(!await confirmAction({title:'Gửi lại yêu cầu tải CSV?',message:'Bạn đã kiểm tra danh sách phiên bản? Yêu cầu trước có thể vẫn hoàn tất muộn; gửi lại có thể tạo thêm phiên bản. Chỉ tiếp tục nếu muốn gửi một yêu cầu mới.',confirmLabel:'Gửi yêu cầu mới',cancelLabel:'Tiếp tục kiểm tra phiên bản'}))return;localStorage.removeItem(pendingKey);setPending(null);setVerified(null);setError('');setStep(dataset?(file&&preview?2:1):0)}
   const steps = dataset ? ['Chọn file CSV', 'Xem trước & lưu', 'Hoàn tất'] : ['Thông tin bộ dữ liệu', 'Chọn file CSV', 'Xem trước & lưu', 'Hoàn tất']
   const displayedStep = dataset ? step - 1 : step
 

@@ -121,7 +121,7 @@ def sync_run(c, run_id, actor=None):
     recon_id=c.execute(insert(WorkflowReconciliation).values(batch_id=batch['id'],run_id=run_id,
         identity_config_id=config['id'] if config else None,identity_revision=revision,identity_columns=config['columns'] if config else [],
         eligible=not key_error and not historical,result='HISTORICAL' if historical else 'SAME_VERSION' if same_version else 'BASELINE' if highest is None else 'RECONCILED',reasons=reasons,actor_id=actor['user_id'] if actor else None).returning(WorkflowReconciliation.id)).scalar_one()
-    issues={row['issue_key']:dict(row) for row in c.execute(select(DataIssue).where(DataIssue.batch_id==batch['id']).with_for_update()).mappings()}
+    issues={row['issue_key']:dict(row) for row in c.execute(select(DataIssue).where(DataIssue.batch_id==batch['id'],~DataIssue.issue_key.startswith('manual-violation:')).with_for_update()).mappings()}
     by_id={item['id']:item for item in issues.values()}
     observed_here={}
     for observed in c.execute(select(IssueObservation.issue_id,QualityViolation.row_number).join(QualityViolation,QualityViolation.id==IssueObservation.violation_id).join(QualityRun,QualityRun.id==QualityViolation.run_id).where(QualityRun.dataset_version_id==version['id'])):

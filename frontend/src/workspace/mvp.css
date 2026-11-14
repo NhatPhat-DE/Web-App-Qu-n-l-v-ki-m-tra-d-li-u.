@@ -12,3 +12,10 @@
 .record-problems{margin-top:24px}.record-problems ol{padding-left:24px}.record-problems li{padding:14px 0;border-bottom:1px solid var(--border-subtle,#dbe3ef)}.record-problems p{overflow-wrap:anywhere;white-space:pre-wrap}.record-error-reason{font-weight:600}.record-problems details>p{margin:0 12px 12px}.record-problems .result-disclosure>summary{padding-left:0}
 @media(max-width:768px){.record-inspection .record-values>div{grid-template-columns:1fr;gap:8px}.record-inspection .record-values dd{min-width:0}.run-history>.table-scroll{margin:0 12px 12px}}
 @media(prefers-reduced-motion:reduce){.result-disclosure>summary::before{transition:none}}
+
+.mvp-shell .sidebar-backdrop{position:fixed;inset:0;z-index:59;background:rgba(10,24,40,.45);backdrop-filter:blur(2px);border:0}.mvp-content{font-size:14px}.mvp-content .button-row p{margin:0}.manual-handling-history article{padding:12px 0;border-bottom:1px solid var(--border-subtle)}
+@media(max-width:1000px){.mvp-shell .sidebar:not(.is-open){visibility:hidden;pointer-events:none;transform:translateX(-105%)}.mvp-shell .sidebar.is-open{visibility:visible;pointer-events:auto}.mvp-shell .mobile-menu{display:inline-flex}}
+
+.mvp-content small,.mvp-content th,.mvp-content td,.mvp-content .field>span,.mvp-content .helper-text,.mvp-content .notice,.dialog small,.dialog .field>span,.dialog .helper-text{font-size:14px}.dialog{font-size:14px}
+
+.dialog [data-confirm-cancel]:focus{outline:2px solid var(--primary,#2563eb);outline-offset:2px}

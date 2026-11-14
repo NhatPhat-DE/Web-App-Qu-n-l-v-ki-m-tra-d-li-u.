@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { ButtonHTMLAttributes, DependencyList, ReactNode } from 'react'
 import { AlertCircle, ArrowLeft, ArrowRight, Check, CheckCircle2, CircleDashed, Database, FileSearch, LoaderCircle, X } from 'lucide-react'
+import {confirmAction} from './confirmationState'
 import type { RunSummary } from '../api/runs'
 
 export const number = (value: number | null | undefined) => value == null ? '—' : value.toLocaleString('vi-VN')
@@ -8,7 +9,7 @@ export const date = (value?: string | null, time = true) => value ? new Intl.Dat
 export const ruleLabels: Record<string, string> = { required: 'Không được thiếu', unique: 'Không được trùng', pattern: 'Đúng mẫu định dạng', data_type: 'Đúng kiểu dữ liệu', date_format: 'Đúng ngày tháng', numeric_range: 'Trong khoảng số', allowed_values: 'Thuộc danh sách cho phép' }
 export const typeLabels: Record<string, string> = { integer: 'Số nguyên', decimal: 'Số thập phân', boolean: 'Đúng / sai', date: 'Ngày tháng', text: 'Văn bản', unknown: 'Chưa xác định' }
 const dirtyForms = new Set<string>()
-export const confirmLeave = () => !dirtyForms.size || window.confirm('Bạn có thay đổi chưa lưu. Rời đi và bỏ các thay đổi này?')
+export const confirmLeave = async () => !dirtyForms.size || await confirmAction({title:'Rời trang khi chưa lưu?',message:'Bạn có thay đổi chưa lưu. Rời trang sẽ bỏ những thay đổi này.',confirmLabel:'Bỏ thay đổi và rời trang'})
 export function useDebounced<T>(value: T, delay = 250) {
   const [settled, setSettled] = useState(value)
   useEffect(() => { const timer = window.setTimeout(() => setSettled(value), delay); return () => window.clearTimeout(timer) }, [value, delay])
@@ -36,8 +37,8 @@ export function useFormGuard(dirty: boolean, busy: boolean, onClose: () => void)
   const clearDirty = useDirty(dirty && !saved)
   return {
     markSaved() { setSaved(true); clearDirty() },
-    close() {
-      if (busy || (!saved && dirty && !window.confirm('Bỏ các thay đổi chưa lưu và đóng cửa sổ này?'))) return false
+    async close() {
+      if (busy || (!saved && dirty && !await confirmAction({title:'Đóng biểu mẫu khi chưa lưu?',message:'Bỏ các thay đổi chưa lưu và đóng cửa sổ này?'}))) return false
       clearDirty(); onClose(); return true
     },
   }
@@ -95,13 +96,13 @@ export function Dialog({ title, description, children, onClose, dirty = false, b
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
   useDirty(dirty)
-  function close() { if (!busy && (!dirty || window.confirm('Bỏ các thay đổi chưa lưu và đóng cửa sổ này?'))) onClose() }
+  async function close() { if (!busy && (!dirty || await confirmAction({title:'Đóng biểu mẫu khi chưa lưu?',message:'Bỏ các thay đổi chưa lưu và đóng cửa sổ này?'}))) onClose() }
   useEffect(() => {
     const dialog = ref.current!
     const before = document.activeElement as HTMLElement | null
     dialog.showModal()
-    dialog.querySelector<HTMLElement>('[autofocus], input:not([type="hidden"]), select, textarea')?.focus()
-    return () => { dialog.close(); before?.focus() }
+    dialog.querySelector<HTMLElement>('[data-confirm-cancel], [autofocus], input:not([type="hidden"]), select, textarea')?.focus()
+    return () => { dialog.close(); if(before?.isConnected)before.focus() }
   }, [])
   return <dialog ref={ref} className={`dialog ${wide ? 'dialog-wide' : ''}`} aria-labelledby={id} onKeyDown={event => {
     if (event.key !== 'Tab') return
@@ -114,18 +115,19 @@ export function Dialog({ title, description, children, onClose, dirty = false, b
 }
 export function Field({ label, hint, error, errorId, children, required = false }: { label: string; hint?: string; error?: string; errorId?: string; children: ReactNode; required?: boolean }) {
   const [validation, setValidation] = useState('')
+  const labelId=useId()
   function clear(event: React.FormEvent<HTMLLabelElement>) {
     const control = event.target
     if (control instanceof HTMLInputElement || control instanceof HTMLSelectElement || control instanceof HTMLTextAreaElement) { control.setCustomValidity(''); control.removeAttribute('aria-invalid'); setValidation('') }
   }
   const activeError = error || validation
-  return <label className="field" onInput={clear} onChange={clear} onInvalid={event => {
+  return <label ref={node=>{const control=node?.querySelector('input,select,textarea');if(control&&!control.hasAttribute('aria-label')&&!control.hasAttribute('aria-labelledby'))control.setAttribute('aria-labelledby',labelId)}} className="field" onInput={clear} onChange={clear} onInvalid={event => {
     const control = event.target
     if (control instanceof HTMLInputElement || control instanceof HTMLSelectElement || control instanceof HTMLTextAreaElement) {
       const message = control.validity.valueMissing ? `Vui lòng nhập ${label.toLocaleLowerCase('vi')}.` : control.validity.patternMismatch ? 'Thông tin không được chỉ có khoảng trắng.' : 'Giá trị chưa hợp lệ. Hãy kiểm tra lại.'
       control.setCustomValidity(message); control.setAttribute('aria-invalid', 'true'); setValidation(message)
     }
-  }}><span>{label}{required && <span className="required"> *</span>}</span>{children}{activeError && <small id={errorId} className="field-validation" role="alert">{activeError}</small>}{hint && !activeError && <small>{hint}</small>}</label>
+  }}><span id={labelId}>{label}{required && <span className="required"> *</span>}</span>{children}{activeError && <small id={errorId} className="field-validation" role="alert">{activeError}</small>}{hint && !activeError && <small>{hint}</small>}</label>
 }
 export function DatasetMark({ name, small = false }: { name: string; small?: boolean }) {
   const tone = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 4

@@ -1,5 +1,78 @@
 # Bàn giao bản CSV tối giản và reset dữ liệu — 12/11/2026
 
+## UI-4 — giao diện MVP A–D, 14/11/2026
+
+Đã triển khai đúng A–D trên nhánh làm việc feat/ui4-mvp. Không migration, không bật workflow/khóa hay thay dữ liệu sẵn có. Web ứng dụng **http://127.0.0.1:5173/**; backend8000 đã khởi động với API xử lý lỗi mới. [Bảo toàn ứng dụng](../.runtime/ui4/application-proof.json): mọi ô gốc giữ nguyên,12 đợt/0 bật theo dõi,0 cấu hình định danh,0 lỗi tự đăng ký; run97=6 bản ghi/4 dòng lỗi/4 lượt vi phạm, run98=6/0/0.
+
+### Thay đổi
+
+- **A:** thay toàn bộ5 confirm() bằng hộp xác nhận trong trang. Mặc định focus ở “Tiếp tục chỉnh sửa”, có focus ring, Tab/Shift+Tab giữ trong hộp, Escape tương đương hủy. Hủy giữ form; xác nhận bỏ thay đổi mới đóng/rời trang. Form sạch hoặc lưu thành công không hỏi thừa. Hủy điều hướng khôi phục URL và nội dung; chấp nhận rời trang đóng form đúng. Giữ cảnh báo gửi lại upload có phản hồi chưa xác định; không xóa cơ chế kiểm tra phiên bản đã lưu/chặn gửi lặp. `beforeunload` cho đóng/reload tab có thay đổi chưa lưu vẫn do trình duyệt xử lý; không hứa thay hộp hệ thống này bằng nội dung trong trang.
+- **B:** form tạo/sửa dataset chọn Owner từ `/api/owners`; hiển thị username Owner ở danh sách/chi tiết. Chỉ gắn tài khoản được chọn; không đoán từ văn bản Owner cũ. Tab Trường hiển thị tên, kiểu cấu hình, mô tả và Bắt buộc. Bắt buộc tính từ required đang bật trong **phạm vi quy tắc được chọn** (quy tắc mẫu hoặc một đợt), không lưu is_required hoặc suy từ toàn bộ các đợt. Kiểu chưa khai báo hiển thị rõ. Admin/Steward sửa mô tả; hủy giữ nội dung. Nhãn Field có liên kết truy cập ổn định, không lấy giá trị textarea/select làm tên điều khiển.
+- **C:** lỗi chưa đăng ký hiển thị “Chưa xử lý”. GET chỉ đọc. Chỉ khi nhận lỗi mới tạo data_issues và IssueEvent MANUAL_CLAIM chứa người nhận/thời điểm. Tận dụng bảng cũ, khóa QualityViolation bằng FOR UPDATE và khóa duy nhất hiện có, lần nhận sau trả409 kèm người nhận. Khóa nội bộ manual-violation:<violation_id> gắn đúng một vi phạm của đúng lần kiểm tra. Không bật workflow, không yêu cầu định danh, không đối soát/ghép lỗi qua phiên bản. Người nhận báo đã sửa chuyển PENDING_RECHECK; đây chưa phải xác minh. Steward/admin đóng/trả lại từ PENDING_RECHECK, bắt buộc ghi lý do và ghi chú/bằng chứng khi đóng. Các thay đổi trạng thái và người/thời điểm/lý do lưu vào lịch sử/audit. Lần kiểm tra/vi phạm gốc không bị chỉnh sửa; nhận file mới hoặc chạy lại không tự đóng/mở/đổi lỗi cũ.
+- **D:** nhãn required thống nhất “Không được thiếu”, gỡ NOT_NULL khỏi nhãn nguồn frontend. “Tải bản đã sửa” chỉ xuất hiện một lần tại tab Phiên bản; hành động đầu trang kết quả dẫn tới xem lỗi. So sánh lấy lại danh sách completed khi mở, giữ lựa chọn A/B hợp lệ trong URL. Menu hẹp đóng mặc định, có overlay mờ và Escape. Bảng cuộn trong vùng riêng; chữ ở các thành phần bổ sung tối thiểu14px.
+
+API mới: `GET /api/datasets/{dataset_id}/runs/{run_id}/handling`; `POST .../violations/{violation_id}/handling/claim`; `PATCH .../violations/{violation_id}/handling/status` với status/note/expected_revision. Không đăng ký lại router workflow cũ, không thêm chốt/mở lại/ngoại lệ.
+
+### Ma trận quyền đã kiểm tra ở server
+
+Các ô là HTTP khi tài nguyên tồn tại và trạng thái đầu vào hợp lệ; đóng/trả lại có lý do, revision đúng.
+
+| Thao tác | admin | data_steward | data_owner | viewer | data_manager |
+|---|---:|---:|---:|---:|---:|
+| Xem lỗi/trạng thái/lịch sử |200|200|200|200|403|
+| Nhận lỗi chưa đăng ký |201|201|201|403|403|
+| Báo đã sửa lỗi mình nhận |200|200|200|403|403|
+| Báo đã sửa lỗi người khác nhận |200|200|403|403|403|
+| Trả PENDING_RECHECK về IN_PROGRESS |200|200|403|403|403|
+| Đóng PENDING_RECHECK thành RESOLVED |200|200|403|403|403|
+| Tạo dataset có Owner |201|201|403|403|403|
+| Sửa Owner/mô tả trường |200|200|403|403|403|
+
+Steward/admin gửi đóng/trả lại thiếu lý do:422. Revision cũ hoặc chuyển không hợp lệ:409. Hai Owner nhận cùng một lỗi: chính xác một201 và một409, một bản ghi và một sự kiện nhận. Server chặn Owner khác báo đã sửa; GUI cũng ẩn thao tác này. UI kiểm tra riêng viewer chỉ xem. Ma trận nhận/đóng/trả lại, quyền Owner/field được tham số hóa trong `backend/tests/test_ui4.py`; quyền supervisor báo đã sửa thay người nhận dùng cùng nhánh server, được kiểm tra bằng6 ca API bổ sung cho mọi vai trò và Owner khác; không coi đó là một lượt nhận việc mới.
+
+### Kiểm thử thực chạy và lệnh
+
+```powershell
+$env:PYTHONPATH='backend;backend/tests;scripts'
+$env:RUN_POSTGRES_TESTS='1'
+backend/.venv/Scripts/python.exe -X utf8 -m pytest backend/tests/test_ui4.py backend/tests/test_item1b.py backend/tests/test_mvp.py backend/tests/test_quality_rules.py -q --tb=short --junitxml=.runtime/ui4/api-final.xml
+```
+
+Đầu ra: **42 passed,1 warning in119.15s**; gồm22 test UI4 và20 test hồi quy. Sau đó chạy thêm `python -m pytest backend/tests/test_ui4.py -k test_matrix_report_assigned_error -q --tb=short`: **6 passed,22 deselected,1 warning in17.66s** ([log](../.runtime/ui4/api-report-matrix.log)). Tổng48 test khác nhau đã đạt; không cộng hai lần các case. Toàn bộ28 case UI4 đã được chạy qua hai lượt này. PostgreSQL riêng từng fixture, quyền dùng session thật, không mock role. Cảnh báo hiện hữu Starlette/httpx deprecation. [Log](../.runtime/ui4/api-final.log), [JUnit](../.runtime/ui4/api-final.xml).
+
+```powershell
+npm --prefix frontend test
+npm --prefix frontend run build
+```
+
+Frontend **91 test:90 passed,1 failed,0 skipped**. Test cũ `HM-02D.1: Unsaved form dirty check preservation` kiểm tra nguyên chuỗi `if (!confirmLeave())` và `if (confirmLeave()) onLogout()` trong DataCheckApp cũ; triển khai mới bắt buộc await để chờ hộp xác nhận trong trang. Giữ nguyên test cũ, không bỏ/xfail hay thêm chuỗi giả để chuyển xanh. Hai test mới kiểm tra promise xác nhận/hủy và chống câu hỏi lặp đều đạt; browser kiểm tra hành vi thực. Vì vậy **chưa thể gọi toàn bộ test frontend đạt**. [Log đầy đủ](../.runtime/ui4/frontend-final.log). TypeScript và production build đạt; JS409.27kB, không thêm thư viện. [Build](../.runtime/ui4/build-final.log).
+
+```powershell
+backend/.venv/Scripts/python.exe -X utf8 scripts/verify_ui4.py
+```
+
+Script tạo PostgreSQL/server/cookie QA riêng, seed từ script Tồn kho riêng, chạy `frontend/verify-ui4.py`, gỡ server và database thử sau cùng; so hash database ứng dụng. Dùng Playwright Python có sẵn tại D:/GeminiRunner/.venv; máy khác truyền `--playwright-python <python-đã-cài-playwright>`. Không cài dependency vào ứng dụng. Cache Vite thử riêng, không dùng chung cache server ứng dụng. **Kết quả cuối: 7 nhóm đạt/11 ảnh, có Tab/Shift+Tab/focus/Enter/Escape, database ứng dụng giữ nguyên và database thử đã gỡ**. [Log chạy lại độc lập](../.runtime/ui4/reproducible-browser-final.log), [verification cuối](../.runtime/webb_ui4_test_73607eaceced4eb09f88766a77bbcc70/artifacts/after/verification.json), [preservation cuối](../.runtime/webb_ui4_test_73607eaceced4eb09f88766a77bbcc70/preservation.json).
+
+Lượt QA còn giữ server để nghiệm thu: **7 nhóm đạt**,11 ảnh; thêm2 ảnh smoke/focus cuối. Chromium headless1366×768 và768×768. Đã chạy: Owner tạo/sửa/list/detail; field kiểu/mô tả/bắt buộc theo scope; form sạch, form dirty, hủy/tiếp tục/đóng, lỗi409 giữ nội dung; rời trang Cancel/Accept, Back/reload; tranh chấp hai tab, Owner báo sửa, Steward trả lại/đóng bắt buộc ghi chú, lịch sử; viewer; POST upload bị mất phản hồi trước khi gửi và sau commit thật, dùng v2 đã lưu không tạo v3; chạy bản mới và giữ lỗi cũ; So sánh nhận lượt mới/giữ A; menu/overlay/Escape và không tràn ngang trang. Native dialog **0**, JS/React error/warning bất ngờ **0**. Có2 console409 chủ động kiểm tra tên trùng/tranh chấp và2 net::ERR_FAILED do tiêm mất phản hồi; không gọi đây là không có mọi console error. [Verification](../.runtime/ui4/artifacts/after/verification.json), [log](../.runtime/ui4/after.log), [smoke](../.runtime/ui4/smoke.log).
+
+### URL và bước QA độc lập
+
+Web QA **http://localhost:5178/**, API8018, database hiện tại trong [manifest](../.runtime/ui4/manifest.json). Đăng nhập ui4_admin hoặc ui4_owner/ui4_steward/ui4_viewer; mật khẩu trong [login.txt](../.runtime/ui4/login.txt), không đưa vào log. Đây là DB riêng; không đổi DATABASE_URL ứng dụng.
+
+- [Dataset1 / Owner](http://localhost:5178/#/datasets/1/batches) và [tab Trường](http://localhost:5178/#/datasets/1/batches?tab=fields). Mở Sửa bộ dữ liệu, sửa bản nháp rồi Hủy: chọn tiếp tục phải giữ nguyên; xác nhận bỏ mới đóng. Dataset2 **Đối chiếu dữ liệu chi nhánh** do test tạo có Owner ui4_steward, dùng để kiểm tra Owner/list/edit.
+- [Lỗi run3](http://localhost:5178/#/datasets/1/batches/2?tab=results&run_id=3): nguồn3 bản ghi/2 dòng lỗi/4 vi phạm. Vi phạm5 đã được ui4_owner nhận/báo sửa, ui4_steward trả lại rồi đóng kèm ghi chú; lịch sử còn đủ. Các lỗi khác chưa đăng ký, có thể nhận để QA độc lập. Chọn viewer không có nút thao tác. File/lượt kiểm tra cũ vẫn giữ4 vi phạm dù một lỗi đã đóng thủ công.
+- [Phiên bản](http://localhost:5178/#/datasets/1/batches/2?tab=intake): cóv2 sạch sau thử mất phản hồi; một nút Tải bản đã sửa. [So sánh](http://localhost:5178/#/datasets/1/batches/1?tab=compare&a=1&b=2) giữ lựa chọn và có lần3 cùng phiên bản2 trong danh sách sau test.
+
+Ảnh đối chiếu: [trước dataset1366](../.runtime/ui4/artifacts/before/dataset-1366.png), [sau Owner1366](../.runtime/ui4/artifacts/after/owner-detail-1366.png); [trước lỗi1366](../.runtime/ui4/artifacts/before/errors-1366.png), [sau lỗi/admin1366](../.runtime/ui4/artifacts/after/errors-admin-1366.png); [xác nhận trong trang](../.runtime/ui4/artifacts/after/inline-confirmation-1366.png), [lịch sử Steward](../.runtime/ui4/artifacts/after/steward-history-1366.png), [tranh chấp](../.runtime/ui4/artifacts/after/claim-conflict-1366.png), [Trường768](../.runtime/ui4/artifacts/after/fields-768.png), [lỗi768](../.runtime/ui4/artifacts/after/errors-768.png), [menu768/overlay](../.runtime/ui4/artifacts/after/menu-open-768.png).
+
+### File và giới hạn
+
+Backend: thêm routers/services manual_handling.py; main.py, access.py; issue_workflow.py loại lỗi thủ công khỏi đối soát cũ. Không schema mới; tận dụng DataIssue/IssueEvent và audit0017. Frontend: confirmationState.ts, ConfirmationHost.tsx, ui.tsx, main.tsx; DatasetFields.tsx, ManualHandling.tsx, MvpApp.tsx, Violations.tsx; UploadDialog.tsx, Results.tsx, DataCheckApp.tsx chuyển các chỗ confirm cũ sang await; EditDialogs.tsx nhãn quy tắc; mvp.css; API auth.ts/datasets.ts. Test: test_ui4.py, conftest.py, ui4.test.mjs, verify-ui4.py, scripts/verify_ui4.py; tài liệu này. Không sửa assertion test cũ.
+
+Chưa kiểm tra Firefox/Safari, screen reader, tải lớn, toàn bộ backend pytest; không lặp toàn bộ chuỗi đóng/trả lại ở768 (đã kiểm tra bố cục/scroll/menu/Trường/lỗi tại768; hành động đầy đủ tại1366). Test frontend còn1 lỗi tĩnh nói trên. Không xóa NT-Tồn kho hoặc thay dữ liệu ứng dụng để nghiệm thu; chỉ A–D theo phạm vi mới. Chưa xác nhận lỗi tab/công cụ QA của UI3 đã hết; UI4 kiểm tra bằng Playwright độc lập và đã thay các confirm gốc. Các database thử chuẩn bị/attempt chỉ nằm ngoài database ứng dụng; server QA5178 còn để QA đọc/thao tác riêng, script chạy độc lập tự xóa DB thử của nó.
+
+---
+
 ## Hạng mục1B — schema và dịch vụ backend, 14/11/2026
 
 Bản này chỉ sửa backend, không thay giao diện/engine, tên bảng/cột hoặc dữ liệu QA. Dựa trên0016: quy tắc mẫu có batch_id=NULL; dữ liệu ứng dụng trước sửa có28 quy tắc thuộc đợt,0 quy tắc mẫu; chưa có API xóa; tên dataset chưa duy nhất. Đã kiểm tra tên trùng bằng lower(name), kết quả0 nhóm, không đổi tên dữ liệu cũ.
