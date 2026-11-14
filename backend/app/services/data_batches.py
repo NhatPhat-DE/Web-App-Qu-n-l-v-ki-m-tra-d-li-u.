@@ -61,7 +61,7 @@ def create_batch(dataset_id: int, data: dict, actor=None) -> dict:
 
     with rule_connection() as connection:
         ds = connection.execute(
-            select(Dataset.id).where(Dataset.id == dataset_id).with_for_update()
+            select(Dataset.id).where(Dataset.id == dataset_id,Dataset.is_deleted.is_(False)).with_for_update()
         ).first()
         if ds is None:
             raise CatalogNotFound()
@@ -88,7 +88,7 @@ def create_batch(dataset_id: int, data: dict, actor=None) -> dict:
                     **{key: rule[key] for key in ('name','rule_type','columns','config','is_active')}))
 
         connection.execute(
-            update(Dataset).where(Dataset.id == dataset_id).values(updated_at=func.now())
+            update(Dataset).where(Dataset.id == dataset_id,Dataset.is_deleted.is_(False)).values(updated_at=func.now())
         )
 
         row = connection.execute(
@@ -108,7 +108,7 @@ def create_batch(dataset_id: int, data: dict, actor=None) -> dict:
 def list_batches(dataset_id: int, page: int = 1, page_size: int = 20, q: str | None = None) -> dict:
     q = prepare_search_query(q)
     with catalog_connection() as connection:
-        ds = connection.execute(select(Dataset.id).where(Dataset.id == dataset_id)).first()
+        ds = connection.execute(select(Dataset.id).where(Dataset.id == dataset_id,Dataset.is_deleted.is_(False))).first()
         if ds is None:
             raise CatalogNotFound()
 
@@ -214,6 +214,7 @@ def list_batches(dataset_id: int, page: int = 1, page_size: int = 20, q: str | N
 
 def get_batch(dataset_id: int, batch_id: int) -> dict:
     with catalog_connection() as connection:
+        if connection.execute(select(Dataset.id).where(Dataset.id==dataset_id,Dataset.is_deleted.is_(False))).first() is None:raise CatalogNotFound()
         batch = connection.execute(
             select(DataBatch).where(
                 DataBatch.id == batch_id,
@@ -300,7 +301,7 @@ def patch_batch(dataset_id: int, batch_id: int, changes: dict, actor=None) -> di
         )
 
         connection.execute(
-            update(Dataset).where(Dataset.id == dataset_id).values(updated_at=func.now())
+            update(Dataset).where(Dataset.id == dataset_id,Dataset.is_deleted.is_(False)).values(updated_at=func.now())
         )
 
         updated = connection.execute(

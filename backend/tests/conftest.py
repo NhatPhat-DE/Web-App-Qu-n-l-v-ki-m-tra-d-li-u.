@@ -36,3 +36,5 @@ def authenticated_business_tests(request,monkeypatch):
 BUSINESS_TESTS.add('test_mvp')
 
 BUSINESS_TESTS.add('test_run_numbers')
+
+BUSINESS_TESTS.add('test_item1b')

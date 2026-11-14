@@ -26,7 +26,8 @@ def serialize(row):
 def find_run(connection, dataset_id, run_id):
     row = connection.execute(select(QualityRun, DatasetVersion.version_number, DatasetVersion.is_current)
                              .join(DatasetVersion, QualityRun.dataset_version_id == DatasetVersion.id)
-                             .where(QualityRun.id == run_id, DatasetVersion.dataset_id == dataset_id)).mappings().first()
+                             .join(Dataset,Dataset.id==DatasetVersion.dataset_id)
+                             .where(Dataset.is_deleted.is_(False),QualityRun.id == run_id, DatasetVersion.dataset_id == dataset_id)).mappings().first()
     if row is None:
         raise CatalogNotFound()
     return row

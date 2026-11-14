@@ -51,7 +51,7 @@ def invalid_result():
 def quality_summary(dataset_id, run_id, rule_page=1, column_page=1, page_size=20):
     with catalog_connection() as connection:
         connection.execute(text('SET TRANSACTION READ ONLY'))
-        if connection.execute(select(Dataset.id).where(Dataset.id == dataset_id)).first() is None:
+        if connection.execute(select(Dataset.id).where(Dataset.id == dataset_id,Dataset.is_deleted.is_(False))).first() is None:
             raise CatalogNotFound()
         run = find_run(connection, dataset_id, run_id)
         if run['status'] not in ('completed', 'running', 'failed'):

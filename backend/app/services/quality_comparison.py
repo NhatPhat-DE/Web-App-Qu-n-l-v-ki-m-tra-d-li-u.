@@ -77,7 +77,7 @@ def _side(row, version):
 def compare_runs(dataset_id, a_run_id, b_run_id):
     with catalog_connection() as connection:
         connection.execute(text('SET TRANSACTION READ ONLY'))
-        if connection.execute(select(Dataset.id).where(Dataset.id == dataset_id)).first() is None:
+        if connection.execute(select(Dataset.id).where(Dataset.id == dataset_id,Dataset.is_deleted.is_(False))).first() is None:
             raise CatalogNotFound()
         # Resolve both scoped memberships before inspecting completion/results.
         a = find_run(connection, dataset_id, a_run_id)

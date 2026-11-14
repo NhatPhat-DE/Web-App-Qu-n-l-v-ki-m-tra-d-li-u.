@@ -50,7 +50,7 @@ def catalog_connection():
 
 def list_datasets(page: int, page_size: int, q: str | None = None):
     q = prepare_search_query(q)
-    predicates = []
+    predicates = [Dataset.is_deleted.is_(False)]
     if q is not None:
         literal = q.replace('!', '!!').replace('%', '!%').replace('_', '!_')
         predicates.append(or_(*(func.normalize(column).ilike('%' + literal + '%', escape='!')
@@ -72,13 +72,13 @@ def list_datasets(page: int, page_size: int, q: str | None = None):
 
 def dataset_detail(dataset_id: int):
     with catalog_connection() as connection:
-        dataset = connection.execute(select(Dataset).where(Dataset.id == dataset_id)).mappings().first()
+        dataset = connection.execute(select(Dataset).where(Dataset.id == dataset_id,Dataset.is_deleted.is_(False))).mappings().first()
         if dataset is None:
             raise CatalogNotFound()
         batch_count = connection.execute(select(func.count()).select_from(DataBatch).where(
             DataBatch.dataset_id == dataset_id)).scalar_one()
         columns = connection.execute(select(DatasetColumn.id, DatasetColumn.name, DatasetColumn.position,
-                                            DatasetColumn.description).where(DatasetColumn.dataset_id == dataset_id)
+                                            DatasetColumn.description,DatasetColumn.data_type).where(DatasetColumn.dataset_id == dataset_id)
                                      .order_by(DatasetColumn.position)).mappings().all()
         versions = connection.execute(select(DatasetVersion.id, DatasetVersion.dataset_id,
                                              DatasetVersion.batch_id, DatasetVersion.version_number,
@@ -95,6 +95,7 @@ def dataset_detail(dataset_id: int):
 
 def version_rows(dataset_id: int, version_id: int, page: int, page_size: int):
     with catalog_connection() as connection:
+        if connection.execute(select(Dataset.id).where(Dataset.id==dataset_id,Dataset.is_deleted.is_(False))).first() is None:raise CatalogNotFound()
         version = connection.execute(select(DatasetVersion.id).where(
             DatasetVersion.id == version_id, DatasetVersion.dataset_id == dataset_id)).first()
         if version is None:

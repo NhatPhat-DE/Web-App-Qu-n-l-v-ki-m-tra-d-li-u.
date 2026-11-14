@@ -16,13 +16,17 @@ def rule_connection():
                            connect_args={"connect_timeout": 3, "options": "-c timezone=UTC -c statement_timeout=10000"})
     try:
         with engine.begin() as connection:
+            from app.services.audit_context import actor_id
+            if actor_id.get() is not None:
+                from sqlalchemy import text
+                connection.execute(text("SELECT set_config('app.audit_user_id',:id,true)"),{'id':str(actor_id.get())})
             yield connection
     finally:
         engine.dispose()
 
 
 def dataset_header(connection, dataset_id):
-    if connection.execute(select(Dataset.id).where(Dataset.id == dataset_id)).first() is None:
+    if connection.execute(select(Dataset.id).where(Dataset.id == dataset_id,Dataset.is_deleted.is_(False))).first() is None:
         raise CatalogNotFound()
     return connection.execute(select(DatasetColumn.name).where(DatasetColumn.dataset_id == dataset_id)
                               .order_by(DatasetColumn.position)).scalars().all()
@@ -50,11 +54,10 @@ def validate(header, data, *, compile_pattern=True):
 
 
 def scope_batch(connection, dataset_id, batch_id, *, lock=False):
+    if lock:
+        if connection.execute(select(Dataset.id).where(Dataset.id == dataset_id,Dataset.is_deleted.is_(False)).with_for_update()).first() is None:
+            raise CatalogNotFound()
     if batch_id is None:
-        # Serialize template copy with template edits and creation of batches.
-        if lock:
-            if connection.execute(select(Dataset.id).where(Dataset.id == dataset_id).with_for_update()).first() is None:
-                raise CatalogNotFound()
         return None
     query = select(DataBatch).where(DataBatch.id == batch_id, DataBatch.dataset_id == dataset_id)
     if lock: query = query.with_for_update()
@@ -80,7 +83,7 @@ def create_rule(dataset_id, data, batch_id=None):
         result = dict(connection.execute(insert(QualityRule).values(dataset_id=dataset_id, batch_id=batch_id, **data)
                                        .returning(*QualityRule.__table__.columns)).mappings().one())
         bump_revision(connection, batch_id)
-        return result
+        return with_group(result)
 
 
 def list_rules(dataset_id, page, page_size, batch_id=None):
@@ -91,7 +94,7 @@ def list_rules(dataset_id, page, page_size, batch_id=None):
         total = connection.execute(select(func.count()).select_from(QualityRule).where(*predicate)).scalar_one()
         rows = connection.execute(select(QualityRule).where(*predicate)
                                   .order_by(QualityRule.id).limit(page_size).offset((page-1)*page_size)).mappings().all()
-        return {"items": [dict(row) for row in rows], "total": total, "page": page, "page_size": page_size,
+        return {"items": [with_group(row) for row in rows], "total": total, "page": page, "page_size": page_size,
                 'batch_id': batch_id, 'rules_revision': batch['rules_revision'] if batch else None, 'scope': 'batch' if batch else 'template'}
 
 
@@ -107,5 +110,21 @@ def patch_rule(dataset_id, rule_id, changes, batch_id=None):
         validate(header, merged)
         if any(merged[key] != old[key] for key in merged):
             bump_revision(connection, batch_id)
-        return dict(connection.execute(update(QualityRule).where(QualityRule.id == rule_id)
+        return with_group(connection.execute(update(QualityRule).where(QualityRule.id == rule_id)
                                        .values(**merged).returning(*QualityRule.__table__.columns)).mappings().one())
+
+
+def with_group(row):
+    result=dict(row)
+    result['rule_group']={'required':'missing','unique':'duplicate'}.get(result['rule_type'],'invalid_format')
+    return result
+
+
+def delete_rule(dataset_id,rule_id,batch_id=None):
+    from sqlalchemy import delete
+    with rule_connection() as c:
+        scope_batch(c,dataset_id,batch_id,lock=True)
+        row=c.execute(delete(QualityRule).where(QualityRule.id==rule_id,QualityRule.dataset_id==dataset_id,QualityRule.batch_id==batch_id).returning(QualityRule.id)).first()
+        if row is None:raise CatalogNotFound()
+        bump_revision(c,batch_id)
+        return {'id':rule_id,'deleted':True}

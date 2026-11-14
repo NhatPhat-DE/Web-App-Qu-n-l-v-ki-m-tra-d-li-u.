@@ -14,12 +14,12 @@ class UserCreate(BaseModel):
     model_config = ConfigDict(extra='forbid')
     username: StrictStr = Field(max_length=128)
     password: StrictStr = Field(min_length=12, max_length=128, repr=False)
-    role: Literal['admin', 'data_steward', 'data_owner', 'data_manager']
+    role: Literal['admin', 'data_steward', 'data_owner', 'data_manager', 'viewer']
 
 
 class UserPatch(BaseModel):
     model_config = ConfigDict(extra='forbid')
-    role: Literal['admin', 'data_steward', 'data_owner', 'data_manager'] | None = None
+    role: Literal['admin', 'data_steward', 'data_owner', 'data_manager', 'viewer'] | None = None
     is_active: StrictBool | None = None
 
 

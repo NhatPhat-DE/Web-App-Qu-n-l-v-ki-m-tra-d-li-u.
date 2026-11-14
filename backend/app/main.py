@@ -1,6 +1,7 @@
 from uuid import uuid4
 from fastapi import FastAPI, Depends, HTTPException
 from app.access import require_business_access
+from app.services.audit_context import audited_business_access
 from fastapi.exceptions import RequestValidationError
 from fastapi.exception_handlers import request_validation_exception_handler, http_exception_handler
 from fastapi.responses import JSONResponse
@@ -42,12 +43,12 @@ async def validation_error(request,exc):
         return JSONResponse(status_code=422,content={'error':{'code':'INVALID_AUTH_INPUT','message':'Thông tin đăng nhập thiếu hoặc không hợp lệ.'}},headers={'Cache-Control':'no-store'})
     return await request_validation_exception_handler(request,exc)
 app.include_router(health_router, prefix="/api")
-app.include_router(datasets_router, prefix="/api", dependencies=[Depends(require_business_access)])
-app.include_router(rules_router, prefix="/api", dependencies=[Depends(require_business_access)])
-app.include_router(runs_router, prefix="/api", dependencies=[Depends(require_business_access)])
+app.include_router(datasets_router, prefix="/api", dependencies=[Depends(audited_business_access)])
+app.include_router(rules_router, prefix="/api", dependencies=[Depends(audited_business_access)])
+app.include_router(runs_router, prefix="/api", dependencies=[Depends(audited_business_access)])
 
 from app.routers.suppliers import router as suppliers_router
-app.include_router(suppliers_router,prefix='/api',dependencies=[Depends(require_business_access)])
+app.include_router(suppliers_router,prefix='/api',dependencies=[Depends(audited_business_access)])
 
 from app.routers.admin_users import router as admin_users_router
 app.include_router(admin_users_router, prefix='/api')

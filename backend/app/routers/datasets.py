@@ -18,6 +18,7 @@ class ColumnDefinition(BaseModel):
     model_config=ConfigDict(extra='forbid')
     name:StrictStr
     description:StrictStr|None=None
+    data_type:Literal['text','integer','decimal','date','boolean']|None=None
 
 
 class DatasetCreate(BaseModel):
@@ -44,6 +45,8 @@ class DatasetPatch(BaseModel):
 class ColumnPatch(BaseModel):
     model_config = ConfigDict(extra='forbid')
     description: StrictStr | None = None
+    name: StrictStr | None = None
+    data_type:Literal['text','integer','decimal','date','boolean']|None=None
 
 
 class BatchCreate(BaseModel):
@@ -153,6 +156,8 @@ def upload_dataset(
         except DBAPIError as error:
             sqlstate = getattr(error.orig, "sqlstate", None)
             unavailable = error.connection_invalidated or sqlstate is None or sqlstate.startswith("08") or sqlstate in {"57P01", "57P02", "57P03"}
+            if getattr(getattr(error.orig,"diag",None),"constraint_name",None)=="uq_datasets_active_name":
+                return error_response(409,"DATASET_NAME_EXISTS","Tên bộ dữ liệu đã tồn tại (không phân biệt hoa thường).")
             return error_response(503 if unavailable else 500,
                                   "DATABASE_UNAVAILABLE" if unavailable else "DATABASE_ERROR",
                                   "Không thể kết nối cơ sở dữ liệu." if unavailable else "Không thể lưu bộ dữ liệu.")
@@ -178,6 +183,8 @@ def catalog_response(operation, *args):
     except DBAPIError as error:
         sqlstate = getattr(error.orig, "sqlstate", None)
         unavailable = error.connection_invalidated or sqlstate is None or sqlstate.startswith("08") or sqlstate in {"57P01", "57P02", "57P03"}
+        if getattr(getattr(error.orig,"diag",None),"constraint_name",None)=="uq_datasets_active_name":
+            return error_response(409,"DATASET_NAME_EXISTS","Tên bộ dữ liệu đã tồn tại (không phân biệt hoa thường).")
         return error_response(503 if unavailable else 500,
                               "DATABASE_UNAVAILABLE" if unavailable else "DATABASE_ERROR",
                               "Không thể kết nối cơ sở dữ liệu." if unavailable else "Không thể đọc dữ liệu.")
@@ -281,3 +288,18 @@ def upload_batch_version_endpoint(dataset_id: int, batch_id: int, file: UploadFi
         return result if isinstance(result, JSONResponse) else JSONResponse(status_code=201, content=result)
     finally:
         file.file.close()
+
+
+@router.delete('/datasets/{dataset_id}')
+def delete_dataset_endpoint(dataset_id:int,actor=Depends(require_business_access)):
+    return catalog_response(dataset_metadata.soft_delete_dataset,dataset_id)
+
+
+@router.delete('/datasets/{dataset_id}/columns/{column_id}')
+def delete_column_endpoint(dataset_id:int,column_id:int):
+    return catalog_response(dataset_metadata.delete_column,dataset_id,column_id)
+
+
+@router.post('/datasets/{dataset_id}/columns',status_code=201)
+def create_column_endpoint(dataset_id:int,body:ColumnDefinition):
+    return catalog_response(dataset_metadata.create_column,dataset_id,body.model_dump())

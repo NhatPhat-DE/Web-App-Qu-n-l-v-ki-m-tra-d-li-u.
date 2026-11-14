@@ -8,7 +8,7 @@ from app.services.quality_engine import ENGINE_VERSION
 
 def dashboard(batch_ids=None,brand_id=None,store_id=None,data_scope='BUSINESS'):
     with catalog_connection() as c:
-        query = select(DataBatch, Dataset.name.label('dataset_name'),Dataset.data_classification).join(Dataset, Dataset.id == DataBatch.dataset_id)
+        query = select(DataBatch, Dataset.name.label('dataset_name'),Dataset.data_classification).join(Dataset, Dataset.id == DataBatch.dataset_id).where(Dataset.is_deleted.is_(False))
         if batch_ids:
             query = query.where(DataBatch.id.in_(batch_ids))
         known=c.execute(query).mappings().all()

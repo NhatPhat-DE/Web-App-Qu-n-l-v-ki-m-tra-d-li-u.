@@ -1,5 +1,64 @@
 # Bàn giao bản CSV tối giản và reset dữ liệu — 12/11/2026
 
+## Hạng mục1B — schema và dịch vụ backend, 14/11/2026
+
+Bản này chỉ sửa backend, không thay giao diện/engine, tên bảng/cột hoặc dữ liệu QA. Dựa trên0016: quy tắc mẫu có batch_id=NULL; dữ liệu ứng dụng trước sửa có28 quy tắc thuộc đợt,0 quy tắc mẫu; chưa có API xóa; tên dataset chưa duy nhất. Đã kiểm tra tên trùng bằng lower(name), kết quả0 nhóm, không đổi tên dữ liệu cũ.
+
+### Schema/API đã bổ sung
+
+- Migration **0017_mvp_schema.py**: `dataset_columns.data_type` nullable với5 giá trị text/integer/decimal/date/boolean; giữ description đã có; **không thêm is_required**. Tính bắt buộc tiếp tục dựa vào quy tắc required đang bật của phạm vi đang xem.
+- `datasets.is_deleted` NOT NULL DEFAULT false, unique index `lower(name) WHERE is_deleted=false`. Migration khóa bảng trước kiểm tra tên trùng; nếu có thì raise kèm danh sách ID/tên, rollback toàn bộ, không tự sửa. Unique index bảo vệ cả giao dịch đồng thời. Tạo/sửa trùng tên trả409 `DATASET_NAME_EXISTS`. Tên của bản đã xóa có thể dùng cho bản ghi mới; không ghép lịch sử hai bản ghi.
+- Thêm viewer trong model, constraint, API quản trị tài khoản và kiểm tra quyền: chỉ GET/HEAD/OPTIONS. Giữ data_manager chỉ xem tổng hợp và quyền Owner hiện tại.
+- `audit_logs(user_id,action,object_type,object_id,created_at)` có id/FK/index; trigger cùng transaction ghi CREATE/UPDATE/DELETE cho datasets, dataset_columns, quality_rules; ghi STATUS_CHANGE từ issue_events. Xóa mềm ghi DELETE. Request có user_id thực; tác vụ hệ thống không có người thực hiện lưu NULL. Bản sao quy tắc và trường tạo từ CSV cũng có audit. Không ghi audit giả cho dữ liệu lịch sử, không lưu giá trị CSV/mật khẩu trong audit. Rollback không để lại log; timestamp-only cập nhật dataset khi nhận phiên bản không bị ghi thành sửa metadata.
+- Index `datasets.owner_user_id`, `issue_events.issue_id`.
+- `DELETE /api/datasets/{dataset_id}`: xóa mềm, admin/steward; Owner/viewer/Manager bị403. Danh sách/tổng hợp không lấy dataset đã xóa; URL chi tiết, phiên bản, lần kiểm tra và xuất JSON/Excel/CSV lỗi trả404 cho dataset đã xóa. Lịch sử vẫn nằm nguyên trong DB.
+- Quy tắc kiểm tra mọi tên trong JSON columns thuộc đúng dataset_columns qua bộ kiểm tra sẵn có; API create/patch/list thêm `rule_group`: required→missing, unique→duplicate,5 loại còn lại→invalid_format. Không thêm rule_type format, không đổi7 loại/quy tắc hiện có.
+- `POST /datasets/{id}/columns`, `PATCH/DELETE /datasets/{id}/columns/{column_id}` và DELETE quy tắc cấp mẫu/đợt: trường đang được bất kỳ quy tắc nào tham chiếu, kể cả mẫu hoặc tắt, bị409 `COLUMN_USED_BY_RULE` kèm tên quy tắc. Khóa dataset thống nhất với ghi quy tắc để không lọt tham chiếu do thao tác đồng thời. Việc thêm/xóa trường khi đã có phiên bản bị chặn để giữ cách đọc dữ liệu gốc; sửa mô tả/kiểu vẫn được theo quyền hiện tại. Snapshot engine không thêm data_type và không bị viết lại.
+
+**Downgrade có dữ liệu:** đây là rollback tương thích: `alembic downgrade -1` hạ mốc0017→0016 và **giữ các cột/bảng/index/trigger mới**, không bỏ metadata, viewer, cờ xóa mềm hoặc nhật ký. Nâng lại0017 chạy lặp an toàn. DB rỗng mới gỡ các phần bổ sung. Không coi thao tác này là khôi phục schema0016 nguyên dạng khi có dữ liệu. Đã chạy down/up thật trên DB demo có7 phiên bản và audit, hash mọi bảng không đổi.
+
+### File sửa của riêng hạng mục
+
+`backend/migrations/versions/0017_mvp_schema.py`; `models.py`, `main.py`, `access.py`; routers `datasets.py`, `rules.py`, `admin_users.py`; services `audit_context.py`, `dataset_metadata.py`, `dataset_catalog.py`, `dataset_import.py`, `data_batches.py`, `batch_dashboard.py`, `quality_rules.py`, `quality_history.py`, `quality_summary.py`, `quality_comparison.py`, `quality_trend.py`, `error_export.py`, `csv_scope.py`, `issue_workflow.py`; `backend/tests/test_item1b.py`, `conftest.py`; `scripts/seed_inventory.py`, `migrate_item1b.py`; README và tài liệu này. Các thay đổi frontend/seed QA cũ đã có trước hạng mục không thuộc commit1B.
+
+### Backup và triển khai
+
+Backup **`.backups/item1b-20261114-181507/`**: database.dump đã restore thật vào DB tạm và so hash; manifest/RESTORE ghi trước khi nâng schema, result xác nhận các ô gốc không đổi. CSV nằm trong dataset_rows, không có file upload vật lý phải chuyển/xóa. Khôi phục dump vào DB khác bằng pg_restore qua stdin nhị phân, so manifest bằng nv01_migrate.snapshot rồi mới đổi DATABASE_URL; dump ở0016, dùng code tương ứng hoặc nâng0017. Không ghi đè DB ứng dụng.
+
+Đã áp dụng0017 và khởi động backend8000, web5173 giữ nguyên cấu hình. Không seed vào DB ứng dụng. Dữ liệu61/đợt46/run97–98 giữ nguyên; số thứ tự và snapshot không đổi. [Kết quả migration](../.runtime/item1b-migration.json).
+
+### Seed Tồn kho độc lập
+
+Lệnh thực chạy hai lần:
+
+```powershell
+backend/.venv/Scripts/python.exe -X utf8 scripts/seed_inventory.py --database webb_demo_inventory_1b
+```
+
+Database **webb_demo_inventory_1b** riêng, không thay DATABASE_URL của server. Seed dùng khóa advisory để tránh hai tiến trình seed cùng lúc, từ chối DB ứng dụng, không ghi đè dataset trùng tên khác chủ/phân loại. Tài khoản Owner riêng inventory_owner với mật khẩu ngẫu nhiên; không thay tài khoản hiện có, không xuất mật khẩu. Nhãn TEST loại khỏi báo cáo nghiệp vụ mặc định.
+
+Kết quả:1 dataset **Tồn kho**,4 trường có mô tả/data_type,5 chi nhánh;3 quy tắc mẫu required/unique/date_format ISO, sao chép qua create_batch(copy_template_rules=True) thành15 quy tắc riêng.5 đợt có7 phiên bản,5 lần kiểm tra,12 lượt vi phạm lưu trong lịch sử. Có đợt sạch, đợt còn lỗi và đợt bản hiện hành chưa kiểm tra. Kết quả hiện hành đủ điều kiện:9 bản ghi,2 dòng vi phạm,4 lượt vi phạm. Bản sửa chưa kiểm tra không dùng kết quả cũ. Không sinh số liệu UI giả.
+
+CLI hai lần và snapshot mọi bảng giống hệt: [lần1](../.runtime/item1b-seed-1.log), [lần2](../.runtime/item1b-seed-2.log), [proof](../.runtime/item1b-seed-proof.json). Không mở thêm server/UI demo; muốn dùng API trên DB này phải khởi động backend riêng với DATABASE_URL riêng, không đổi kết nối server ứng dụng.
+
+### Kiểm thử thực chạy
+
+- `RUN_POSTGRES_TESTS=1`, `PYTHONPATH=backend;backend/tests;scripts` trong PowerShell; database tạm riêng theo fixture, không skip PostgreSQL.
+- `python -m pytest backend/tests/test_item1b.py -q`: **5 passed**,1 warning,15.76s (sau đó có thay đổi nhỏ kiểm tra đúng scope quy tắc, được bao phủ lại trong lượt toàn bộ cuối). Test gồm seed lặp so hash, partial-unique/soft-delete/report404, guard trường/quy tắc, audit CRUD/rollback và trạng thái lỗi, tài khoản viewer/Owner/Manager thật, downgrade DB có metadata/viewer/log; preflight trùng tên dừng không thay dữ liệu.
+- `python -m pytest backend/tests/test_item1b.py backend/tests/test_auth_api.py backend/tests/test_quality_rules.py backend/tests/test_quality_report.py -q`:30 passed,1 warning,67.49s. [Log](../.runtime/item1b-regression.log).
+- `python -m pytest -q`: lượt đầu **914 passed,77 failed**,1 warning,577.38s; không sửa/bỏ test cũ để chuyển xanh. Đã sửa hồi quy kiểm tra URL không hợp lệ và truy vấn lặp; [7 test xác minh](../.runtime/item1b-path-regression.log) đều đạt. Sửa thêm ngữ cảnh audit cho GET để giữ báo cáo read-only và thứ tự SET TRANSACTION của CSV.
+- **Kết quả toàn bộ trên mã cuối: **925 passed,67 failed,0 skipped** (992 test), cả5 test1B đạt.** Thu thập toàn bộ992 test; chia theo module thành2 tiến trình pytest độc lập trên DB tạm để chạy hết, không loại test nào. Danh sách/tổng kiểm chứng trong [partition](../.runtime/item1b-all-partition.json); [log nhóm1](../.runtime/item1b-final-1.log), [log nhóm2](../.runtime/item1b-final-2.log). [Tổng hợp JUnit](../.runtime/item1b-all-tests-summary.json) kiểm chứng đủ992 test. Nhóm1:40 failed,456 passed,433.14s; nhóm2:27 failed,469 passed,379.74s. Mỗi nhóm có1 warning deprecation Starlette/httpx.
+- Thực chạy Alembic CLI trên DB demo có dữ liệu: [downgrade -1](../.runtime/item1b-populated-down.log), [upgrade head](../.runtime/item1b-populated-up.log), đều exit0; [hash proof](../.runtime/item1b-populated-proof.json).
+- Đối chứng5 test trên nguồn trước hạng mục và migration0016:3 đạt;2 đã lỗi trước (AI route bị tắt, sửa version_id của run bị trigger0016 cấm). Không nới lỏng snapshot/trigger hoặc mở lại AI/workflow để chữa test ngoài phạm vi. [Log đối chứng](../.runtime/item1b-before-comparison.log).
+
+**Phân loại67 test chưa đạt:**42 AI (34 dispatch,8 preview) và20 workflow/identity/đối soát (13 NV02,4 EXP01,3 UX04) gọi router đã bị tắt ở bản CSV MVP trước hạng mục;1 test so sánh cố đổi dataset_version_id của run bị trigger0016 cấm (đối chứng trước sửa cũng lỗi).4 test có kỳ vọng cũ mâu thuẫn yêu cầu1B: test_storage_and_constraints_rollback cho tạo hai dataset cùng tên; test_ct02 dùng cùng tên cho3 dataset; test_invalid_input_and_ownership cho rằng API chưa hỗ trợ đổi tên trường nên chờ422 thay vì409 khi bị quy tắc dùng; test_forbidden_role_and_revoked_session chờ viewer bị403 khi xem báo cáo nhưng yêu cầu mới cho phép xem200. Không sửa, skip hay xfail các test cũ này. Quyền viewer thật, tên duy nhất và guard trường được xác nhận riêng bằng test1B. Cần bảo trì các test hợp đồng cũ như một hạng mục riêng nếu muốn full suite xanh; không mở lại AI/workflow hoặc nới lịch sử để làm xanh trong1B.
+
+[Đối chiếu cuối dữ liệu ứng dụng và health](../.runtime/item1b-final-proof.json): mọi ô gốc khớp backup; run97=6/4/4, run98=6/0/0; API8000 và proxy5173 HTTP200.
+
+**Chưa kiểm tra/giới hạn:** không sửa hoặc nghiệm thu UI viewer/data_type/xóa mềm, không chạy browser/typecheck/build frontend trong tác vụ backend này; không kiểm thử tải lớn. Full suite chưa xanh; không coi hạng mục đã đạt nghiệm thu toàn bộ test. Các bảng/workflow cũ còn nguyên nhưng router bị tắt trong MVP trước đó. Phiên bản cũ của code không hiểu viewer mới; downgrade dữ liệu là tương thích bảo toàn, cần bản code phù hợp để dùng viewer.
+
+---
+
 ## Bổ sung số thứ tự lần kiểm tra và nghiệm thu nhiều lỗi — 14/11/2026
 
 Phần này là bàn giao mới nhất, thay thế cách ghi nhãn `#97/#98` trong phần UI cũ bên dưới. Không reset/xóa dữ liệu trong tác vụ này.

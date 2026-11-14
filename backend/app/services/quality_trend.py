@@ -72,7 +72,7 @@ def fingerprint(snapshot):
 
 def quality_trend(dataset_id,limit=30,version_id=None):
     with catalog_connection() as c:
-        if c.execute(select(Dataset.id).where(Dataset.id==dataset_id)).first() is None:raise CatalogNotFound()
+        if c.execute(select(Dataset.id).where(Dataset.id==dataset_id,Dataset.is_deleted.is_(False))).first() is None:raise CatalogNotFound()
         if version_id is not None and c.execute(select(DatasetVersion.id).where(DatasetVersion.id==version_id,DatasetVersion.dataset_id==dataset_id)).first() is None:raise CatalogNotFound()
         predicate=[DatasetVersion.dataset_id==dataset_id,QualityRun.status=='completed']
         if version_id is not None:predicate.append(QualityRun.dataset_version_id==version_id)

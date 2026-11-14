@@ -14,7 +14,7 @@ from app.services.type_inference import infer_types
 def import_version(dataset_id: int, parsed: ParsedCSV, filename: str, batch_id: int | None = None) -> dict:
     inferred = infer_types(parsed.header, parsed.rows)
     with rule_connection() as connection:
-        if connection.execute(select(Dataset.id).where(Dataset.id == dataset_id).with_for_update()).first() is None:
+        if connection.execute(select(Dataset.id).where(Dataset.id == dataset_id,Dataset.is_deleted.is_(False)).with_for_update()).first() is None:
             raise CatalogNotFound()
 
         target_batch_id = batch_id
@@ -92,7 +92,7 @@ def import_version(dataset_id: int, parsed: ParsedCSV, filename: str, batch_id: 
             ])
 
         connection.execute(update(DataBatch).where(DataBatch.id == target_batch_id).values(updated_at=func.now()))
-        connection.execute(update(Dataset).where(Dataset.id == dataset_id).values(updated_at=func.now()))
+        connection.execute(update(Dataset).where(Dataset.id == dataset_id,Dataset.is_deleted.is_(False)).values(updated_at=func.now()))
 
         return {
             'dataset_id': dataset_id,
@@ -113,6 +113,10 @@ def import_dataset(parsed: ParsedCSV, filename: str, metadata: dict) -> dict:
                            connect_args={"connect_timeout": 3, "options": "-c timezone=UTC -c statement_timeout=10000"})
     try:
         with engine.begin() as connection:
+            from app.services.audit_context import actor_id
+            if actor_id.get() is not None:
+                from sqlalchemy import text
+                connection.execute(text("SELECT set_config('app.audit_user_id',:id,true)"),{'id':str(actor_id.get())})
             dataset_id = connection.execute(insert(Dataset).values(**{'data_classification':'BUSINESS',**metadata}).returning(Dataset.id)).scalar_one()
             batch_id = connection.execute(insert(DataBatch).values(
                 dataset_id=dataset_id,

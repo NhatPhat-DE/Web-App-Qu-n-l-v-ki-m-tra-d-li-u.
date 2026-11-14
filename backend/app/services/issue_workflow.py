@@ -35,7 +35,7 @@ def actor_values(actor):
 
 
 def lock_batch(c, dataset_id, batch_id, require_open=True):
-    if c.execute(select(Dataset.id).where(Dataset.id==dataset_id).with_for_update()).first() is None:
+    if c.execute(select(Dataset.id).where(Dataset.id==dataset_id,Dataset.is_deleted.is_(False)).with_for_update()).first() is None:
         reject(404,'NOT_FOUND','Không tìm thấy bộ dữ liệu.')
     batch=c.execute(select(DataBatch).where(DataBatch.id==batch_id,DataBatch.dataset_id==dataset_id).with_for_update()).mappings().first()
     if not batch:reject(404,'NOT_FOUND','Không tìm thấy đợt dữ liệu.')
@@ -58,7 +58,7 @@ def identity(c, dataset_id):
 def configure_identity(dataset_id, columns, actor):
     steward(actor)
     with rule_connection() as c:
-        if not c.execute(select(Dataset.id).where(Dataset.id==dataset_id).with_for_update()).first():reject(404,'NOT_FOUND','Không tìm thấy bộ dữ liệu.')
+        if not c.execute(select(Dataset.id).where(Dataset.id==dataset_id,Dataset.is_deleted.is_(False)).with_for_update()).first():reject(404,'NOT_FOUND','Không tìm thấy bộ dữ liệu.')
         batches=c.execute(select(DataBatch).where(DataBatch.dataset_id==dataset_id).order_by(DataBatch.id).with_for_update()).mappings().all()
         if any(b['business_state']=='COMPLETED' for b in batches):reject(409,'COMPLETED_BATCH_IDENTITY_LOCK','Cần mở lại các đợt đã hoàn tất trước khi đổi khóa nhận diện.')
         header=c.execute(select(DatasetColumn.name).where(DatasetColumn.dataset_id==dataset_id)).scalars().all()
@@ -280,6 +280,7 @@ def reopen(dataset_id,batch_id,note,actor):
 
 def state(dataset_id,batch_id):
     with rule_connection() as c:
+        if not c.execute(select(Dataset.id).where(Dataset.id==dataset_id,Dataset.is_deleted.is_(False))).first():reject(404,'NOT_FOUND','Không tìm thấy bộ dữ liệu.')
         batch=c.execute(select(DataBatch).where(DataBatch.id==batch_id,DataBatch.dataset_id==dataset_id)).mappings().first()
         if not batch:reject(404,'NOT_FOUND','Không tìm thấy đợt.')
         counts={status:0 for status in STATES}
@@ -294,6 +295,7 @@ def state(dataset_id,batch_id):
 
 def issue_list(dataset_id,batch_id,status=None,page=1):
     with rule_connection() as c:
+        if not c.execute(select(Dataset.id).where(Dataset.id==dataset_id,Dataset.is_deleted.is_(False))).first():reject(404,'NOT_FOUND','Không tìm thấy bộ dữ liệu.')
         if not c.execute(select(DataBatch.id).where(DataBatch.id==batch_id,DataBatch.dataset_id==dataset_id)).first():reject(404,'NOT_FOUND','Không tìm thấy đợt.')
         conditions=[DataIssue.batch_id==batch_id]
         if status:
@@ -306,6 +308,7 @@ def issue_list(dataset_id,batch_id,status=None,page=1):
 
 def issue_detail(dataset_id,batch_id,issue_id):
     with rule_connection() as c:
+        if not c.execute(select(Dataset.id).where(Dataset.id==dataset_id,Dataset.is_deleted.is_(False))).first():reject(404,'NOT_FOUND','Không tìm thấy bộ dữ liệu.')
         item=c.execute(select(DataIssue).where(DataIssue.id==issue_id,DataIssue.dataset_id==dataset_id,DataIssue.batch_id==batch_id)).mappings().first()
         if not item:reject(404,'NOT_FOUND','Không tìm thấy issue.')
         return {'issue':dict(item),'business_state':c.execute(select(DataBatch.business_state).where(DataBatch.id==batch_id)).scalar_one(),'events':[dict(e) for e in c.execute(select(IssueEvent).where(IssueEvent.issue_id==issue_id).order_by(IssueEvent.id)).mappings()],
@@ -314,5 +317,6 @@ def issue_detail(dataset_id,batch_id,issue_id):
 
 def violation_links(dataset_id,run_id):
     with rule_connection() as c:
+        if not c.execute(select(Dataset.id).where(Dataset.id==dataset_id,Dataset.is_deleted.is_(False))).first():reject(404,'NOT_FOUND','Không tìm thấy bộ dữ liệu.')
         if not c.execute(select(QualityRun.id).join(DatasetVersion,DatasetVersion.id==QualityRun.dataset_version_id).where(QualityRun.id==run_id,DatasetVersion.dataset_id==dataset_id)).first():reject(404,'NOT_FOUND','Không tìm thấy lần chạy.')
         return [dict(r) for r in c.execute(select(IssueObservation.violation_id,QualityViolation.row_number,DataIssue.id.label('issue_id'),DataIssue.batch_id,DataIssue.status,DataIssue.identity_config_id).join(DataIssue,DataIssue.id==IssueObservation.issue_id).join(QualityViolation,QualityViolation.id==IssueObservation.violation_id).where(QualityViolation.run_id==run_id)).mappings()]

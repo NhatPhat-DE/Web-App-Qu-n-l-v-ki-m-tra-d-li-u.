@@ -13,7 +13,7 @@ class User(Base):
     __tablename__ = 'users'
     __table_args__ = (
         CheckConstraint("username ~ '^[a-z0-9][a-z0-9_.-]{2,63}$'", name='ck_users_username'),
-        CheckConstraint("role IN ('admin', 'data_steward', 'data_owner', 'data_manager')", name='ck_users_role'),
+        CheckConstraint("role IN ('admin', 'data_steward', 'data_owner', 'data_manager', 'viewer')", name='ck_users_role'),
         CheckConstraint('updated_at >= created_at', name='ck_users_timestamps'),
         UniqueConstraint('username', name='uq_users_username'),
     )
@@ -47,14 +47,16 @@ class Session(Base):
 class Dataset(Base):
     __tablename__ = "datasets"
     __table_args__ = (CheckConstraint("name ~ '[^[:space:]]'", name="ck_datasets_name_nonblank"),
-        CheckConstraint("data_classification IN ('BUSINESS','TEST','UNCLASSIFIED')",name='ck_dataset_classification'))
+        CheckConstraint("data_classification IN ('BUSINESS','TEST','UNCLASSIFIED')",name='ck_dataset_classification'),
+        Index('uq_datasets_active_name',func.lower(text('name')),unique=True,postgresql_where=text('is_deleted=false')))
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(Text)
     description: Mapped[str | None] = mapped_column(Text)
     source: Mapped[str | None] = mapped_column(Text)
     owner: Mapped[str | None] = mapped_column(Text)
     data_classification: Mapped[str] = mapped_column(Text,server_default='UNCLASSIFIED')
-    owner_user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'))
+    owner_user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'),index=True)
+    is_deleted: Mapped[bool] = mapped_column(server_default='false')
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=lambda: datetime.now(timezone.utc))
 
@@ -66,12 +68,14 @@ class DatasetColumn(Base):
         UniqueConstraint("dataset_id", "position", name="uq_dataset_columns_position"),
         CheckConstraint("position >= 1", name="ck_dataset_columns_position"),
         CheckConstraint("name <> ''", name="ck_dataset_columns_name"),
+        CheckConstraint("data_type IN ('text','integer','decimal','date','boolean')",name="ck_dataset_columns_data_type"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     dataset_id: Mapped[int] = mapped_column(ForeignKey("datasets.id"))
     name: Mapped[str] = mapped_column(Text)
     position: Mapped[int]
     description: Mapped[str | None] = mapped_column(Text)
+    data_type: Mapped[str | None] = mapped_column(Text)
 
 
 class Brand(Base):
@@ -307,7 +311,7 @@ class DataIssue(Base):
 class IssueEvent(Base):
     __tablename__ = 'issue_events'
     id: Mapped[int] = mapped_column(primary_key=True)
-    issue_id: Mapped[int] = mapped_column(ForeignKey('data_issues.id'))
+    issue_id: Mapped[int] = mapped_column(ForeignKey('data_issues.id'),index=True)
     action: Mapped[str] = mapped_column(Text)
     from_status: Mapped[str | None] = mapped_column(Text)
     to_status: Mapped[str] = mapped_column(Text)
@@ -350,4 +354,14 @@ class BatchEvent(Base):
     actor_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'))
     actor_label: Mapped[str] = mapped_column(Text)
     evidence: Mapped[dict] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),server_default=func.now())
+
+class AuditLog(Base):
+    __tablename__ = 'audit_logs'
+    __table_args__ = (Index('ix_audit_logs_object','object_type','object_id','created_at'),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'),index=True)
+    action: Mapped[str] = mapped_column(Text)
+    object_type: Mapped[str] = mapped_column(Text)
+    object_id: Mapped[int]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),server_default=func.now())

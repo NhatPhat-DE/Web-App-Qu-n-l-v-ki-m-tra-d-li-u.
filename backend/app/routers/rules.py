@@ -68,3 +68,13 @@ def batch_patch(dataset_id: int, batch_id: int, rule_id: int, body: RulePatch):
     if not changes or any(value is None for value in changes.values()):
         return error_response(422, 'INVALID_INPUT', 'Cần thay đổi hợp lệ, không null.')
     return execute(quality_rules.patch_rule, dataset_id, rule_id, changes, batch_id)
+
+
+@router.delete('/datasets/{dataset_id}/rules/{rule_id}')
+def delete_template_rule(dataset_id:int,rule_id:int):
+    return execute(quality_rules.delete_rule,dataset_id,rule_id)
+
+
+@router.delete('/datasets/{dataset_id}/batches/{batch_id}/rules/{rule_id}')
+def delete_batch_rule(dataset_id:int,batch_id:int,rule_id:int):
+    return execute(quality_rules.delete_rule,dataset_id,rule_id,batch_id)

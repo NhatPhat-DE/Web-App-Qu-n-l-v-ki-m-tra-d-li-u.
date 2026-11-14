@@ -19,6 +19,7 @@ def snapshot_at_start(c,version,batch):
 def context(dataset_id,run_id):
     with rule_connection() as c:
         c.execute(text('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY'))
+        if not c.execute(select(Dataset.id).where(Dataset.id==dataset_id,Dataset.is_deleted.is_(False))).first():raise CatalogNotFound()
         run=c.execute(select(QualityRun).where(QualityRun.id==run_id)).mappings().first()
         version=c.execute(select(DatasetVersion).where(DatasetVersion.id==run['dataset_version_id'],DatasetVersion.dataset_id==dataset_id)).mappings().first() if run else None
         if not version:raise CatalogNotFound()

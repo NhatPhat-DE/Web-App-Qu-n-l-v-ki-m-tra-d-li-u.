@@ -12,6 +12,18 @@ def require_business_access(request: Request):
     if not token: raise HTTPException(401,detail={'code':'UNAUTHENTICATED','message':'Vui lòng đăng nhập.'})
     try:
         with rule_connection() as connection: session=find_session(connection,token)
+        try:dataset_id=int(request.path_params.get('dataset_id',0))
+        except (TypeError,ValueError):dataset_id=0
+        if dataset_id>0:
+            from app.models import Dataset
+            from sqlalchemy import select
+            with rule_connection() as c:
+                if c.execute(select(Dataset.id).where(Dataset.id==int(dataset_id),Dataset.is_deleted.is_(False))).first() is None:
+                    raise HTTPException(404,detail={'code':'NOT_FOUND','message':'Không tìm thấy bộ dữ liệu.'})
+        if session['role']=='viewer':
+            if request.method not in {'GET','HEAD','OPTIONS'}:
+                raise HTTPException(403,detail={'code':'FORBIDDEN','message':'Viewer chỉ được xem dữ liệu.'})
+            return session
         if session['role']=='data_manager':
             if request.method not in {'GET','HEAD'} or request.url.path!='/api/batch-dashboard':
                 raise HTTPException(403,detail={'code':'FORBIDDEN','message':'Data Manager chỉ được xem tổng hợp.'})
