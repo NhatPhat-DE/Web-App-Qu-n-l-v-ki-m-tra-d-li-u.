@@ -13,7 +13,7 @@ await go(`/datasets/${qa.dataset}/batches/${qa.failed_batch}?tab=intake`,'Engine
 await waitFor(`document.querySelector('.batch-statuses')`)
 assert.ok(await evaluate(`document.querySelector('.batch-statuses').textContent.includes('Lỗi kỹ thuật')`))
 assert.ok(!(await evaluate(`document.querySelector('.batch-statuses').textContent`)).includes('Đạt'))
-await go(`/dashboard?dataset_id=${qa.dataset}`,'Dashboard chất lượng')
+await go(`/dashboard?data_scope=TEST&dataset_id=${qa.dataset}`,'Dashboard chất lượng')
 await waitFor(`document.querySelector('.demo-tiles')&&!document.querySelector('.loading-state')`)
 const tile=await evaluate(`[...document.querySelectorAll('.demo-tile')].find(e=>e.href.includes('/batches/${qa.failed_batch}')).textContent`)
 assert.ok(tile.includes('Lỗi kỹ thuật'));assert.ok(!tile.includes('Đạt'))

@@ -2,6 +2,7 @@ from fastapi import APIRouter, File, Form, UploadFile, Query, Request, Depends
 from app.access import require_business_access
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, StrictStr, StrictBool, Field
+from typing import Literal
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 
 from app.services.csv_reader import CSVValidationError, MAX_FILE_BYTES, parse_csv
@@ -13,12 +14,21 @@ from app.services import data_batches
 router = APIRouter(tags=["datasets"])
 
 
+class ColumnDefinition(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    name:StrictStr
+    description:StrictStr|None=None
+
+
 class DatasetCreate(BaseModel):
     model_config = ConfigDict(extra='forbid')
     name: StrictStr
     description: StrictStr | None = None
     source: StrictStr | None = None
     owner: StrictStr | None = None
+    data_classification:Literal['BUSINESS','TEST','UNCLASSIFIED']='BUSINESS'
+    owner_user_id:int|None=Field(None,gt=0,strict=True)
+    columns:list[ColumnDefinition]|None=Field(None,max_length=1000)
 
 
 class DatasetPatch(BaseModel):
@@ -27,6 +37,8 @@ class DatasetPatch(BaseModel):
     description: StrictStr | None = None
     source: StrictStr | None = None
     owner: StrictStr | None = None
+    data_classification:Literal['BUSINESS','TEST','UNCLASSIFIED']|None=None
+    owner_user_id:int|None=Field(None,gt=0,strict=True)
 
 
 class ColumnPatch(BaseModel):
@@ -55,6 +67,8 @@ def metadata_changes(body):
     changes = body.model_dump(exclude_unset=True)
     if not changes:
         return None, error_response(422, 'EMPTY_PATCH', 'Cần gửi ít nhất một trường metadata để sửa.')
+    if 'data_classification' in changes and changes['data_classification'] is None:
+        return None, error_response(422, 'INVALID_CLASSIFICATION', 'Chọn dữ liệu nghiệp vụ, dữ liệu thử hoặc chưa phân loại.')
     if 'name' in changes and (changes['name'] is None or not changes['name'].strip()):
         return None, error_response(422, 'INVALID_NAME', 'Tên bộ dữ liệu không được null, rỗng hoặc chỉ có khoảng trắng.')
     if any(isinstance(value, str) and '\x00' in value for value in changes.values()):
@@ -79,6 +93,14 @@ def validate_dataset_create(body: DatasetCreate):
             if '\x00' in val:
                 return None, error_response(422, 'INVALID_METADATA', 'Metadata không được chứa ký tự NUL.')
     return data, None
+
+
+@router.get('/owners')
+def owners():
+    from app.models import User
+    from sqlalchemy import select
+    from app.services.quality_rules import rule_connection
+    with rule_connection() as c:return [dict(r) for r in c.execute(select(User.id,User.username,User.role).where(User.is_active,User.role.in_(['data_owner','data_steward','admin']))).mappings()]
 
 
 @router.post('/datasets', status_code=201)

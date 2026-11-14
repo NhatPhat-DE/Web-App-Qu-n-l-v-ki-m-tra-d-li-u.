@@ -46,7 +46,7 @@ def import_version(dataset_id: int, parsed: ParsedCSV, filename: str, batch_id: 
             if batch_row is None or batch_row.dataset_id != dataset_id:
                 raise CatalogNotFound()
 
-        from app.services.issue_workflow import assert_batch_open
+        from app.services.csv_scope import assert_batch_open
         assert_batch_open(connection,target_batch_id)
 
         # Schema verification
@@ -113,7 +113,7 @@ def import_dataset(parsed: ParsedCSV, filename: str, metadata: dict) -> dict:
                            connect_args={"connect_timeout": 3, "options": "-c timezone=UTC -c statement_timeout=10000"})
     try:
         with engine.begin() as connection:
-            dataset_id = connection.execute(insert(Dataset).values(**metadata).returning(Dataset.id)).scalar_one()
+            dataset_id = connection.execute(insert(Dataset).values(**{'data_classification':'BUSINESS',**metadata}).returning(Dataset.id)).scalar_one()
             batch_id = connection.execute(insert(DataBatch).values(
                 dataset_id=dataset_id,
                 name="Đợt 1",

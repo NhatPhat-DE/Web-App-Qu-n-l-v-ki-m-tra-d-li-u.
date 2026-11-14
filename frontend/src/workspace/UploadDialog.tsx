@@ -20,7 +20,9 @@ export default function UploadDialog({
   onClose,
   onSaved,
   next,
+  minimal=false,
 }: {
+  minimal?:boolean
   dataset?: CatalogEntry
   batch?: DataBatchItem | null
   onClose: () => void
@@ -52,7 +54,7 @@ export default function UploadDialog({
   const cancel=guard.close
   const isFirstVersion = targetBatch ? targetBatch.version_count === 0 : (!!dataset && dataset.versions.length === 0)
   const oldHeader = dataset?.columns.map(column => column.name) ?? []
-  const hasExistingSchema = (dataset?.columns.length ?? 0) > 0 && (dataset?.versions.length ?? 0) > 0
+  const hasExistingSchema = (dataset?.columns.length ?? 0) > 0
   const missing = preview && hasExistingSchema ? oldHeader.filter(column => !preview.header.includes(column)) : []
   const added = preview && hasExistingSchema ? preview.header.filter(column => !oldHeader.includes(column)) : []
   const mismatch = hasExistingSchema && !!preview && (oldHeader.length !== preview.header.length || oldHeader.some((name, index) => name !== preview.header[index]))
@@ -148,7 +150,7 @@ export default function UploadDialog({
     </form>}
     {!pending && step === 1 && <div className="form-stack"><div className="upload-zone" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); if (event.dataTransfer.files.length !== 1) { setError('Mỗi lần chỉ chọn một file CSV.'); return }; void choose(event.dataTransfer.files[0]) }}><div className="upload-icon"><Upload size={29} /></div><h3>Kéo thả file CSV vào đây</h3><p>hoặc chọn file từ máy tính của bạn</p><Button tone="primary" disabled={reading} onClick={() => input.current?.click()}>{reading ? <LoaderCircle className="spin" size={17} /> : <FolderOpen size={17} />} Chọn file CSV</Button><small>UTF-8 hoặc UTF-8 BOM · Tối đa 5 MiB · 10.000 bản ghi</small><input ref={input} type="file" accept=".csv,text/csv" aria-label="Chọn file CSV" hidden onChange={event => { void choose(event.target.files?.[0]); event.target.value = '' }} /></div>
       {file && !preview && <p className="muted">Đã chọn: {file.name}</p>}
-      <div className="sample-download"><FileSpreadsheet size={19} /><div><strong>Cần một file để thử?</strong><p>File mẫu chứa dữ liệu giả lập, có cả trường hợp lỗi.</p></div><Button onClick={() => download(new Blob(['\uFEFF', samples.customers.content], { type: 'text/csv;charset=utf-8' }), samples.customers.filename)}>Tải CSV mẫu</Button></div>
+      {!minimal&&<div className="sample-download"><FileSpreadsheet size={19} /><div><strong>Cần một file để thử?</strong><p>File mẫu chứa dữ liệu giả lập, có cả trường hợp lỗi.</p></div><Button onClick={() => download(new Blob(['\uFEFF', samples.customers.content], { type: 'text/csv;charset=utf-8' }), samples.customers.filename)}>Tải CSV mẫu</Button></div>}
       <div className="dialog-footer"><Button onClick={() => dataset ? cancel() : setStep(0)}><ArrowLeft size={16} />{dataset ? 'Hủy' : 'Quay lại'}</Button><span className="muted">Chọn file để tiếp tục</span></div>
     </div>}
     {!pending && step === 2 && preview && file && <div className="form-stack"><div className="file-summary"><FileSpreadsheet size={28} /><div><strong>{file.name}</strong><p>{number(file.size)} byte · {number(preview.rowCount)} bản ghi · {number(preview.header.length)} cột</p></div><Button disabled={saving} tone="ghost" onClick={() => { setStep(1); setError('') }}><X size={16} />Đổi file</Button></div>

@@ -42,14 +42,14 @@ export function useFormGuard(dirty: boolean, busy: boolean, onClose: () => void)
     },
   }
 }
-export function useLoad<T>(loader: (signal: AbortSignal) => Promise<T>, deps: DependencyList) {
+export function useLoad<T>(loader: (signal: AbortSignal) => Promise<T>, deps: DependencyList, keepPrevious = false) {
   const [data, setData] = useState<T | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [revision, setRevision] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
-    setLoading(true); setError(''); setData(null)
+    setLoading(true); setError(''); if (!keepPrevious) setData(null)
     loader(controller.signal).then(value => { if (!controller.signal.aborted) setData(value) }).catch(cause => {
       if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Không thể tải dữ liệu.')
     }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
@@ -85,7 +85,7 @@ export function QualityBadge({ run }: { run?: RunSummary }) {
   return run.error_row_count === 0 ? <Badge tone="success">Đạt quy tắc</Badge> : <Badge tone="warning">Có lỗi dữ liệu</Badge>
 }
 export function ExecutionBadge({ status }: { status: RunSummary['status'] }) {
-  return <Badge tone={status === 'completed' ? 'success' : status === 'failed' ? 'danger' : 'primary'}>{status === 'completed' ? 'Hoàn tất' : status === 'failed' ? 'Thực thi thất bại' : 'Đang kiểm tra'}</Badge>
+  return <Badge tone={status === 'completed' ? 'success' : status === 'failed' ? 'danger' : 'primary'}>{status === 'completed' ? 'Đã kiểm tra' : status === 'failed' ? 'Thực thi thất bại' : 'Đang kiểm tra'}</Badge>
 }
 export function Pager({ page, total, size = 10, change }: { page: number; total: number; size?: number; change: (page: number) => void }) {
   const count = Math.max(1, Math.ceil(total / size))
@@ -105,7 +105,7 @@ export function Dialog({ title, description, children, onClose, dirty = false, b
   }, [])
   return <dialog ref={ref} className={`dialog ${wide ? 'dialog-wide' : ''}`} aria-labelledby={id} onKeyDown={event => {
     if (event.key !== 'Tab') return
-    const items = [...ref.current!.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]')].filter(item => item.getClientRects().length > 0)
+    const items = [...ref.current!.querySelectorAll<HTMLElement>('button:not(:disabled), summary, a[href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]')].filter(item => item.getClientRects().length > 0)
     const first = items[0], last = items.at(-1)
     if (!first) { event.preventDefault(); ref.current?.focus(); return }
     if (event.shiftKey && (document.activeElement === first || document.activeElement === ref.current)) { event.preventDefault(); last?.focus() }

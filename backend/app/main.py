@@ -46,16 +46,8 @@ app.include_router(datasets_router, prefix="/api", dependencies=[Depends(require
 app.include_router(rules_router, prefix="/api", dependencies=[Depends(require_business_access)])
 app.include_router(runs_router, prefix="/api", dependencies=[Depends(require_business_access)])
 
-from app.routers.workflow import router as workflow_router
-app.include_router(workflow_router,prefix='/api',dependencies=[Depends(require_business_access)])
 from app.routers.suppliers import router as suppliers_router
 app.include_router(suppliers_router,prefix='/api',dependencies=[Depends(require_business_access)])
 
 from app.routers.admin_users import router as admin_users_router
 app.include_router(admin_users_router, prefix='/api')
-
-from app.routers.ai_preview import router as ai_preview_router
-app.include_router(ai_preview_router,prefix='/api')
-
-from app.routers.ai_dispatch import router as ai_dispatch_router
-app.include_router(ai_dispatch_router,prefix='/api')

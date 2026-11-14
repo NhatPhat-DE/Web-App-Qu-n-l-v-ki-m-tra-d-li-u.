@@ -4,6 +4,8 @@ import SessionApp from './SessionApp'
 import { ThemeProvider } from './theme/ThemeContext'
 import './workspace/design.css'
 import './workspace/demoReference.css'
+import './workspace/reform.css'
+import './workspace/mvp.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

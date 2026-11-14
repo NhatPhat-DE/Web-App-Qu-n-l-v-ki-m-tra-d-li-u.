@@ -1,4 +1,4 @@
-export interface AuthUser { id: number; username: string; role: 'admin' | 'data_steward' | 'data_owner' }
+export interface AuthUser { id: number; username: string; role: 'admin' | 'data_steward' | 'data_owner' | 'data_manager' }
 export type AuthState = { authenticated: true; user: AuthUser; expires_at: string; csrf_token: string } | { authenticated: false; csrf_token: string }
 export class AuthError extends Error {
   status: number

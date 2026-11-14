@@ -95,7 +95,7 @@ def workbook_bytes(report):
         ('Mô tả tại thời điểm xuất', dataset['description']), ('Nguồn tại thời điểm xuất', dataset['source']),
         ('Người phụ trách tại thời điểm xuất', dataset['owner']),
         ('Version ID', version['id']), ('Phiên bản', version['version_number']), ('Tên file CSV', version['original_filename']),
-        ('Thời điểm nhập', version['imported_at']), ('Run ID', run['id']), ('Trạng thái', run['status']),
+        ('Thời điểm nhập', version['imported_at']), ('Lần kiểm tra', run.get('batch_run_number')), ('Mã hệ thống lần kiểm tra', run['id']), ('Trạng thái', run['status']),
         ('Bắt đầu', run['started_at']), ('Kết thúc', run['finished_at']), ('Engine version', run['engine_version']),
         ('Thời điểm xuất', report['exported_at']), ('Tổng bản ghi', run['total_rows']),
         ('Bản ghi lỗi', run['error_row_count']), ('Tổng vi phạm', run['violation_count']),

@@ -13,11 +13,11 @@ router = APIRouter(tags=['quality runs'])
 
 
 @router.get('/batch-dashboard')
-def batch_dashboard(batch_id: list[int] | None = Query(None),brand_id:int|None=Query(None,ge=1),store_id:int|None=Query(None,ge=0)):
+def batch_dashboard(batch_id: list[int] | None = Query(None),brand_id:int|None=Query(None,ge=1),store_id:int|None=Query(None,ge=0),data_scope:str=Query('BUSINESS',pattern='^(BUSINESS|TEST|UNCLASSIFIED|ALL)$')):
     from app.services.batch_dashboard import dashboard
     if batch_id and (len(batch_id) > 200 or any(i < 1 for i in batch_id)):
         return error_response(422, 'INVALID_BATCH_FILTER', 'Chọn tối đa 200 đợt hợp lệ.')
-    return read_history(dashboard, batch_id,brand_id,store_id)
+    return read_history(dashboard, batch_id,brand_id,store_id,data_scope)
 
 
 @router.post('/datasets/{dataset_id}/versions/{version_id}/runs', status_code=201)

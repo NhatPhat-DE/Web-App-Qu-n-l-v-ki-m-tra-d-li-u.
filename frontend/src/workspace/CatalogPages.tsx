@@ -153,7 +153,7 @@ export function CatalogPage({ datasets, actions }: { datasets: CatalogEntry[]; a
   const filtered = (list.data?.items ?? []).filter(item => {
     const info = getCatalogStatus(item)
     const matchesSource = !source || item.source === source
-    const matchesOwner = !owner || item.owner === owner
+    const matchesOwner = !owner || item.owner_username === owner
     const matchesStatus = !status || (
       (status === 'no_file' && info.status === 'NO_FILE') ||
       (status === 'needs_run' && info.status === 'NEEDS_RUN') ||
@@ -175,7 +175,7 @@ export function CatalogPage({ datasets, actions }: { datasets: CatalogEntry[]; a
   }
 
   const distinctSources = [...new Set(datasets.map(item => item.source).filter(Boolean))].sort()
-  const distinctOwners = [...new Set(datasets.map(item => item.owner).filter(Boolean))].sort()
+  const distinctOwners = [...new Set(datasets.map(item => item.owner_username).filter(Boolean))].sort()
 
   return (
     <>
@@ -220,14 +220,6 @@ export function CatalogPage({ datasets, actions }: { datasets: CatalogEntry[]; a
                 </button>
               )}
             </div>
-          </Field>
-          <Field label="Nguồn / bộ phận">
-            <select value={source} onChange={event => setSource(event.target.value)}>
-              <option value="">Tất cả nguồn / bộ phận</option>
-              {distinctSources.map(value => (
-                <option key={value!} value={value!}>{value}</option>
-              ))}
-            </select>
           </Field>
           <Field label="Người phụ trách">
             <select value={owner} onChange={event => setOwner(event.target.value)}>
@@ -300,7 +292,7 @@ export function CatalogPage({ datasets, actions }: { datasets: CatalogEntry[]; a
                   <thead>
                     <tr>
                       <th scope="col">Bộ dữ liệu</th>
-                      <th scope="col">Nguồn & Phụ trách</th>
+                      <th scope="col">Trách nhiệm / phân loại</th>
                       <th scope="col">Phiên bản CSV</th>
                       <th scope="col">Trạng thái kiểm tra</th>
                       <th scope="col">Cập nhật</th>
@@ -325,8 +317,8 @@ export function CatalogPage({ datasets, actions }: { datasets: CatalogEntry[]; a
                           </td>
                           <td className="catalog-cell-meta">
                             <div className="meta-stack">
-                              <span className="meta-source">{item.source || '—'}</span>
-                              <span className="meta-owner muted">{item.owner || 'Chưa ghi nhận'}</span>
+                              <span className="meta-source">{item.owner_username||'Chưa gắn Owner'}</span>
+                              <span className="meta-owner muted">{item.data_classification==='TEST'?'Dữ liệu thử':item.data_classification==='BUSINESS'?'Dữ liệu nghiệp vụ':'Chưa phân loại'}</span>
                             </div>
                           </td>
                           <td className="catalog-cell-version">
@@ -504,10 +496,10 @@ export function DatasetPage({ dataset, tab, actions, userRole }: { dataset: Cata
       <a className="back-link" href="#/datasets">
         <ArrowLeft size={15} />Bộ dữ liệu <span>/</span> {dataset.name}
       </a>
-      <div className="detail-title"><DatasetMark name={dataset.name}/><PageTitle title={dataset.name} description={dataset.description||'Thông tin chung và các kỳ tiếp nhận của loại dữ liệu này.'} action={<><Button onClick={()=>setEdit(true)}>Sửa thông tin chung</Button><Button tone="primary" onClick={()=>setCreateBatchOpen(true)}><FolderPlus size={16}/>Tạo đợt dữ liệu</Button></>}/></div>
+      <div className="detail-title"><DatasetMark name={dataset.name}/><PageTitle title={dataset.name} description={dataset.description||'Thông tin chung và các kỳ tiếp nhận của bộ dữ liệu này.'} action={<><Button onClick={()=>setEdit(true)}>Sửa thông tin chung</Button><Button tone="primary" onClick={()=>setCreateBatchOpen(true)}><FolderPlus size={16}/>Tạo đợt dữ liệu</Button></>}/></div>
       <div className="detail-meta">
-        <span><UserRound size={15} />{dataset.owner || 'Chưa có người phụ trách'}</span>
-        <span><Database size={15} />{dataset.source || 'Chưa ghi nguồn dữ liệu'}</span>
+        <span><UserRound size={15} />{dataset.owner_username || 'Chưa gắn Owner tài khoản'}</span>
+        <span><Database size={15} />{dataset.data_classification==='TEST'?'Dữ liệu thử':dataset.data_classification==='BUSINESS'?'Dữ liệu nghiệp vụ':'Chưa phân loại'}</span>
         <span><CalendarDays size={15} />Cập nhật {date(dataset.updated_at)}</span>
       </div>
       <Notice>Bộ dữ liệu quản lý lâu dài; kết quả thuộc từng đợt và phiên bản. <a href={`#/datasets/${dataset.id}/batches`}>Mở các đợt dữ liệu</a> để chọn bản hiện hành và quy tắc riêng. Quy tắc ở cấp bộ dữ liệu là mẫu cho đợt mới.</Notice>

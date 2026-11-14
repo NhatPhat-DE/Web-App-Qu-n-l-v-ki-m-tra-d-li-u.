@@ -87,7 +87,8 @@ test('HM-02D.1: Topbar Breadcrumb hierarchy and ThemeSwitcher integration', () =
 
   // Topbar contains ThemeSwitcher and Account
   assert.ok(code.includes('<ThemeSwitcher />'), 'Topbar includes ThemeSwitcher')
-  assert.ok(code.includes('user.role === \'admin\' ? \'Quản trị viên\' : \'Người quản lý dữ liệu\''), 'Role formatted in Vietnamese')
+  for (const label of ['Quản trị viên', 'Data Owner', 'Data Steward']) assert.ok(code.includes(label), `Role label: ${label}`)
+  assert.ok(code.includes("props.user.role==='data_manager'?<ManagerSummary"), 'Manager has aggregate-only screen')
   assert.ok(code.includes('breadcrumb-root'), 'Breadcrumb root present')
   assert.ok(code.includes('breadcrumb-separator'), 'Breadcrumb separators present')
 })

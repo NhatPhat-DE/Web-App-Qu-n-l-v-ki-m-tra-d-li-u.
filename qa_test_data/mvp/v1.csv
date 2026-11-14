@@ -1,0 +1,5 @@
+id,name,email,score
+A,   ,=1+1,11
+A,Bob,b@example.com,5
+C,Cat,c@example.com,-1
+D,Dan,d@example.com,7

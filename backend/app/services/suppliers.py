@@ -63,3 +63,23 @@ def save(kind,data,actor,identifier=None):
 def history():
     with rule_connection() as c:
         return [dict(r) for r in c.execute(select(SourceEvent).order_by(SourceEvent.id.desc()).limit(100)).mappings()]
+
+
+def create_branch(data,actor):
+    """One-brand application: create its container only with a real branch."""
+    code=data['code'].strip().upper();name=data['name'].strip()
+    if not re.fullmatch(r'[A-Z0-9][A-Z0-9_-]{0,49}',code):fail('INVALID_SOURCE_CODE','Mã chi nhánh gồm1–50 chữ Latin, số, gạch dưới hoặc gạch nối.')
+    if not name or len(name)>200 or '\x00' in name:fail('INVALID_SOURCE_NAME','Tên chi nhánh cần có nội dung, tối đa200 ký tự.')
+    try:
+        with rule_connection() as c:
+            # Serialize first-branch creation without adding a schema or seed row.
+            from sqlalchemy import text
+            c.execute(text("SELECT pg_advisory_xact_lock(731091)"))
+            brand=c.execute(select(Brand.id).where(Brand.code=='PRIMARY')).scalar_one_or_none()
+            if brand is None:
+                brand=c.execute(insert(Brand).values(code='PRIMARY',name='Thương hiệu',is_active=True).returning(Brand.id)).scalar_one()
+                event(c,'brand',brand,None,{'code':'PRIMARY','name':'Thương hiệu'},actor)
+            row=dict(c.execute(insert(Store).values(code=code,name=name,brand_id=brand,is_active=True).returning(Store)).mappings().one())
+            event(c,'store',row['id'],None,row,actor)
+            return row
+    except IntegrityError:fail('SOURCE_CODE_EXISTS','Mã chi nhánh đã tồn tại.',409)

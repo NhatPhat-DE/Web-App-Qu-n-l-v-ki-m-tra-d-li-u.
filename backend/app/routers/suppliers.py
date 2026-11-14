@@ -50,3 +50,8 @@ def patch(kind:str,identifier:int,body:SourcePatch,actor=Depends(require_busines
         if not data or any(v is None for v in data.values()):suppliers.fail('INVALID_SOURCE_PATCH','Cần tên hoặc trạng thái hợp lệ.')
         return suppliers.save('brand' if kind=='brands' else 'store',data,actor,identifier)
     return read_history(save)
+
+
+@router.post('/branches',status_code=201)
+def branch(body:BrandInput,actor=Depends(require_business_access)):
+    return read_history(suppliers.create_branch,body.model_dump(),actor)

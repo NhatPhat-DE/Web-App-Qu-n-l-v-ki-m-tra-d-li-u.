@@ -1,6 +1,8 @@
 import type { WorkflowSummary } from './workflowSummary'
 
 export interface BatchMetric {
+  has_schema?:boolean
+  data_classification?:string;eligible_for_kpi?:boolean
   store_id?:number|null;supplier?:import('./Suppliers').Supplier|null
   business_state?:string;workflow?:Omit<WorkflowSummary,'uncertain_count'> & {uncertain_count?:number}
   batch_id:number;dataset_id:number;dataset_name:string;batch_name:string;period_label:string|null
@@ -10,21 +12,22 @@ export interface BatchMetric {
 }
 export interface BatchDashboardData {
   items:BatchMetric[];selected_batch_ids:number[];scope:string;assessed_batches:number
+  recheck_batches?:number;data_scope?:string
   total_rows:number;violated_rows_count:number;total_violations_count:number;violation_rate:string|null
 }
-export const businessLabels:Record<string,string>={RECEIVING:'Đang tiếp nhận',PROCESSING:'Đang xử lý',COMPLETED:'Đã hoàn tất',UNKNOWN:'Chưa có trạng thái'}
+export const businessLabels:Record<string,string>={RECEIVING:'Đang tiếp nhận',PROCESSING:'Đang xử lý',COMPLETED:'Đã chốt đợt',UNKNOWN:'Chưa có trạng thái'}
 export const qualityLabels:Record<string,string>={NO_FILE:'Chưa có file',UNCHECKED:'Chưa kiểm tra',STALE:'Cấu hình đã đổi — cần kiểm tra lại',HAS_ERRORS:'Có dòng vi phạm',PASSED:'Đạt quy tắc hiện tại',RUNNING:'Đang kiểm tra',FAILED:'Lỗi kỹ thuật'}
 export const boards=[
   {id:'intake',label:'Tiếp nhận',tab:'intake',hint:'File đầu tiên hoặc bản sửa cần tiếp nhận'},
   {id:'setup',label:'Thiết lập kiểm tra',tab:'rules',hint:'Quy tắc, khóa nhận diện và phạm vi xử lý'},
   {id:'quality',label:'Kiểm tra chất lượng',tab:'results',hint:'Chưa kiểm tra, cần chạy lại hoặc lỗi kỹ thuật'},
-  {id:'resolution',label:'Xử lý & kiểm tra lại',tab:'issues',hint:'Vi phạm, issue tồn đọng và đối soát chưa xác định'},
-  {id:'acceptance',label:'Nghiệm thu',tab:'acceptance',hint:'Điều kiện hoàn tất và các đợt đã được xác nhận'},
+  {id:'resolution',label:'Xử lý & kiểm tra lại',tab:'issues',hint:'Vi phạm, vấn đề tồn đọng và đối soát chưa xác định'},
+  {id:'acceptance',label:'Chốt đợt',tab:'acceptance',hint:'Điều kiện hoàn tất và các đợt đã được xác nhận'},
   {id:'reports',label:'Báo cáo',tab:'results',hint:'Kết quả bản hiện hành và đường dẫn lịch sử theo đợt'},
 ] as const
 export type Board=typeof boards[number]['id']
 export type BatchTab='intake'|'rules'|'results'|'issues'|'acceptance'
-export const batchTabs:{id:BatchTab;label:string}[]=[{id:'intake',label:'Tiếp nhận & phiên bản'},{id:'rules',label:'Quy tắc'},{id:'results',label:'Kết quả'},{id:'issues',label:'Xử lý lỗi'},{id:'acceptance',label:'Nghiệm thu'}]
+export const batchTabs:{id:BatchTab;label:string}[]=[{id:'intake',label:'Tiếp nhận & phiên bản'},{id:'rules',label:'Quy tắc'},{id:'results',label:'Kết quả'},{id:'issues',label:'Xử lý lỗi'},{id:'acceptance',label:'Chốt đợt'}]
 export function qualityOf(i:BatchMetric):string {
   if(!i.current_version)return 'NO_FILE'
   if(i.status==='RUNNING'||i.status==='FAILED')return i.status
@@ -46,11 +49,11 @@ export function needs(i:BatchMetric):Record<Board,boolean> {
 }
 export function primaryStep(i:BatchMetric):Board|'completed'|'unknown' {
   if(i.business_state==='COMPLETED')return 'completed'
-  if(!i.current_version)return 'intake'
+  if(!i.current_version)return i.has_schema&&!i.active_rule_count?'setup':'intake'
   if(!i.active_rule_count)return 'setup'
   if(needs(i).quality)return 'quality'
   if(!i.workflow)return 'unknown'
-  if(!i.workflow.enabled||i.workflow.completion_blockers.includes('IDENTITY_NOT_CONFIGURED'))return 'setup'
+  if(i.workflow.enabled&&i.workflow.completion_blockers.includes('IDENTITY_NOT_CONFIGURED'))return 'setup'
   if(needs(i).resolution)return 'resolution'
   return 'acceptance'
 }
@@ -67,11 +70,11 @@ export function missingWork(i:BatchMetric):string[] {
   if(!w)result.push('Chưa có thông tin xử lý lỗi')
   else if(!w.enabled)result.push('Chưa bật quản lý xử lý lỗi')
   else {
-    if(w.unprocessed_count)result.push(`${w.unprocessed_count} issue chưa xử lý`)
+    if(w.unprocessed_count)result.push(`${w.unprocessed_count} vấn đề chưa xử lý`)
     if(w.uncertain_count)result.push(`${w.uncertain_count} trong số đó chưa thể đối soát`)
     if(w.ignored_count)result.push(`${w.ignored_count} ngoại lệ cần đọc cùng bằng chứng`)
   }
-  return result.length?result:['Chờ xác nhận điều kiện nghiệm thu']
+  return result.length?result:['Chờ xác nhận điều kiện chốt đợt']
 }
 export interface WorkFilter {dataset:string;business:string;quality:string;q:string;batchIds:number[];primary:string}
 export function readWorkFilter(query:URLSearchParams):WorkFilter {
@@ -79,7 +82,7 @@ export function readWorkFilter(query:URLSearchParams):WorkFilter {
     batchIds:query.getAll('batch_id').map(Number),primary:query.get('primary')??''}
 }
 export function filterWork(items:BatchMetric[],f:WorkFilter):BatchMetric[] {
-  return items.filter(i=>(!f.dataset||String(i.dataset_id)===f.dataset)&&(!f.business||(i.business_state??'UNKNOWN')===f.business)&&
+  return items.filter(i=>(!f.dataset||String(i.dataset_id)===f.dataset)&&(!f.business||f.business==='ALL'||(i.business_state??'UNKNOWN')===f.business)&&
     (!f.quality||qualityOf(i)===f.quality)&&(!f.primary||primaryStep(i)===f.primary)&&(!f.batchIds.length||f.batchIds.includes(i.batch_id))&&
     `${i.dataset_name} ${i.batch_name} ${i.period_label??''}`.toLocaleLowerCase('vi').includes(f.q.toLocaleLowerCase('vi')))
 }

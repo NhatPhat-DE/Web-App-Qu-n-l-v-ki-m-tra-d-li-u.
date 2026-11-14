@@ -6,6 +6,7 @@ import { Button, Dialog, LoadState, useLoad } from './ui'
 
 export type RuleEditorIntent = { mode: 'create' } | { mode: 'edit'; ruleId: number }
 interface Props {
+  minimal?:boolean
   dataset: CatalogEntry
   batchId?: number
   intent: RuleEditorIntent
@@ -16,11 +17,11 @@ interface Props {
 export default function RuleEditorDialog(props: Props) {
   const scope=`${props.dataset.id}:${props.batchId??'template'}`
   return props.intent.mode==='create'
-    ? <RuleDialog key={`${scope}:create`} mode="create" dataset={props.dataset} batchId={props.batchId} saved={props.saved} onClose={props.onClose}/>
+    ? <RuleDialog minimal={props.minimal} key={`${scope}:create`} mode="create" dataset={props.dataset} batchId={props.batchId} saved={props.saved} onClose={props.onClose}/>
     : <ExistingRuleDialog key={`${scope}:edit:${props.intent.ruleId}`} {...props} ruleId={props.intent.ruleId}/>
 }
 
-function ExistingRuleDialog({dataset,batchId,ruleId,saved,onClose}:Props & {ruleId:number}) {
+function ExistingRuleDialog({dataset,batchId,ruleId,saved,onClose,minimal}:Props & {ruleId:number}) {
   const current=useLoad<QualityRule>(async signal=>{
     let rules:QualityRule[]
     try { rules=await getRules(dataset.id,signal,batchId) }
@@ -35,7 +36,7 @@ function ExistingRuleDialog({dataset,batchId,ruleId,saved,onClose}:Props & {rule
   },[dataset.id,batchId,ruleId])
 
   if(!current.loading&&current.data?.id===ruleId&&current.data.dataset_id===dataset.id)
-    return <RuleDialog key={`${dataset.id}:${batchId??'template'}:${ruleId}`} mode="edit" dataset={dataset} batchId={batchId} rule={current.data} saved={saved} onClose={onClose}/>
+    return <RuleDialog minimal={minimal} key={`${dataset.id}:${batchId??'template'}:${ruleId}`} mode="edit" dataset={dataset} batchId={batchId} rule={current.data} saved={saved} onClose={onClose}/>
 
   return <Dialog title="Chỉnh sửa quy tắc" description={`${dataset.name} · ${batchId?'Quy tắc của đợt':'Quy tắc mẫu'}`} onClose={onClose}>
     <LoadState loading={current.loading} error={current.error} retry={current.reload}/>

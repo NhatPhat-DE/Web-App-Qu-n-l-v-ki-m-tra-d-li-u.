@@ -61,7 +61,7 @@ def scope_batch(connection, dataset_id, batch_id, *, lock=False):
     row = connection.execute(query).mappings().first()
     if row is None: raise CatalogNotFound()
     if lock:
-        from app.services.issue_workflow import assert_batch_open
+        from app.services.csv_scope import assert_batch_open
         assert_batch_open(connection,batch_id)
     return row
 

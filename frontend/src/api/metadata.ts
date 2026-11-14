@@ -1,7 +1,7 @@
 import { businessFetch } from './business'
 import type { DatasetColumn, DatasetDetail } from './datasets'
-export type DatasetMetadata = Pick<DatasetDetail, 'id' | 'name' | 'description' | 'source' | 'owner' | 'created_at' | 'updated_at'>
-export type DatasetChanges = Partial<Pick<DatasetMetadata, 'name' | 'description' | 'source' | 'owner'>>
+export type DatasetMetadata = Pick<DatasetDetail, 'id' | 'name' | 'description' | 'source' | 'owner' | 'created_at' | 'updated_at' | 'owner_user_id' | 'data_classification'>
+export type DatasetChanges = Partial<Pick<DatasetMetadata, 'name' | 'description' | 'source' | 'owner' | 'owner_user_id' | 'data_classification'>>
 async function patch<T>(url: string, changes: object, signal?: AbortSignal): Promise<T> {
   let response: Response
   try { response = await businessFetch(url, { method: 'PATCH', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(changes) }) }

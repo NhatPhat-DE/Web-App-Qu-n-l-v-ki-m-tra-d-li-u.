@@ -469,7 +469,7 @@ export default function Dashboard({
       {totalDatasetsCount === 0 ? (
         <section className="panel">
           <Empty
-            title="Chào mừng bạn đến với DataGuard SME"
+            title="Chào mừng bạn đến với Chất lượng dữ liệu"
             text="Hệ thống giúp bạn theo dõi danh mục dữ liệu, phiên bản CSV và tự động kiểm tra chất lượng. Bắt đầu bằng việc tạo bộ dữ liệu đầu tiên!"
             action={
               <Button tone="primary" onClick={() => actions.create()}>

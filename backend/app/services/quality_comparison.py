@@ -64,7 +64,7 @@ def _side(row, version):
         if type(version['version_number']) is not int or version['version_number'] <= 0:
             raise ValueError()
         _string(version['original_filename'])
-        return {'run_id': row['id'], 'version': dict(version), 'status': 'completed',
+        return {'run_id': row['id'], 'batch_run_number':row.get('batch_run_number'), 'version': dict(version), 'status': 'completed',
                 'batch_rules_revision': row['batch_rules_revision'],
                 'started_at': row['started_at'], 'finished_at': row['finished_at'],
                 'engine_version': engine, 'rule_set_fingerprint': digest, **counts,

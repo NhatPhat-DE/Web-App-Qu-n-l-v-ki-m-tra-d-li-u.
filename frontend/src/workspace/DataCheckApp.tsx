@@ -1,3 +1,4 @@
+import ManagerSummary from './ManagerSummary'
 import { runBatch, batchHref, queryBatch, comparisonScope } from './scopeNavigation'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import {
@@ -51,7 +52,7 @@ export const MAIN_NAVIGATION: NavItem[] = [
   {id:'rules',label:'Quy tắc kiểm tra',code:'M4',path:'#/rules',Icon:ListChecks},
   {id:'submit',label:'Nộp & Kiểm tra',code:'M5·M6',path:'#/submit',Icon:Database},
   {id:'issues',label:'Quản lý lỗi',code:'M7',path:'#/issues',Icon:ListChecks},
-  {id:'compare',label:'Đối soát phiên bản',code:'M8',path:'#/compare',Icon:ListChecks},
+  {id:'compare',label:'So sánh kết quả',code:'M8',path:'#/compare',Icon:ListChecks},
   {id:'reporting',label:'Báo cáo',code:'BC',path:'#/reporting',Icon:BookOpen},
   {id:'accounts',label:'Quản trị hệ thống',code:'M1',path:'#/accounts',Icon:Users,adminOnly:true},
   {id:'guide',label:'Trợ giúp',code:'?',path:'#/guide',Icon:BookOpen},
@@ -79,7 +80,7 @@ type Modal =
   | { kind: 'system' }
   | null
 
-export default function DataCheckApp({
+function OperationalApp({
   user,
   logoutBusy,
   logoutMessage,
@@ -96,7 +97,7 @@ export default function DataCheckApp({
   const [menu, setMenu] = useState(false)
   const [modal, setModal] = useState<Modal>(null)
   const [success, setSuccess] = useState('')
-  const catalog = useLoad(loadCatalog, [])
+  const catalog = useLoad(loadCatalog, [], true)
 
   useEffect(() => {
     let current = location.hash
@@ -164,7 +165,7 @@ export default function DataCheckApp({
           >
             <Menu size={21} />
           </Button>
-          <span className="breadcrumb-root">DataGuard SME</span>
+          <span className="breadcrumb-root">Chất lượng dữ liệu</span>
           <ChevronRight size={14} className="breadcrumb-separator" />
           <strong>Trang chủ</strong>
         </div>
@@ -329,7 +330,7 @@ export default function DataCheckApp({
     }
 
     if (operational) {
-      return <div className="breadcrumb"><Button className="mobile-menu" tone="ghost" aria-label="Mở menu" aria-expanded={menu} onClick={()=>setMenu(true)}><Menu size={21}/></Button><a href="#/dashboard" className="breadcrumb-root">Trang chủ</a><ChevronRight size={14}/><strong>{{submit:'Nộp & Kiểm tra',rules:'Quy tắc kiểm tra',issues:'Quản lý lỗi',compare:'Đối soát phiên bản',reports:'Báo cáo'}[operational]}</strong></div>
+      return <div className="breadcrumb"><Button className="mobile-menu" tone="ghost" aria-label="Mở menu" aria-expanded={menu} onClick={()=>setMenu(true)}><Menu size={21}/></Button><a href="#/dashboard" className="breadcrumb-root">Trang chủ</a><ChevronRight size={14}/><strong>{{submit:'Nộp & Kiểm tra',rules:'Quy tắc kiểm tra',issues:'Quản lý lỗi',compare:'So sánh kết quả',reports:'Báo cáo'}[operational]}</strong></div>
     }
 
     if (parts[0] === 'guide') {
@@ -385,7 +386,7 @@ export default function DataCheckApp({
       {menu && <div className="sidebar-overlay" onClick={() => setMenu(false)} />}
 
       <aside className={`sidebar ${menu ? 'is-open' : ''}`} aria-label="Điều hướng chính">
-        <a href="#/dashboard" className="brand" aria-label="DataGuard SME — Về trang chủ">
+        <a href="#/dashboard" className="brand" aria-label="Chất lượng dữ liệu — Về trang chủ">
           <span>
             <Database size={23} />
           </span>
@@ -428,7 +429,7 @@ export default function DataCheckApp({
                 className={isActive ? 'nav-item active' : 'nav-item'}
                 aria-current={isActive ? 'page' : undefined}
               >
-                {code?<b className="nav-code">{code}</b>:<Icon size={19}/>}
+                <Icon size={19}/>
                 <span>{label}</span>
                 {count !== null && catalog.data && <small>{count}</small>}
               </a>
@@ -441,7 +442,7 @@ export default function DataCheckApp({
             <span className="help-icon">
               <BookOpen size={19} />
             </span>
-            <strong>Lần đầu dùng DataGuard?</strong>
+            <strong>Lần đầu dùng Chất lượng dữ liệu?</strong>
             <p>Tạo bộ dữ liệu → tạo đợt → tải CSV và kiểm tra.</p>
             <a href="#/guide">
               Xem hướng dẫn <ChevronRight size={15} />
@@ -449,7 +450,7 @@ export default function DataCheckApp({
           </div>
           <div className="sidebar-footer">
             <span className="status-dot" />
-            DataGuard SME sẵn sàng
+            Chất lượng dữ liệu sẵn sàng
           </div>
         </div>
       </aside>
@@ -465,7 +466,7 @@ export default function DataCheckApp({
               <div className="avatar">{user.username.slice(0, 2).toUpperCase()}</div>
               <div className="account-name">
                 <strong>{user.username}</strong>
-                <small>{user.role === 'data_owner' ? 'Data Owner' : user.role === 'admin' ? 'Quản trị viên' : 'Người quản lý dữ liệu'}</small>
+                <small>{user.role === 'data_owner' ? 'Data Owner' : user.role === 'admin' ? 'Quản trị viên' : 'Data Steward'}</small>
               </div>
               <Button
                 tone="ghost"
@@ -588,7 +589,7 @@ export default function DataCheckApp({
           )}
 
           <footer className="main-footer">
-            <span>DataGuard SME · Quản lý danh mục & chất lượng dữ liệu doanh nghiệp</span>
+            <span>Chất lượng dữ liệu · Quản lý danh mục & chất lượng dữ liệu doanh nghiệp</span>
             <div className="button-row">
               <Button tone="ghost" disabled={!!modal} onClick={() => setModal({ kind: 'system' })}>
                 Kết nối hệ thống
@@ -669,3 +670,5 @@ function NotFound() {
     />
   )
 }
+
+export default function DataCheckApp(props:Parameters<typeof OperationalApp>[0]) { return props.user.role==='data_manager'?<ManagerSummary logout={props.onLogout}/>:<OperationalApp {...props}/> }

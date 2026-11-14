@@ -18,7 +18,7 @@ def port():
 
 def main():
     phase=sys.argv[1] if len(sys.argv)>1 else 'after'
-    assert phase in ('before','after')
+    assert phase in ('before','after','reform')
     live_url=make_url(get_database_url())
     live=create_engine(live_url,hide_parameters=True);before=snapshot(live)
     admin=create_engine(live_url,isolation_level='AUTOCOMMIT',hide_parameters=True)
@@ -49,7 +49,7 @@ def main():
         user=bootstrap_admin('ack_admin',secrets.token_urlsafe(24));actor={'user_id':user,'role':'admin','username':'ack_admin'}
         brand=suppliers.save('brand',dict(code='ACK',name='ACK test',is_active=True),actor)
         store=suppliers.save('store',dict(code='ACK_STORE',name='ACK store',brand_id=brand['id'],is_active=True),actor)
-        ds=create_dataset(dict(name='CORE ACK disposable',source=None,owner='QA',description='Disposable only'))['id']
+        ds=create_dataset(dict(data_classification='TEST',name='CORE ACK disposable',source=None,owner='QA',description='Disposable only'))['id']
         with rule_connection() as c:
             c.execute(insert(DatasetColumn),[dict(dataset_id=ds,name=n,position=i) for i,n in enumerate(['id','value'],1)])
             token=create_session(c,user)['token']
@@ -64,6 +64,17 @@ def main():
             except RunError as e:assert e.failure_recorded;failed_run=e.run_id
             else:raise AssertionError('Expected recorded failure')
         qa=dict(dataset=ds,batch=batches[0],retry_batch=batches[1],failed_batch=batches[2],failed_run=failed_run,previous_clean=runs[-1])
+        if phase=='reform':
+            from app.services.admin_users import create_user
+            from app.services.issue_workflow import configure_identity,activate
+            with rule_connection() as c:
+                for role in ['data_owner','data_steward','data_manager']:
+                    account=create_user(c,dict(username=role,password=secrets.token_urlsafe(24),role=role))
+                    qa[role+'_token']=create_session(c,account['id'])['token']
+                    qa[role+'_id']=account['id']
+            configure_identity(ds,['id'],actor);activate(ds,batches[0],actor)
+            bad=import_version(ds,parse_csv(b'id,value\nA,\nB,\nC,three'),'bad.csv',batches[0])
+            qa['bad_run']=execute_run(ds,bad['version_id'])['run_id']
         engine=create_engine(test_url,hide_parameters=True)
         with (out/'backend.log').open('w',encoding='utf-8') as log:
             process=subprocess.Popen([sys.executable,'-m','uvicorn','app.main:app','--host','127.0.0.1','--port',str(backend_port)],cwd=ROOT/'backend',env=os.environ.copy(),stdout=log,stderr=log,creationflags=subprocess.CREATE_NO_WINDOW)
@@ -76,9 +87,12 @@ def main():
             source=(ROOT/'frontend/verify-bug03.mjs').read_text(encoding='utf-8')
             prefix=source[:source.index(' const dialogs=[];')]
             prefix=prefix.replace('const {origin,backendOrigin,token,qa}=','const {origin,backendOrigin,token,qa,phase}=').replace("path.resolve('test-artifacts/bug03')","path.resolve('test-artifacts/core-ack-'+phase)")
+            if phase=='reform':
+                start=prefix.index('async function click(');end=prefix.index('\n',start)
+                prefix=prefix[:start]+'''async function click(text,scope='document'){await waitFor(`(()=>{const root=${scope};const e=root&&[...root.querySelectorAll('button,a')].find(e=>e.textContent.trim()===${JSON.stringify(text)}&&!e.disabled);if(!e)return false;e.click();return true})()`);await pause(120)}'''+prefix[end:]
             suffix=source[source.rindex('}catch(error){'):]
             suffix=suffix.replace('fs.rmSync(profile,{recursive:true,force:true})',"assert.ok(path.resolve(profile).startsWith(path.resolve(os.tmpdir())+path.sep)&&path.basename(profile).startsWith('bug03-browser-'));fs.rmSync(profile,{recursive:true,force:true})")
-            body=(ROOT/'frontend/verify-core-ack.body.js').read_text(encoding='utf-8')
+            body=(ROOT/('frontend/verify-reform.body.js' if phase=='reform' else 'frontend/verify-core-ack.body.js')).read_text(encoding='utf-8')
             result=subprocess.run(['node','--input-type=module','-e',prefix+body+suffix],cwd=ROOT/'frontend',input=json.dumps(dict(origin=origin,backendOrigin=f'http://127.0.0.1:{backend_port}',token=token,qa=qa,phase=phase)),text=True,encoding='utf-8')
             if result.returncode:raise RuntimeError('Browser failed; inspect '+str(out/'failure.txt'))
         with engine.connect() as c:

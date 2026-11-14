@@ -31,7 +31,7 @@ def main():
         if not user:raise SystemExit('An active admin is required; no accounts changed.')
         actor={'user_id':user['id'],'username':user['username'],'role':user['role']}
     for name,content in [('v1.csv',RAW),('v2-reordered.csv',V2),('v3-clean.csv',CLEAN),('missing-key.csv',MISSING),('duplicate-key.csv',DUPLICATE),('record-disappeared.csv',LOST)]: (folder/name).write_bytes(content)
-    created=import_dataset(parse_csv(RAW),'nv02-v1.csv',dict(name='NV-02 QA — Vòng đời xử lý lỗi',owner='QA NV-02',source='Dữ liệu giả lập NV-02 riêng',description='Khóa tổ hợp id + part. Không dùng hoặc sửa QA52/55.'))
+    created=import_dataset(parse_csv(RAW),'nv02-v1.csv',dict(data_classification='TEST',name='NV-02 QA — Vòng đời xử lý lỗi',owner='QA NV-02',source='Dữ liệu giả lập NV-02 riêng',description='Khóa tổ hợp id + part. Không dùng hoặc sửa QA52/55.'))
     ds=created['dataset_id'];work.configure_identity(ds,['id','part'],actor)
     output={'created_at':datetime.now().astimezone().isoformat(),'dataset_id':ds,'identity_columns':['id','part'],'batches':[]}
     def setup(name,existing=None):

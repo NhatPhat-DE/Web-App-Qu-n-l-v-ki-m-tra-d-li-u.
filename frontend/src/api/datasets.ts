@@ -2,6 +2,9 @@ import { businessFetch } from './business'
 import { UploadAcknowledgementError } from '../workspace/uploadAcknowledgement'
 
 export interface CreateDatasetInput {
+  columns?:{name:string;description?:string|null}[]
+  owner_user_id?:number|null
+  data_classification?:string
   name: string
   description?: string | null
   source?: string | null
@@ -20,6 +23,9 @@ export interface CreatedDataset {
 
 export async function createDataset(input: CreateDatasetInput, signal?: AbortSignal): Promise<CreatedDataset> {
   const payload = {
+    data_classification:input.data_classification??'BUSINESS',
+    owner_user_id:input.owner_user_id??null,
+    columns:input.columns,
     name: input.name.trim(),
     description: input.description?.trim() || null,
     source: input.source?.trim() || null,
@@ -140,6 +146,7 @@ export interface CreateBatchInput {
 }
 
 export interface DataBatchItem {
+  active_rule_count?:number;has_schema?:boolean
   store_id?:number|null;supplier?:import('../workspace/Suppliers').Supplier|null
   business_state?: string
   workflow_enabled?: boolean
@@ -249,6 +256,9 @@ export async function patchBatch(
   return response.json() as Promise<DataBatchItem>
 }
 export interface DatasetDetail {
+  owner_username?:string|null
+  owner_user_id?:number|null
+  data_classification?:string
   id: number; name: string; description: string | null; source: string | null; owner: string | null
   created_at: string; updated_at: string; batch_count?: number; columns: DatasetColumn[]; versions: DatasetVersion[]
 }

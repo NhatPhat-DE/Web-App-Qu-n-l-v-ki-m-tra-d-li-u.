@@ -36,7 +36,7 @@ def main():
         out.mkdir(parents=True,exist_ok=True)
         (out/'preservation.json').write_text(json.dumps(proof,indent=2),encoding='utf-8')
         assert before==after,'Local database rows changed.'
-        print('Run83/QA58 and every existing row unchanged; removed own temporary session.')
+        print('Application rows unchanged; removed own temporary session.')
 
 
 if __name__=='__main__':

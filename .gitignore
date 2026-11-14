@@ -13,3 +13,6 @@ dist/
 .experiments/
 .runtime/
 frontend/test-artifacts/
+
+# Runtime logs remain on disk, never versioned
+*.log

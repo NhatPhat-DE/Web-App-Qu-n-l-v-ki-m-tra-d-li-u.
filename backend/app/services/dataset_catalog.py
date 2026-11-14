@@ -5,7 +5,7 @@ from sqlalchemy import create_engine, func, select, or_, text
 from sqlalchemy.pool import NullPool
 
 from app.config import get_database_url
-from app.models import DataBatch, Dataset, DatasetColumn, DatasetRow, DatasetVersion
+from app.models import DataBatch, Dataset, DatasetColumn, DatasetRow, DatasetVersion, User
 
 
 class CatalogNotFound(Exception):
@@ -63,7 +63,7 @@ def list_datasets(page: int, page_size: int, q: str | None = None):
         batches = select(func.count()).select_from(DataBatch).where(
             DataBatch.dataset_id == Dataset.id).correlate(Dataset).scalar_subquery()
         query = select(Dataset.id, Dataset.name, Dataset.description, Dataset.source,
-                       Dataset.owner, Dataset.created_at, versions.label("version_count"),
+                       Dataset.owner, Dataset.owner_user_id,select(User.username).where(User.id==Dataset.owner_user_id).scalar_subquery().label('owner_username'), Dataset.data_classification, Dataset.created_at, versions.label("version_count"),
                        batches.label("batch_count")).where(*predicates)
         items = connection.execute(query.order_by(Dataset.created_at.desc(), Dataset.id.desc())
                                    .offset((page - 1) * page_size).limit(page_size)).mappings().all()
@@ -88,7 +88,8 @@ def dataset_detail(dataset_id: int):
                                              DatasetVersion.inferred_types)
                                       .where(DatasetVersion.dataset_id == dataset_id)
                                       .order_by(DatasetVersion.imported_at.desc(), DatasetVersion.id.desc())).mappings().all()
-        return {**dict(dataset), "batch_count": batch_count, "columns": [dict(item) for item in columns],
+        owner_username=connection.execute(select(User.username).where(User.id==dataset['owner_user_id'])).scalar_one_or_none() if dataset['owner_user_id'] else None
+        return {**dict(dataset), 'owner_username':owner_username, "batch_count": batch_count, "columns": [dict(item) for item in columns],
                 "versions": [dict(item) for item in versions]}
 
 

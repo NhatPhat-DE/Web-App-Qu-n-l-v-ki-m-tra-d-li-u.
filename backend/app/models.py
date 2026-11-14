@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import CHAR, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Text, UniqueConstraint, Numeric, Index, func, text
+from sqlalchemy import CHAR, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Text, UniqueConstraint, Numeric, Index, FetchedValue, func, text
 from decimal import Decimal
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -13,7 +13,7 @@ class User(Base):
     __tablename__ = 'users'
     __table_args__ = (
         CheckConstraint("username ~ '^[a-z0-9][a-z0-9_.-]{2,63}$'", name='ck_users_username'),
-        CheckConstraint("role IN ('admin', 'data_steward', 'data_owner')", name='ck_users_role'),
+        CheckConstraint("role IN ('admin', 'data_steward', 'data_owner', 'data_manager')", name='ck_users_role'),
         CheckConstraint('updated_at >= created_at', name='ck_users_timestamps'),
         UniqueConstraint('username', name='uq_users_username'),
     )
@@ -46,12 +46,15 @@ class Session(Base):
 
 class Dataset(Base):
     __tablename__ = "datasets"
-    __table_args__ = (CheckConstraint("name ~ '[^[:space:]]'", name="ck_datasets_name_nonblank"),)
+    __table_args__ = (CheckConstraint("name ~ '[^[:space:]]'", name="ck_datasets_name_nonblank"),
+        CheckConstraint("data_classification IN ('BUSINESS','TEST','UNCLASSIFIED')",name='ck_dataset_classification'))
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(Text)
     description: Mapped[str | None] = mapped_column(Text)
     source: Mapped[str | None] = mapped_column(Text)
     owner: Mapped[str | None] = mapped_column(Text)
+    data_classification: Mapped[str] = mapped_column(Text,server_default='UNCLASSIFIED')
+    owner_user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=lambda: datetime.now(timezone.utc))
 
@@ -114,6 +117,7 @@ class DataBatch(Base):
         CheckConstraint("name ~ '[^[:space:]]'", name="ck_data_batches_name_nonblank"),
         CheckConstraint("updated_at >= created_at", name="ck_data_batches_timestamps"),
         CheckConstraint("business_state IN ('RECEIVING','PROCESSING','COMPLETED')",name='ck_batch_business_state'),
+        CheckConstraint('next_run_number > 0',name='ck_batch_next_run_positive'),
         Index("ix_data_batches_dataset_created", "dataset_id", "created_at"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -123,6 +127,7 @@ class DataBatch(Base):
     period_label: Mapped[str | None] = mapped_column(Text)
     rules_revision: Mapped[int] = mapped_column(server_default='1')
     business_state: Mapped[str] = mapped_column(Text, server_default='RECEIVING')
+    next_run_number: Mapped[int] = mapped_column(server_default='1')
     workflow_enabled: Mapped[bool] = mapped_column(server_default='false')
     store_id: Mapped[int | None] = mapped_column(ForeignKey('source_stores.id'), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -191,6 +196,8 @@ class QualityRule(Base):
 class QualityRun(Base):
     __tablename__ = "quality_runs"
     __table_args__ = (
+        UniqueConstraint('batch_id','batch_run_number',name='uq_run_batch_number'),
+        CheckConstraint('batch_run_number > 0',name='ck_run_number_positive'),
         CheckConstraint("status IN ('running','completed','failed')", name="ck_quality_runs_status"),
         CheckConstraint("jsonb_typeof(rule_snapshot) = 'array'", name="ck_quality_runs_snapshot"),
         CheckConstraint("engine_version <> ''", name="ck_quality_runs_engine"),
@@ -201,6 +208,8 @@ class QualityRun(Base):
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     dataset_version_id: Mapped[int] = mapped_column(ForeignKey("dataset_versions.id"), index=True)
+    batch_id: Mapped[int] = mapped_column(ForeignKey("data_batches.id"), server_default=FetchedValue())
+    batch_run_number: Mapped[int] = mapped_column(server_default=FetchedValue())
     status: Mapped[str] = mapped_column(Text, server_default="running")
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

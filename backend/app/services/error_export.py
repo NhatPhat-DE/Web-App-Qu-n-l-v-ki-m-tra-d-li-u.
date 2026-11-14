@@ -52,5 +52,5 @@ def context(dataset_id,run_id):
             row_numbers=select(QualityViolation.row_number).where(QualityViolation.run_id==run_id)
             for row in c.execute(select(DatasetRow.row_number,DatasetRow.values).where(DatasetRow.version_id==version['id'],DatasetRow.row_number.in_(row_numbers)).order_by(DatasetRow.row_number)):
                 row_keys.append({'row_number':row.row_number,'values':[row.values[p] for p in positions]})
-        return {**scope,'supplier':frozen.get('supplier') if frozen else None,'run_id':run_id,'scope_source':scope_source,'identity':identity,'identity_status':identity_status,
+        return {**scope,'supplier':frozen.get('supplier') if frozen else None,'run_id':run_id,'batch_run_number':run['batch_run_number'],'scope_source':scope_source,'identity':identity,'identity_status':identity_status,
             'identity_source':identity_source,'key_values_available':readable,'rows':row_keys}

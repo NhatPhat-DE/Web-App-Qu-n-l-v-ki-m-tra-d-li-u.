@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
 import { Check, Database, LoaderCircle } from 'lucide-react'
+import { request } from './api'
+import {useLoad} from './ui'
 import { createDataset } from '../api/datasets'
 import { Button, Dialog, Field, Notice, useFormGuard } from './ui'
 
@@ -13,10 +15,14 @@ export default function CreateDatasetDialog({
   const [metadata, setMetadata] = useState({ name: '', description: '', source: '', owner: '' })
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [apiError, setApiError] = useState('')
+  const owners=useLoad(signal=>request<{id:number;username:string}[]>('/api/owners',signal),[])
+  const [ownerUser,setOwnerUser]=useState('')
+  const [schema,setSchema]=useState('')
+  const [classification,setClassification]=useState('BUSINESS')
   const [saving, setSaving] = useState(false)
   const saveLock = useRef(false)
 
-  const dirty = Object.values(metadata).some(val => val.length > 0)
+  const dirty = !!schema||!!ownerUser||classification!=='BUSINESS'||Object.values(metadata).some(val => val.length > 0)
 
   const guard = useFormGuard(dirty, saving, onClose)
 
@@ -55,6 +61,9 @@ export default function CreateDatasetDialog({
 
     try {
       const created = await createDataset({
+        data_classification:classification,
+        owner_user_id:ownerUser?Number(ownerUser):null,
+        columns:schema.trim()?schema.split(/\r?\n/).map(name=>({name})):undefined,
         name: metadata.name.trim(),
         description: metadata.description.trim() || undefined,
         source: metadata.source.trim() || undefined,
@@ -79,7 +88,7 @@ export default function CreateDatasetDialog({
       busy={saving}
     >
       <form onSubmit={handleSubmit} className="form-stack">
-        {apiError && <Notice kind="error">{apiError}</Notice>}
+        {apiError && <Notice kind="error">{apiError}</Notice>}<Field label="Phân loại dữ liệu"><select value={classification} onChange={e=>setClassification(e.target.value)}><option value="BUSINESS">Dữ liệu nghiệp vụ</option><option value="TEST">Dữ liệu thử</option></select></Field>
 
         <Field
           label="Tên bộ dữ liệu"
@@ -100,40 +109,8 @@ export default function CreateDatasetDialog({
           />
         </Field>
 
-        <div className="form-grid">
-          <Field
-            label="Người phụ trách"
-            error={fieldErrors.owner}
-            hint="Tên cá nhân hoặc bộ phận chịu trách nhiệm nội dung (tùy chọn)"
-          >
-            <input
-              maxLength={200}
-              value={metadata.owner}
-              onChange={e => {
-                setMetadata({ ...metadata, owner: e.target.value })
-                if (fieldErrors.owner) setFieldErrors({ ...fieldErrors, owner: '' })
-              }}
-              placeholder="Ví dụ: Nguyễn Văn A"
-            />
-          </Field>
-
-          <Field
-            label="Nguồn / bộ phận"
-            error={fieldErrors.source}
-            hint="Bộ phận hoặc hệ thống nguồn phát sinh dữ liệu (tùy chọn)"
-          >
-            <input
-              maxLength={200}
-              value={metadata.source}
-              onChange={e => {
-                setMetadata({ ...metadata, source: e.target.value })
-                if (fieldErrors.source) setFieldErrors({ ...fieldErrors, source: '' })
-              }}
-              placeholder="Ví dụ: Phòng Kinh doanh"
-            />
-          </Field>
-        </div>
-
+        <Field label="Owner · tài khoản"><select value={ownerUser} onChange={e=>setOwnerUser(e.target.value)}><option value="">Chưa gắn Owner</option>{owners.data?.map(u=><option value={u.id} key={u.id}>{u.username}</option>)}</select></Field>
+        <details><summary>Khai báo cột trước upload (tùy chọn)</summary><Field label="Cột dữ liệu · mỗi dòng một tên" hint="Dùng khi cần cấu hình quy tắc trước v1. Tên và thứ tự phải khớp CSV; có thể bỏ trống để nhận diện từ file đầu tiên."><textarea value={schema} onChange={e=>setSchema(e.target.value)} rows={4}/></Field></details>
         <Field
           label="Mô tả"
           error={fieldErrors.description}

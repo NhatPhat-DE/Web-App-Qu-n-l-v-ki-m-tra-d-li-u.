@@ -46,6 +46,165 @@ try{
 
 
 
+ if(phase.startsWith('result-record-')){
+  const after=phase.endsWith('after'),getQA=async url=>evaluate(`fetch(${JSON.stringify(url)}).then(r=>{if(!r.ok)throw Error('GET '+r.status);return r.json()})`),modal='document.querySelector("dialog[open]")'
+  await send('Page.navigate',{url:origin+'/#/datasets/61/batches/46?tab=results&run_id=97'})
+  await waitFor(`document.querySelector('.violation-list tbody tr')&&!document.querySelector('.loading-state')`)
+  await send('Page.bringToFront');await send('Emulation.setFocusEmulationEnabled',{enabled:true})
+  const r1=await getQA('/api/datasets/61/runs/97'),r2=await getQA('/api/datasets/61/runs/98');assert.deepEqual([r1.error_row_count,r2.error_row_count],[4,0])
+  for(const width of [1366,768]){
+   await send('Emulation.setDeviceMetricsOverride',{width,height:768,deviceScaleFactor:1,mobile:false})
+   await go('/datasets/61/batches/46?tab=results&run_id=97','Các lỗi cần kiểm tra lại')
+   await evaluate('scrollTo(0,0)');await screenshot('v1-results-'+width)
+   await evaluate(`document.querySelector('button[aria-label="Xem bản ghi 2"]').click()`);await waitFor(`${modal}&&!document.querySelector('dialog .loading-state')`);await screenshot('record-2-'+width);await evaluate(`${modal}.querySelector('button[aria-label="Đóng"]').click()`);await waitFor(`!${modal}`)
+   if(after){
+    assert.ok(await evaluate(`document.querySelector('.violation-list th:last-child').textContent==='Thao tác'`));assert.ok(await evaluate(`[...document.querySelectorAll('.view-record')].every(b=>b.textContent.includes('Xem bản ghi'))`))
+    const all=(await getQA('/api/datasets/61/runs/97/violations?page_size=100')).items,rows=[...new Set(all.map(v=>v.row_number))]
+    for(const row of rows){
+     const button=`document.querySelector('button[aria-label="Xem bản ghi ${row}"]')`
+     if(row===rows[0]){await pause(150);await evaluate(`${button}.focus()`);assert.ok(await evaluate(`document.activeElement===${button}`));for(const type of ['keyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key:'Enter',code:'Enter',windowsVirtualKeyCode:13,...(type==='keyDown'?{text:'\r',unmodifiedText:'\r'}:{})})}else {await evaluate(`${button}.focus()`);await evaluate(`${button}.click()`)}
+     await waitFor(`${modal}?.querySelector('.record-problems li')&&!document.querySelector('dialog .loading-state')`)
+     assert.ok(await evaluate(`${modal}.querySelector('h2').textContent==='Bản ghi ${row}'`))
+     const source=await getQA(`/api/datasets/61/versions/${r1.version_id}/rows?page=${row}&page_size=1`),violations=all.filter(v=>v.row_number===row),highlighted=[...new Set(violations.flatMap(v=>v.columns))].sort()
+     assert.deepEqual(await evaluate(`[...${modal}.querySelectorAll('[data-record-field]')].map(e=>e.dataset.recordField)`),source.header)
+     assert.deepEqual(await evaluate(`[...${modal}.querySelectorAll('[data-record-field] dd')].map(e=>e.innerText)`),source.items[0].values.map(v=>v==null||v===''?'Trống':/^\s+$/.test(v)?'Chỉ có khoảng trắng':String(v)))
+     assert.deepEqual(await evaluate(`[...${modal}.querySelectorAll('.record-field-invalid')].map(e=>e.dataset.recordField).sort()`),highlighted)
+     assert.equal(await evaluate(`${modal}.querySelectorAll('[data-record-violation]').length`),violations.length)
+     assert.ok(await evaluate(`[...${modal}.querySelectorAll('.record-error-reason')].every(e=>e.textContent.length>10)`))
+     if(row===rows[0]){
+      // Native Tab must reach the new disclosure within the modal focus trap.
+      await evaluate(`${modal}.querySelector('button[aria-label="Đóng"]').focus()`);for(const type of ['keyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key:'Tab',code:'Tab',windowsVirtualKeyCode:9});assert.ok(await evaluate(`document.activeElement.matches('dialog summary')`))
+      for(const type of ['keyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key:' ',code:'Space',windowsVirtualKeyCode:32,...(type==='keyDown'?{text:' ',unmodifiedText:' '}:{})});assert.ok(await evaluate(`document.activeElement.parentElement.open`));await screenshot('record-keyboard-'+width)
+     }
+     for(const type of ['keyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await waitFor(`!${modal}`);assert.ok(await evaluate(`document.activeElement===${button}`))
+    }
+    const summary='document.querySelector(".run-history>summary")'
+    if(await evaluate(`document.querySelector('.run-history').open`))await evaluate(`${summary}.click()`);await waitFor(`!document.querySelector('.run-history').open`)
+    await pause(180);const closedArrow=await evaluate(`getComputedStyle(${summary},'::before').transform`)
+    await evaluate(`${summary}.scrollIntoView({block:'center',behavior:'instant'})`);await pause(180)
+    let box=await evaluate(`(()=>{const r=${summary}.getBoundingClientRect();return {x:r.right-8,y:r.top+r.height/2}})()`)
+    for(const type of ['mousePressed','mouseReleased'])await send('Input.dispatchMouseEvent',{type,...box,button:'left',clickCount:1})
+    await waitFor(`document.querySelector('.run-history').open`);await pause(180);assert.notEqual(await evaluate(`getComputedStyle(${summary},'::before').transform`),closedArrow);assert.ok(await evaluate(`[...document.querySelectorAll('.run-history a')].some(a=>a.textContent==='Xem lần kiểm tra #97')`));await screenshot('history-open-'+width)
+    // Re-measure after expansion/scroll anchoring before clicking the same row edge.
+    await evaluate(`${summary}.scrollIntoView({block:'center',behavior:'instant'})`);await pause(180);box=await evaluate(`(()=>{const r=${summary}.getBoundingClientRect();return {x:r.right-8,y:r.top+r.height/2}})()`)
+    for(const type of ['mousePressed','mouseReleased'])await send('Input.dispatchMouseEvent',{type,...box,button:'left',clickCount:1});await waitFor(`!document.querySelector('.run-history').open`)
+    await evaluate(`${summary}.focus()`);for(const type of ['keyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key:'Enter',code:'Enter',windowsVirtualKeyCode:13,...(type==='keyDown'?{text:'\r',unmodifiedText:'\r'}:{})});await waitFor(`document.querySelector('.run-history').open`)
+    assert.ok(await evaluate(`document.activeElement.matches(':focus-visible')&&getComputedStyle(document.activeElement).outlineStyle!=='none'`));await screenshot('history-keyboard-focus-'+width)
+    await click('Xem lần kiểm tra #98','document.querySelector(".run-history")');await waitFor(`document.querySelector('.batch-result-summary')?.innerText.includes('#98')&&document.querySelector('.violation-list')?.dataset.clean==='true'&&!document.querySelector('.loading-state')`);assert.ok(await evaluate(`document.querySelector('.batch-result-summary').innerText.includes('6 bản ghi · 0 dòng lỗi · 0 lượt vi phạm')`));await screenshot('v2-clean-'+width)
+    await click('Xem lần kiểm tra #97','document.querySelector(".run-history")');await waitFor(`document.querySelector('.batch-result-summary')?.innerText.includes('#97')&&document.querySelectorAll('.view-record').length===4&&!document.querySelector('.loading-state')`)
+    checks.push(`${width}px QA61/batch46:4 rows open correct full v1 records with all saved reasons/highlighted fields; Enter/Tab/Space/Escape and restored focus; whole history header right-edge toggles; links97/98 open correct historical/current result, v1 errors4/v2 errors0 unchanged`)
+
+   }
+  }
+  assert.deepEqual(writes,[]);assert.deepEqual(errors,[])
+  fs.writeFileSync(path.join(out,'verification.json'),JSON.stringify({checks,layouts,consoleErrors:errors,writes,phase,qa:{dataset:61,batch:46,v1:97,v2:98}},null,2));console.log(JSON.stringify({passed:checks.length,screenshots:layouts.length}))
+ }
+ if(phase==='mvp-live'){
+  const getLive=async url=>evaluate(`fetch(${JSON.stringify(url)}).then(r=>r.json())`)
+  await send('Page.navigate',{url:origin+'/#/dashboard'});await waitFor(`document.querySelector('main')?.innerText.includes('Bắt đầu với CSV từ chi nhánh')&&!document.querySelector('.loading-state')`)
+  assert.equal((await getLive('/api/datasets')).total,0);assert.equal((await getLive('/api/suppliers')).stores.length,0);assert.equal((await getLive('/api/suppliers')).brands.length,0);assert.equal((await getLive('/api/batch-dashboard')).items.length,0)
+  for(const width of [1366,768]){await send('Emulation.setDeviceMetricsOverride',{width,height:768,deviceScaleFactor:1,mobile:false});await evaluate('scrollTo(0,0)');await screenshot('clean-live-'+width)}
+  await go('/datasets','Chưa có bộ dữ liệu');await screenshot('datasets-empty-live-768');await go('/settings/branches','Chưa có chi nhánh');await screenshot('branches-empty-live-768')
+  assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);checks.push('Live application clean: zero datasets/batches/branches/brands, guided overview at1366/768; read-only, no fixtures or graphs')
+  fs.writeFileSync(path.join(out,'verification.json'),JSON.stringify({checks,layouts,consoleErrors:errors,writes,phase},null,2));console.log(JSON.stringify({passed:checks.length,screenshots:layouts.length}))
+ }
+ if(phase.startsWith('period-filter-')){
+  const after=phase.endsWith('after'),getData=async url=>evaluate(`fetch(${JSON.stringify(url)}).then(r=>{if(!r.ok)throw Error('GET '+r.status);return r.json()})`)
+  let periodPageLoads=0;socket.addEventListener('message',e=>{if(JSON.parse(String(e.data)).method==='Page.loadEventFired')periodPageLoads++})
+  await send('Page.navigate',{url:origin+'/#/dashboard?data_scope=TEST&dataset_id=58'})
+  await waitFor(`document.querySelector('.demo-scope')&&!document.querySelector('.loading-state')`)
+  const batch=await getData('/api/datasets/58/batches/39'),period=batch.period_label
+  assert.ok(period,'Existing QA period required')
+  for(const width of [1366,768]){
+   await send('Emulation.setDeviceMetricsOverride',{width,height:768,deviceScaleFactor:1,mobile:false})
+   await go('/dashboard?data_scope=TEST&dataset_id=58','Dashboard chất lượng dữ liệu vận hành')
+   if(!after){await screenshot('period-main-before-'+width);continue}
+   const viewportLoads=periodPageLoads;await send('Page.reload');for(let n=0;n<200&&periodPageLoads===viewportLoads;n++)await pause(50);assert.ok(periodPageLoads>viewportLoads);await waitFor(`document.querySelector('.scope-advanced')&&!document.querySelector('.loading-state')`)
+   const advanced='document.querySelector(".scope-advanced")',chip='document.querySelector("[data-period-filter]")',query='new URLSearchParams(location.hash.split("?")[1])'
+   await waitFor(`${advanced}&&!${advanced}.open`)
+   assert.equal(await evaluate(`document.querySelector('.demo-scope').innerText.includes('Kỳ tiếp nhận')`),false)
+   await evaluate(`${advanced}.querySelector('summary').click()`);await waitFor(`${advanced}.open`);await field('Kỳ tiếp nhận',period);await waitFor(`${query}.get('period')===${JSON.stringify(period)}&&${chip}&&!document.querySelector('.loading-state')`)
+   await screenshot('advanced-open-'+width)
+   await evaluate(`${advanced}.querySelector('summary').click()`);await waitFor(`!${advanced}.open&&${chip}.offsetHeight>0`);assert.ok(await evaluate(`${chip}.innerText.includes(${JSON.stringify('Kỳ tiếp nhận: '+period)})`));await screenshot('active-period-collapsed-'+width)
+   await evaluate(`document.querySelector('[aria-label="Bỏ lọc kỳ tiếp nhận"]').click()`);await waitFor(`!${query}.has('period')&&!${chip}`);assert.equal(await evaluate(`${query}.get('dataset_id')`),'58');assert.equal(await evaluate(`${query}.get('data_scope')`),'TEST')
+   await evaluate('history.back()');await waitFor(`${chip}&&${query}.get('period')===${JSON.stringify(period)}`);const oldLoads=periodPageLoads;await send('Page.reload');for(let n=0;n<200&&periodPageLoads===oldLoads;n++)await pause(50);assert.ok(periodPageLoads>oldLoads);await waitFor(`${advanced}&&!${advanced}.open&&${chip}&&!document.querySelector('.loading-state')`);assert.equal(await evaluate(`${query}.get('period')`),period)
+   await evaluate(`document.querySelector('.demo-reset').click()`);await waitFor(`!${query}.has('period')&&!${chip}&&!document.querySelector('.loading-state')`);await evaluate('history.back()');await waitFor(`${chip}&&${query}.get('period')===${JSON.stringify(period)}&&!document.querySelector('.loading-state')`)
+   // Follow the existing action which carries the chosen work scope.
+   await evaluate(`document.querySelector('.demo-scope a.button-primary').click()`);await waitFor(`document.querySelector('.screen-submit')&&${chip}&&!document.querySelector('.loading-state')`);assert.equal(await evaluate(`${query}.get('period')`),period);assert.equal(await evaluate(`${advanced}.open`),false);await screenshot('submit-period-'+width)
+   await evaluate('history.back()');await waitFor(`document.querySelector('.demo-dashboard')&&${chip}&&!document.querySelector('.loading-state')`)
+   for(const route of ['submit','rules','issues','reporting','work/intake']){
+    await go('/'+route+'?'+new URLSearchParams({data_scope:'TEST',dataset_id:'58',business:'ALL',period}),route==='reporting'?'Báo cáo chất lượng dữ liệu':route==='rules'?'Quy tắc kiểm tra':route==='issues'?'Quản lý lỗi':'Nộp & Kiểm tra')
+    assert.equal(await evaluate(`${advanced}.open`),false);assert.ok(await evaluate(`${chip}.innerText.includes(${JSON.stringify(period)})`));await evaluate(`${advanced}.querySelector('summary').click()`);await waitFor(`${advanced}.open`);assert.equal(await evaluate(`${advanced}.querySelector('select').value`),period);await screenshot(route.replace('/','-')+'-period-'+width)
+   }
+   await go('/dashboard?data_scope=TEST&period=__period_no_match__','Không có đợt khớp bộ lọc');assert.ok(await evaluate(`${chip}.innerText.includes('__period_no_match__')`));await evaluate(`${advanced}.querySelector('summary').click()`);assert.equal(await evaluate(`${advanced}.querySelector('select').value`),'__period_no_match__');await click('Xóa bộ lọc','document.querySelector(".dashboard-empty")');await waitFor(`location.hash==='#/dashboard?data_scope=TEST'&&!${chip}&&!document.querySelector('.loading-state')`)
+   await go('/dashboard?data_scope=TEST&period=__none__','Dashboard chất lượng dữ liệu vận hành');assert.ok(await evaluate(`${chip}.innerText.includes('Kỳ tiếp nhận: Chưa có kỳ tiếp nhận')`));await evaluate(`document.querySelector('[aria-label="Bỏ lọc kỳ tiếp nhận"]').click()`);await waitFor(`!${chip}&&!${query}.has('period')`)
+   checks.push(`${width}px: advanced closed by default, toggle/select/collapsed chip/remove-only-period; shared reset and empty-state reset clear period; action navigation/native Back/reload and legacy URL period preserved; shared Dashboard/submit/rules/issues/reporting/work-intake match; absent/unknown period URLs remain explicit`)
+
+  }
+  if(after){
+   await go('/submit?data_scope=TEST&dataset_id=58&business=ALL','Nộp & Kiểm tra');await click('Tiếp nhận đợt mới');await waitFor(`document.querySelector('dialog[open], [role=dialog]')`);assert.ok(await evaluate(`[...document.querySelectorAll('dialog[open] label,[role=dialog] label')].some(l=>l.innerText.includes('Kỳ tiếp nhận')&&l.querySelector('input'))`));await click('Hủy','document.querySelector("dialog[open], [role=dialog]")')
+   await go('/datasets/60/batches/45?tab=intake','Tiếp nhận & phiên bản');await waitFor(`!document.querySelector('.loading-state')`);await evaluate(`[...document.querySelectorAll('summary')].find(s=>s.textContent.includes('Thông tin tiếp nhận và lịch sử')).click()`);await click('Sửa thông tin đợt');await waitFor(`document.querySelector('dialog[open], [role=dialog]')`);assert.ok(await evaluate(`[...document.querySelectorAll('dialog[open] label,[role=dialog] label')].some(l=>l.innerText.includes('Kỳ tiếp nhận')&&l.querySelector('input')?.value)`));await click('Hủy','document.querySelector("dialog[open], [role=dialog]")')
+   checks.push('Create/edit batch forms still have Kỳ tiếp nhận field and existing period; opened/cancelled without saving or modifying QA')
+  }
+  assert.deepEqual(writes,[]);assert.deepEqual(errors,[])
+  fs.writeFileSync(path.join(out,'verification.json'),JSON.stringify({checks,layouts,consoleErrors:errors,writes,phase,period},null,2));console.log(JSON.stringify({passed:checks.length,screenshots:layouts.length}))
+ }
+ if(phase.startsWith('reform-polish-')){
+  const after=phase.endsWith('after'),getData=async url=>evaluate(`fetch(${JSON.stringify(url)}).then(r=>{if(!r.ok)throw Error('GET '+r.status);return r.json()})`)
+  const capture=async label=>{await pause(200);const layout=await send('Page.getLayoutMetrics'),size=await evaluate('({width:innerWidth,scroll:document.documentElement.scrollWidth})');assert.ok(size.scroll<=size.width+1,label+': overflow');layouts.push({label,...size});const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:size.width,height:Math.min(layout.cssContentSize.height,2500),scale:1}});fs.writeFileSync(path.join(out,label+'.png'),Buffer.from(shot.data,'base64'))}
+  await send('Page.navigate',{url:origin+'/#/dashboard'})
+  await waitFor(`document.querySelector('.demo-scope')&&!document.querySelector('.loading-state')`)
+  const data=await getData('/api/batch-dashboard?data_scope=ALL'),b45=data.items.find(i=>i.batch_id===45);assert.ok(b45,'Existing batch45 required')
+  const routes=[['business','/dashboard'],['trial','/dashboard?data_scope=TEST'],['unmatched','/dashboard?data_scope=TEST&period=__reform_no_matching_period__'],['clean','/datasets/58/batches/39?tab=results'],['errors',`/datasets/${b45.dataset_id}/batches/45?tab=results`]]
+  for(const width of [1366,768]){
+   await send('Emulation.setDeviceMetricsOverride',{width,height:768,deviceScaleFactor:1,mobile:false})
+   for(const [name,hash] of routes){
+    await go(hash,name==='clean'||name==='errors'?'Kết quả':'Dashboard chất lượng dữ liệu vận hành')
+    await waitFor(`!document.querySelector('.loading-state')`);if(name==='trial')await waitFor(`[...document.querySelectorAll('.demo-source-card strong')].every(e=>e.textContent!=='Đang tải…')`)
+    await capture(name+'-'+width)
+    if(after&&name==='trial'){await evaluate(`document.querySelector('.demo-chart-row').scrollIntoView({block:'start'})`);await screenshot('trial-status-'+width)}
+   }
+  }
+  const qaEvidence={}
+  if(after){
+   const stable=async()=>waitFor(`!document.querySelector('.loading-state')`)
+   const noCharts=async()=>assert.equal(await evaluate(`!!document.querySelector('.demo-bottom-row,.demo-map,.demo-chart-row,.demo-kpis')`),false)
+   await go('/dashboard','Chưa có dữ liệu nghiệp vụ');await noCharts();assert.equal(await evaluate(`document.querySelectorAll('.dashboard-empty').length`),1);assert.ok(await evaluate(`document.querySelector('.demo-scope')&&document.querySelector('.dashboard-empty a').textContent==='Xem dữ liệu thử'`))
+   await click('Xem dữ liệu thử');await waitFor(`document.querySelector('.demo-chart-row')&&!document.querySelector('.loading-state')`)
+   assert.ok(await evaluate(`document.querySelector('main').innerText.includes('Tình trạng kiểm tra của các đợt')`));assert.ok(await evaluate(`[...document.querySelectorAll('.demo-histogram b')].every(e=>e.textContent.endsWith(' đợt'))`));assert.equal(await evaluate(`!!document.querySelector('.demo-issue-bars')`),false)
+   const trial=await getData('/api/batch-dashboard?data_scope=TEST'),tracked=trial.items.filter(i=>i.workflow?.enabled),open=tracked.reduce((n,i)=>n+i.workflow.unprocessed_count,0),uncertain=tracked.reduce((n,i)=>n+(i.workflow.uncertain_count??0),0),ignored=tracked.reduce((n,i)=>n+i.workflow.ignored_count,0)
+   qaEvidence.issueSummary={open,uncertain,ignored}
+   assert.equal(await evaluate(`document.querySelector('[data-open-problems]').innerText`),`${open.toLocaleString('vi-VN')} vấn đề còn mở, trong đó ${uncertain.toLocaleString('vi-VN')} chưa thể đối soát.`)
+   assert.ok(await evaluate(`document.querySelector('[data-accepted-exceptions]').innerText.includes(${JSON.stringify(ignored.toLocaleString('vi-VN')+' ngoại lệ được chấp nhận')})`))
+   assert.equal(await evaluate(`document.querySelector('main').innerText.includes('Tổng lấy nguyên từ API')`),false)
+   checks.push('Business empty keeps filters and one empty state/action; TEST displays real API totals, counts in batches, open/uncertain subset and separate accepted exceptions')
+   await go('/dashboard?data_scope=TEST&period=__reform_no_matching_period__','Không có đợt khớp bộ lọc');await noCharts();await click('Xóa bộ lọc');await waitFor(`location.hash==='#/dashboard?data_scope=TEST'&&document.querySelector('.demo-tiles')&&!document.querySelector('.loading-state')`)
+   await evaluate('history.back()');await waitFor(`document.querySelector('.dashboard-empty')?.innerText.includes('Không có đợt khớp bộ lọc')`);await send('Page.reload');await waitFor(`document.querySelector('.dashboard-empty')?.innerText.includes('Không có đợt khớp bộ lọc')&&!document.querySelector('.loading-state')`);await noCharts()
+   checks.push('Unmatched filter is distinct from no business data; reset keeps TEST scope; native Back/reload preserves filter and empty state')
+   await go('/datasets/58/batches/39?tab=results','Không có vi phạm quy tắc');await stable()
+   const r84=await getData('/api/datasets/58/runs/84');assert.deepEqual([r84.total_rows,r84.error_row_count,r84.violation_count],[3,0,0]);assert.ok(await evaluate(`document.querySelector('.batch-result-summary').innerText.includes('Lần kiểm tra #84')`));assert.ok(await evaluate(`document.querySelector('.batch-result-summary').innerText.includes(${JSON.stringify('Phiên bản v'+r84.version_number)})`))
+   assert.ok(await evaluate(`!!(document.querySelector('.batch-result-summary').compareDocumentPosition(document.querySelector('.violation-list'))&Node.DOCUMENT_POSITION_FOLLOWING)`))
+   assert.equal(await evaluate(`document.querySelector('.violation-filters').open`),false);assert.ok(await evaluate(`document.querySelector('.violation-list').dataset.clean==='true'`));assert.ok(await evaluate(`document.querySelector('#batch-tab-acceptance').innerText==='Chốt đợt'&&[...document.querySelectorAll('button')].some(b=>b.textContent==='Xem điều kiện chốt đợt')`))
+   await send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:out},null);await setValue('select[aria-label="Tải báo cáo đầy đủ"]','xlsx');await waitFor(`document.querySelector('main').innerText.includes('Đã tải báo cáo đầy đủ')`);for(let n=0;n<100&&!fs.readdirSync(out).some(f=>f.endsWith('.xlsx'));n++)await pause(100);assert.ok(fs.readdirSync(out).some(f=>f.endsWith('.xlsx')))
+   checks.push('Batch39/run84 clean=3/0/0; run/version/count summary precedes list, clean label and collapsed filters; real Excel download and consistent Chốt đợt labels')
+   await go(`/datasets/${b45.dataset_id}/batches/45?tab=results`,'Các lỗi cần kiểm tra lại');await stable()
+   const r95=await getData(`/api/datasets/${b45.dataset_id}/runs/95`);qaEvidence.run84=[r84.total_rows,r84.error_row_count,r84.violation_count];qaEvidence.run95=[r95.total_rows,r95.error_row_count,r95.violation_count];qaEvidence.version84=r84.version_number;assert.ok(r95.violation_count>0);assert.ok(await evaluate(`document.querySelector('.batch-result-summary').innerText.includes('Lần kiểm tra #95')`));assert.equal(await evaluate(`document.querySelector('.violation-filters').open`),true)
+   const beforeFilter=await evaluate(`document.querySelector('.batch-result-summary').innerText`);await field('Tìm nội dung lỗi','__nothing_matches_this_violation__');await waitFor(`document.querySelector('.violation-list')?.innerText.includes('Không tìm thấy lỗi phù hợp')&&!document.querySelector('.loading-state')`);assert.equal(await evaluate(`document.querySelector('.violation-list').innerText.includes('Không có vi phạm quy tắc')`),false);assert.equal(await evaluate(`document.querySelector('.batch-result-summary').innerText`),beforeFilter);await capture('errors-filter-no-matches-768');await click('Đặt lại');await stable();await waitFor(`document.querySelector('.violation-list tbody tr')`)
+   checks.push(`Batch45/run95 errors=${r95.total_rows}/${r95.error_row_count}/${r95.violation_count}; filters open; zero filtered matches never labeled clean; reset restores errors and summary unchanged`)
+   // Direct result URLs use the same component and preserve summaries.
+   await go('/datasets/58/runs/84','Không có vi phạm quy tắc');await stable();assert.equal(await evaluate(`document.querySelector('.violation-filters').open`),false)
+   await go(`/datasets/${b45.dataset_id}/runs/95`,'Các lỗi cần kiểm tra lại');await stable();assert.equal(await evaluate(`document.querySelector('.violation-list').dataset.clean`),'false')
+   // Find an existing unchecked batch without creating or changing data.
+   const unchecked=data.items.find(i=>i.current_version&&!i.run);if(unchecked){qaEvidence.uncheckedBatch=unchecked.batch_id;await go(`/datasets/${unchecked.dataset_id}/batches/${unchecked.batch_id}?tab=results`,'Chưa có lần kiểm tra cho bản hiện hành');await stable();assert.equal(await evaluate(`!!document.querySelector('.violation-list')`),false);await capture('unchecked-768');checks.push('Existing unchecked current version explicitly has no check; not labeled clean')}
+   let loads=0;socket.addEventListener('message',e=>{if(JSON.parse(String(e.data)).method==='Page.loadEventFired')loads++})
+   await go('/datasets/58/batches/39?tab=acceptance','Chốt đợt');await go('/datasets/58/batches/39?tab=results','Không có vi phạm quy tắc');await evaluate('history.back()');await waitFor(`location.hash.includes('tab=acceptance')&&document.querySelector('#batch-tab-acceptance')?.getAttribute('aria-selected')==='true'`)
+   const oldLoads=loads;await send('Page.reload');for(let n=0;n<150&&loads===oldLoads;n++)await pause(50);assert.ok(loads>oldLoads);await waitFor(`document.querySelector('#batch-tab-acceptance')?.getAttribute('aria-selected')==='true'&&!document.querySelector('.loading-state')`)
+   checks.push('Legacy acceptance URL ID is preserved; tab/results navigation, native Back/reload keep batch39 and selected tab; direct run84/run95 URLs use same clean/error distinction')
+
+  }
+  assert.deepEqual(writes,[]);assert.deepEqual(errors,[])
+  fs.writeFileSync(path.join(out,'verification.json'),JSON.stringify({checks,layouts,consoleErrors:errors,writes,phase,batch45Dataset:b45.dataset_id,qaEvidence},null,2));console.log(JSON.stringify({passed:checks.length,screenshots:layouts.length}))
+ }
  if(phase==='before'){
   const reference='file:///'+path.resolve('..','.runtime','demo-reference.html').replaceAll('\\','/')
   await send('Page.navigate',{url:reference});await pause(2000)

@@ -26,7 +26,7 @@ export async function allPages<T>(url: string, signal?: AbortSignal): Promise<T[
   }
 }
 export async function loadCatalog(signal: AbortSignal): Promise<CatalogEntry[]> {
-  const batchSummary = await request<import('./BatchDashboard').BatchDashboardData>('/api/batch-dashboard', signal)
+  const batchSummary = await request<import('./BatchDashboard').BatchDashboardData>('/api/batch-dashboard?data_scope=ALL', signal)
   const datasets = await allPages<DatasetItem>('/api/datasets', signal)
   const entries = new Array<CatalogEntry>(datasets.length)
   let cursor = 0

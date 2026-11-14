@@ -12,6 +12,10 @@ def require_business_access(request: Request):
     if not token: raise HTTPException(401,detail={'code':'UNAUTHENTICATED','message':'Vui lòng đăng nhập.'})
     try:
         with rule_connection() as connection: session=find_session(connection,token)
+        if session['role']=='data_manager':
+            if request.method not in {'GET','HEAD'} or request.url.path!='/api/batch-dashboard':
+                raise HTTPException(403,detail={'code':'FORBIDDEN','message':'Data Manager chỉ được xem tổng hợp.'})
+            return session
         if session['role'] not in {'admin','data_steward','data_owner'}:
             raise HTTPException(403,detail={'code':'FORBIDDEN','message':'Không có quyền thực hiện thao tác.'})
         if session['role']=='data_owner' and request.method not in {'GET','HEAD','OPTIONS'}:

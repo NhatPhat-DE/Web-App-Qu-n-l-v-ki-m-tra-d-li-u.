@@ -157,7 +157,7 @@ def quality_summary(dataset_id, run_id, rule_page=1, column_page=1, page_size=20
             'context': {'dataset_id': dataset_id, 'version_id': side['version']['id'],
                 'version_number': side['version']['version_number'],
                 'original_filename': side['version']['original_filename'],
-                'run_id': run_id, 'status': side['status'],
+                'run_id': run_id, 'batch_run_number':run['batch_run_number'], 'status': side['status'],
                 'started_at': side['started_at'], 'finished_at': side['finished_at'],
                 'engine_version': side['engine_version'],
                 'rule_set_fingerprint': side['rule_set_fingerprint'],

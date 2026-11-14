@@ -2,7 +2,7 @@ from fastapi import HTTPException
 from datetime import datetime, timezone
 from app.services.pattern_worker import preflight, admission, PatternError
 
-from sqlalchemy import select, insert, update
+from sqlalchemy import select, insert, update, func
 from sqlalchemy.exc import DBAPIError
 from app.models import DataBatch, DatasetVersion, DatasetColumn, DatasetRow, QualityRule, QualityRun
 from app.services.dataset_catalog import catalog_connection, CatalogNotFound
@@ -94,19 +94,20 @@ def _execute_admitted(dataset_id, version_id, header, rows, snapshot, engine_rul
     run_id = None
     try:
         with rule_connection() as connection:
-            from app.services.issue_workflow import lock_batch, reject
+            from app.services.csv_scope import lock_batch
+            from app.services.issue_workflow import reject
             version=connection.execute(select(DatasetVersion).where(DatasetVersion.id==version_id,DatasetVersion.dataset_id==dataset_id)).mappings().one()
             batch=lock_batch(connection,dataset_id,version['batch_id'])
             if batch['rules_revision']!=revision:reject(409,'RULES_CHANGED_DURING_RUN_START','Quy tắc vừa thay đổi. Tải lại trước khi chạy kiểm tra.')
             from app.services.error_export import snapshot_at_start
             export_context=snapshot_at_start(connection,version,batch)
-            run_id = connection.execute(insert(QualityRun).values(dataset_version_id=version_id,
+            run_id = connection.execute(insert(QualityRun).values(dataset_version_id=version_id,started_at=func.clock_timestamp(),
                                         rule_snapshot=snapshot, engine_version=ENGINE_VERSION,
                                         batch_rules_revision=revision, schema_snapshot=schema, export_context_snapshot=export_context)
                                         .returning(QualityRun.id)).scalar_one()
         result = check_quality(header, rows, engine_rules, pattern_admitted=True) if pattern_admitted else check_quality(header, rows, engine_rules)
         saved = complete_run(run_id, result)
-        return {'run_id': run_id, 'dataset_id': dataset_id, 'version_id': version_id,
+        return {'run_id': run_id, 'batch_run_number':saved['batch_run_number'], 'dataset_id': dataset_id, 'version_id': version_id,
                 'status': saved['status'], 'total_rows': saved['total_rows'],
                 'error_row_count': saved['error_row_count'], 'violation_count': saved['violation_count'],
                 'error_row_rate': format(saved['error_row_rate'], '.4f'),

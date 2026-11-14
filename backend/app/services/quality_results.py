@@ -18,7 +18,7 @@ def reject():
 def complete_run(run_id: int, result: dict) -> dict:
     """Persist supplied engine output atomically; never run the engine here."""
     with rule_connection() as connection:
-        from app.services.issue_workflow import lock_batch, sync_run
+        from app.services.csv_scope import lock_batch
         scope=connection.execute(select(DatasetVersion.dataset_id,DatasetVersion.batch_id).join(QualityRun,QualityRun.dataset_version_id==DatasetVersion.id).where(QualityRun.id==run_id)).first()
         if scope:lock_batch(connection,scope.dataset_id,scope.batch_id)
         run = connection.execute(select(QualityRun).where(QualityRun.id == run_id).with_for_update()).mappings().first()
@@ -97,5 +97,4 @@ def complete_run(run_id: int, result: dict) -> dict:
             status="completed", finished_at=datetime.now(timezone.utc), total_rows=total,
             error_row_count=len(error_rows), violation_count=len(entries), error_row_rate=rate,
         ).returning(*QualityRun.__table__.columns)).mappings().one())
-        sync_run(connection,run_id)
         return saved

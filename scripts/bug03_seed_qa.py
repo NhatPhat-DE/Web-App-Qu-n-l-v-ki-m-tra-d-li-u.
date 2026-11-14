@@ -26,7 +26,7 @@ def main():
     fixture = Path('D:/User_File/ChatGPT/DACN/qa_test_data')
     raw = parse_csv((fixture / 'v1.0_raw.csv').read_bytes())
     stamp = datetime.now().strftime('%d-%m-%Y %H:%M')
-    ds = import_dataset(raw, 'v1.0_raw.csv', dict(name=f'BUG-03 QA — Sinh viên v1-v3 — {stamp}', owner='QA', source='BUG-03 riêng', description='Dữ liệu thử mới; không thay đổi dataset 52 hoặc đợt 27.'))
+    ds = import_dataset(raw, 'v1.0_raw.csv', dict(data_classification='TEST',name=f'BUG-03 QA — Sinh viên v1-v3 — {stamp}', owner='QA', source='BUG-03 riêng', description='Dữ liệu thử mới; không thay đổi dataset 52 hoặc đợt 27.'))
     dataset, batch = ds['dataset_id'], ds['batch_id']
     patch_batch(dataset, batch, dict(name='BUG-03 QA — Luồng v1 → v3', period_label='11/2026'))
     rules = [dict(name=f'{c} bắt buộc', rule_type='required', columns=[c], config={}) for c in raw.header]
@@ -46,7 +46,7 @@ def main():
         runs.append(execute_run(dataset, version['version_id']))
     assert [(r['error_row_count'], r['violation_count']) for r in runs] == [(9,16),(2,2),(0,0)]
     white_file = ROOT / 'frontend/test-artifacts/bug03/whitespace.csv'
-    white = import_dataset(parse_csv(white_file.read_bytes()), white_file.name, dict(name=f'BUG-03 QA — Khoảng trắng — {stamp}', owner='QA', source='BUG-03 riêng', description='Phân biệt chuỗi rỗng, space/tab/Unicode, 0 và literal NULL/NaN/N/A.'))
+    white = import_dataset(parse_csv(white_file.read_bytes()), white_file.name, dict(data_classification='TEST',name=f'BUG-03 QA — Khoảng trắng — {stamp}', owner='QA', source='BUG-03 riêng', description='Phân biệt chuỗi rỗng, space/tab/Unicode, 0 và literal NULL/NaN/N/A.'))
     patch_batch(white['dataset_id'], white['batch_id'], dict(name='BUG-03 QA — Hiển thị khoảng trắng', period_label='11/2026'))
     for rule in [dict(name='Bắt buộc',rule_type='required',columns=['value'],config={}),dict(name='Chỉ nhận OK',rule_type='pattern',columns=['value'],config={'dialect':'re2-v1','pattern':'OK'})]:
         create_rule(white['dataset_id'], dict(**rule,is_active=True), white['batch_id'])

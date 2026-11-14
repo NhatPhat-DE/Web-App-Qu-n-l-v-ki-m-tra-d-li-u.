@@ -25,3 +25,8 @@ export function initialComparisonBatch(dataset: CatalogEntry, a: number, b: numb
   if (a && b) return first && first===second ? String(first) : ''
   return first ? String(first) : ''
 }
+
+/** Persistent per-batch ordinal from the API; never infer it from a filtered list. */
+export function runLabel(run?:{batch_run_number?:number|null}|null):string {
+  return `Lần kiểm tra ${run?.batch_run_number&&Number.isSafeInteger(run.batch_run_number)?run.batch_run_number:'chưa xác định'}`
+}

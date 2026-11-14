@@ -28,7 +28,7 @@ export default function CreateBatchDialog({
 
   function validate(): boolean {
     const errors: Record<string, string> = {}
-    if(!store)errors.store='Chọn cửa hàng cung cấp.'
+    if(!store)errors.store='Chọn chi nhánh cung cấp.'
     const trimmedName = metadata.name.trim()
 
     if (!trimmedName) {
@@ -38,7 +38,7 @@ export default function CreateBatchDialog({
     }
 
     if (metadata.period_label && metadata.period_label.length > 100) {
-      errors.period_label = 'Kỳ dữ liệu tối đa 100 ký tự.'
+      errors.period_label = 'Kỳ tiếp nhận tối đa 100 ký tự.'
     }
     if (metadata.description && metadata.description.length > 2000) {
       errors.description = 'Mô tả tối đa 2000 ký tự.'
@@ -107,7 +107,7 @@ export default function CreateBatchDialog({
         </Field>
 
         <Field
-          label="Kỳ dữ liệu"
+          label="Kỳ tiếp nhận"
           error={fieldErrors.period_label}
           hint="Thời gian hoặc kỳ áp dụng, ví dụ: 10/2026, Q4/2026, Tuần 42 (tối đa 100 ký tự)"
         >

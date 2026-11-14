@@ -9,7 +9,7 @@ const clean={batch_id:36,dataset_id:57,dataset_name:'QA dữ liệu',batch_name:
 test('UI-05 clean file with unbound issues remains work; each batch has exactly one priority',()=>{
  assert.equal(qualityOf(clean),'PASSED');assert.equal(primaryStep(clean),'resolution')
  assert.equal(needs(clean).resolution,true);assert.equal(needs(clean).intake,false)
- assert.ok(missingWork(clean).includes('3 issue chưa xử lý'))
+ assert.ok(missingWork(clean).includes('3 vấn đề chưa xử lý'))
  const items=[clean,{...clean,batch_id:39,business_state:'COMPLETED'},{...clean,batch_id:40,current_version:null,run:null},{...clean,batch_id:41,active_rule_count:0},{...clean,batch_id:42,status:'UNCHECKED',run:null}]
  const buckets=items.map(primaryStep)
  assert.deepEqual(buckets,['resolution','completed','intake','setup','quality'])
@@ -27,7 +27,7 @@ test('UI-05 historical/configuration-old result is never a current pass; unfinis
  assert.ok(missingWork({...clean,workflow:undefined}).includes('Chưa có thông tin xử lý lỗi'))
 })
 test('UI-05 task areas have their own routes, retain scope and allow overlap without duplicating the chart',()=>{
- assert.deepEqual(boards.map(b=>b.label),['Tiếp nhận','Thiết lập kiểm tra','Kiểm tra chất lượng','Xử lý & kiểm tra lại','Nghiệm thu','Báo cáo'])
+ assert.deepEqual(boards.map(b=>b.label),['Tiếp nhận','Thiết lập kiểm tra','Kiểm tra chất lượng','Xử lý & kiểm tra lại','Chốt đợt','Báo cáo'])
  const q=new URLSearchParams('dataset_id=57&batch_id=36&batch_id=38&q=Kỳ&business=PROCESSING')
  const href=workHref('resolution',q,{primary:'resolution'})
  const parsed=readWorkFilter(new URLSearchParams(href.split('?')[1]))

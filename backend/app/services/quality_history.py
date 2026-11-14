@@ -24,7 +24,7 @@ def serialize(row):
 
 
 def find_run(connection, dataset_id, run_id):
-    row = connection.execute(select(QualityRun, DatasetVersion.version_number, DatasetVersion.batch_id, DatasetVersion.is_current)
+    row = connection.execute(select(QualityRun, DatasetVersion.version_number, DatasetVersion.is_current)
                              .join(DatasetVersion, QualityRun.dataset_version_id == DatasetVersion.id)
                              .where(QualityRun.id == run_id, DatasetVersion.dataset_id == dataset_id)).mappings().first()
     if row is None:
@@ -46,7 +46,7 @@ def list_runs(dataset_id, version_id, page, page_size, batch_id=None):
         total = connection.execute(select(func.count()).select_from(QualityRun).join(DatasetVersion)
                                    .where(*predicate)).scalar_one()
         fields = [QualityRun.id, QualityRun.dataset_version_id, DatasetVersion.version_number, DatasetVersion.batch_id, QualityRun.status,
-                  QualityRun.batch_rules_revision,
+                  QualityRun.batch_rules_revision, QualityRun.batch_run_number,
                   QualityRun.started_at, QualityRun.finished_at, QualityRun.total_rows, QualityRun.error_row_count,
                   QualityRun.violation_count, QualityRun.error_row_rate]
         rows = connection.execute(select(*fields).join(DatasetVersion).where(*predicate)
@@ -114,7 +114,7 @@ def export_report(dataset_id, run_id, *, limits=None):
         if limits:
             violations_query = violations_query.execution_options(stream_results=True, yield_per=500)
         violations = connection.execute(violations_query).mappings()
-        run_fields = ['id', 'status', 'started_at', 'finished_at', 'engine_version',
+        run_fields = ['id', 'batch_run_number', 'status', 'started_at', 'finished_at', 'engine_version',
                       'total_rows', 'error_row_count', 'violation_count']
         report = {
             'report_schema_version': '1', 'exported_at': datetime.now(timezone.utc),

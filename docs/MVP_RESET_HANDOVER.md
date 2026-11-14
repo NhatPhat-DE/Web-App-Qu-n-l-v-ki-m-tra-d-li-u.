@@ -1,0 +1,165 @@
+# Bàn giao bản CSV tối giản và reset dữ liệu — 12/11/2026
+
+## Bổ sung số thứ tự lần kiểm tra và nghiệm thu nhiều lỗi — 14/11/2026
+
+Phần này là bàn giao mới nhất, thay thế cách ghi nhãn `#97/#98` trong phần UI cũ bên dưới. Không reset/xóa dữ liệu trong tác vụ này.
+
+### Đã triển khai
+
+- Lần kiểm tra có số thứ tự **cố định theo đợt**, độc lập phiên bản. Đợt46: mã97 → **Lần kiểm tra 1 · Phiên bản 1**; mã98 → **Lần kiểm tra 2 · Phiên bản 2**. URL vẫn dùng ID cũ. Mã hệ thống nằm trong thông tin truy vết thu gọn; tệp xuất có cột truy vết riêng.
+- Migration thực tế **0015 → 0016** bổ sung `quality_runs.batch_id/batch_run_number` và bộ đếm `data_batches.next_run_number`. Backfill theo thời điểm tạo rồi ID. Trigger cấp số trong transaction, khóa bộ đếm từng đợt; unique constraint chặn trùng; không cho sửa số/phạm vi hoặc giảm bộ đếm. Xóa một lượt không đánh lại số và không tái dùng số cuối. Transaction bị rollback không tạo lần kiểm tra đã lưu. Downgrade bị chặn khi đã có số để tránh mất lịch sử.
+- Truyền số thứ tự qua API kết quả/lịch sử/so sánh/tổng hợp/export, UI MVP, modal bản ghi, CSV/JSON/Excel. Không dùng số dòng, vị trí danh sách, số phiên bản hay ID hệ thống để suy ra số. Snapshot xuất cũ giữ nguyên, số lấy từ bản ghi lần kiểm tra bất biến.
+- Modal tiếp tục đọc đủ lỗi theo bản ghi/lần kiểm tra, độc lập bộ lọc ngoài. Đã xác minh riêng trường hợp nhiều trường lỗi và một trường vi phạm nhiều quy tắc; không đổi engine hay kết quả cũ.
+
+**File chính:** `backend/migrations/versions/0016_batch_run_numbers.py`, `backend/app/models.py`; các service `quality_execution.py`, `quality_history.py`, `quality_comparison.py`, `quality_summary.py`, `batch_dashboard.py`, `data_batches.py`, `error_export.py`, `report_excel.py`; frontend `api/runs.ts`, `workspace/{presentation,MvpApp,Violations,Results,errorExport}.tsx/ts`, `vite.config.ts` (proxy môi trường thử, mặc định vẫn8000). Kiểm thử: `backend/tests/test_run_numbers.py`, `conftest.py`, `frontend/tests/{run_numbers,exp01_csv}.test.mjs`; công cụ `scripts/{run_number_migrate,run_number_acceptance,verify_run_numbers}.py`, `frontend/verify-run-numbers.body.js`; fixture `qa_test_data/run_numbers/`. Không sửa chức năng ngoài phạm vi.
+
+### Backup và bảo toàn
+
+Backup trước migration: **`.backups/run-numbers-20261114-170442/`**. `database.dump` đã restore thật vào database riêng và đối chiếu hash mọi bảng; `manifest.json` và `RESTORE.md` được ghi trước migration; `result.json` ghi kết quả. Nội dung CSV lưu trong PostgreSQL, không có file upload vật lý cần xóa.
+
+Khôi phục theo `RESTORE.md`: restore dump vào database khác bằng `pg_restore` với stdin nhị phân như ví dụ ở phần backup MVP bên dưới, kiểm tra hash bằng `scripts/nv01_migrate.snapshot`, rồi mới đổi kết nối cục bộ. Dump này ở0015; dùng mã tương ứng nếu rollback hoàn toàn, hoặc nâng lên0016 nếu dùng mã mới. Không ghi đè DB đang chạy và không hạ migration0016 để bỏ số đã cấp.
+
+Đối chiếu sau cùng mọi ô/cột gốc trong manifest **không đổi**. Dataset61/đợt46 vẫn6 bản ghi; run97=4 dòng lỗi/4 lượt vi phạm, run98=0/0. Chỉ thêm cột/số mới. [Bằng chứng cuối](../.runtime/run-number-final-proof.json), [migration/backup](../.runtime/run-number-migration.json).
+
+### Môi trường nghiệm thu độc lập còn chạy
+
+- Database **`webb_acceptance_run_numbers_20261114`**, web **http://localhost:5176/**, API8016. Tách hoàn toàn database ứng dụng5173; dùng hostname `localhost` cho QA để không ghi đè cookie đăng nhập của `127.0.0.1`.
+- Tài khoản **nghiem_thu**, mật khẩu trong [tệp đăng nhập cục bộ](../.runtime/run-number-qa/login.txt). Không đưa mật khẩu vào tài liệu/log. Khởi động lại môi trường này nếu cần: `backend/.venv/Scripts/python.exe scripts/run_number_acceptance.py` (có manifest thì giữ dữ liệu, không seed lại).
+- Chi nhánh Nguyễn Huệ; bộ dữ liệu **Hồ sơ khách hàng chi nhánh Nguyễn Huệ** (dataset1); đợt **Tiếp nhận hồ sơ khách hàng tháng 11 năm 2026** (đợt1). Mô tả ghi rõ dữ liệu giả lập dùng riêng cho nghiệm thu.
+- `qa_test_data/run_numbers/v1.csv`:3 bản ghi; **1 dòng lỗi,4 lượt vi phạm**. KH2026001 có họ tên ba dấu cách (bắt buộc), email sai mẫu, điểm15.5 vừa không phải số nguyên vừa ngoài khoảng0–10. **3 trường được đánh dấu,4 nguyên nhân**. `v2.csv` sửa ba trường, kết quả3 bản ghi/0/0. [Đáp án máy đọc](../qa_test_data/run_numbers/expected.json).
+- Đợt1: run1=lần1/v1; run2=lần2/v2; run3=lần3/v2 (chạy lại). Đợt2 **Rà soát thông tin liên hệ khách hàng**, run4 nhưng nhãn **Lần kiểm tra 1 · Phiên bản 1**.
+
+**Bước QA độc lập:**
+
+1. Đăng nhập web5176, mở [v1 nhiều lỗi](http://localhost:5176/#/datasets/1/batches/1?tab=results&run_id=1). Mở bộ lọc, chọn loại kiểm tra bắt buộc: bảng chỉ còn1 lỗi. Dùng Tab đến **Xem bản ghi**, Enter mở; vẫn phải có đủ4 lỗi/3 trường đỏ, điểm có2 nguyên nhân. Cuộn danh sách để đọc tất cả. Tab/Space mở thông báo chi tiết; Escape đóng và trả focus về nút ban đầu.
+2. Mở **Lịch sử lần kiểm tra** bằng chuột ở mép hàng hoặc Tab/Enter. Chọn lần2/v2 sạch rồi [lần3/v2](http://localhost:5176/#/datasets/1/batches/1?tab=results&run_id=3); kiểm tra số tăng dù cùng phiên bản. [So sánh lần1 với lần3](http://localhost:5176/#/datasets/1/batches/1?tab=compare&a=1&b=3), reload giữ lựa chọn.
+3. Mở [đợt2/run4](http://localhost:5176/#/datasets/1/batches/2?tab=results&run_id=4): số bắt đầu1. Xuất CSV lỗi ở v1: cột Lần kiểm tra=1, mã hệ thống=1, đủ4 lỗi và giữ dữ liệu nguồn. Trên QA cũ, [run97](http://127.0.0.1:5173/#/datasets/61/batches/46?tab=results&run_id=97) hiển thị lần1 và CSV có mã97; [run98](http://127.0.0.1:5173/#/datasets/61/batches/46?tab=results&run_id=98) hiển thị lần2 sạch.
+
+### Kiểm tra thực chạy
+
+- Backend PostgreSQL riêng: **11 passed** (`test_run_numbers.py`, `test_mvp.py`, `test_quality_history.py`, `test_quality_report.py`); **27 passed** (`test_run_numbers.py`, `test_quality_execution.py`, `test_report_excel.py`). Hai nhóm có2 test trùng, không cộng thành38 test độc lập. Sau bổ sung tình huống xóa lượt hoàn tất cuối, chạy lại **2/2 test số thứ tự** đạt. Bao gồm backfill thời điểm trùng, hash cũ, độc lập hai đợt, chạy lại cùng phiên bản, chạy thất bại,6 insert đồng thời, xóa lượt cuối/không tái dùng số, không cho sửa số/bộ đếm, danh sách lọc và xuất JSON/Excel. Có1 cảnh báo deprecation Starlette/httpx hiện hữu.
+- Frontend **89/89 passed**, TypeScript và production build đạt. Log [backend](../.runtime/run-number-backend-tests.log), [hồi quy](../.runtime/run-number-regression.log), [allocation cuối](../.runtime/run-number-allocation-final.log), [frontend](../.runtime/run-number-frontend-final.log), [build](../.runtime/run-number-build-final.log).
+- Chromium thật: QA cũ **3 nhóm/12 ảnh**, database nghiệm thu riêng **3 nhóm/15 ảnh**; cả1366×768 và768×768. Đã chạy nhãn kết quả/lịch sử/so sánh/modal, URL cũ, reload giữ lựa chọn, bàn phím Enter/Tab/Space/Escape và focus phục hồi, bản ghi4 lỗi khi bảng ngoài chỉ lọc REQUIRED, tải CSV thật, đợt khác bắt đầu1. Không có runtime exception, ghi dữ liệu từ browser hoặc tràn ngang toàn trang. Các phiên auth kiểm thử riêng được gỡ sau kiểm tra.
+- [Verification QA cũ](../frontend/test-artifacts/run-number-existing/verification.json), [hash bảo toàn](../frontend/test-artifacts/run-number-existing/preservation.json); [verification nhiều lỗi](../frontend/test-artifacts/run-number-acceptance/verification.json), [hash bảo toàn](../frontend/test-artifacts/run-number-acceptance/preservation.json). Backend8000/8016 và proxy5173/5176 đều HTTP200.
+
+**Ảnh bằng chứng:** [lịch sử QA cũ768](../frontend/test-artifacts/run-number-existing/history-768.png), [mã truy vết1366](../frontend/test-artifacts/run-number-existing/trace-id-1366.png), [3 trường lỗi và tổng4 lỗi1366](../frontend/test-artifacts/run-number-acceptance/record-full-1366.png), [bản ghi768](../frontend/test-artifacts/run-number-acceptance/record-full-768.png), [nguyên nhân cuối/điểm có2 lỗi1366](../frontend/test-artifacts/run-number-acceptance/all-reasons-1366.png), [nguyên nhân cuối768](../frontend/test-artifacts/run-number-acceptance/all-reasons-768.png), [lần3 vẫn phiên bản2](../frontend/test-artifacts/run-number-acceptance/rerun-version2-1366.png), [đợt khác bắt đầu1](../frontend/test-artifacts/run-number-acceptance/second-batch-starts-at1.png).
+
+Tái chạy browser tuần tự: `backend/.venv/Scripts/python.exe scripts/verify_run_numbers.py existing`, rồi `... scripts/verify_run_numbers.py acceptance`. Không chạy chồng với kiểm tra hash có tạo phiên auth. **Chưa kiểm tra:** toàn bộ backend suite, Firefox/Safari, screen reader, xóa/ẩn bằng UI (không có chức năng này; việc không tái dùng số được kiểm tra trực tiếp DB/API), tải vô hạn/số nguyên tràn. Luồng nhiều lỗi được tạo qua service trong DB riêng, browser xác minh đọc/lọc/modal/xuất; không tuyên bố đã tạo tình huống này bằng form trên browser.
+
+---
+
+## Bổ sung UI kết quả — 14/11/2026
+
+Không đổi dữ liệu, engine, snapshot, quyền hoặc API. Nghiệm thu dùng lại dataset61/đợt46 **“Tiếp nhận dữ liệu khách hàng tháng11 năm2026”**: run97/v1=6 bản ghi,4 dòng lỗi/4 lượt vi phạm; run98/v2=6 bản ghi,0/0.
+
+- `Violations.tsx`: nút **biểu tượng + Xem bản ghi**, cột **Thao tác**; modal đọc toàn bộ giá trị đúng phiên bản và **tất cả lỗi của đúng run/bản ghi**, không kế thừa bộ lọc bảng. Trường lỗi được tô nền/viền và ghi **Trường vi phạm**, danh sách nêu nguyên nhân, quy tắc, trường liên quan, khoảng cho phép hoặc bản ghi trùng khi có. Thông báo đã lưu nằm trong phần thu gọn; không trim/sửa nguồn.
+- `MvpApp.tsx`: lịch sử dùng liên kết **Xem lần kiểm tra #97/#98** theo ID thực; hàng tiêu đề lịch sử mở/đóng trên toàn bề rộng.
+- `mvp.css`: mũi tên đổi hướng theo trạng thái native details, focus ring rõ, nội dung bản ghi xuống hàng ở màn hẹp; áp dụng cùng cách thu gọn cho bộ lọc lỗi/thông báo chi tiết.
+- `ui.tsx`: bổ sung summary vào focus trap của Dialog để Tab đi tới các mục thu gọn; Enter/Space kích hoạt, Escape đóng và trả focus về nút nguồn.
+- Browser checks: bổ sung `result-record-*` trong `verify-demo-ui-local.mjs` và trường hợp nhiều lỗi trong `verify-mvp.body.js`; không thêm fixture vào DB ứng dụng.
+
+**Thực chạy:**88/88 test frontend; typecheck/build đạt. Chromium QA chỉ đọc đạt2 nhóm/12 ảnh ở1366×768 và768×768: kiểm tra mọi bản ghi lỗi2/3/4/5 so với API dữ liệu gốc, trường highlight/nguyên nhân, Enter mở bản ghi, Tab/Space trong modal, Escape trả focus, click phần mép phải hàng lịch sử để mở/đóng, mũi tên đổi trạng thái, focus nhìn rõ và liên kết97/98 mở đúng kết quả. Không tràn ngang toàn trang/runtime exception. Hash mọi hàng ứng dụng trước/sau không đổi; phiên thử riêng được xóa. [Verification QA](../frontend/test-artifacts/demo-ui-result-record-after/verification.json), [bảo toàn dữ liệu](../frontend/test-artifacts/demo-ui-result-record-after/preservation.json).
+
+DB riêng: chạy lại browser toàn luồng MVP,5 nhóm đạt; fixture cũ có bản ghi1 vi phạm4 quy tắc. Dù bảng lọc FORMAT, modal vẫn tải đủ4 lỗi/4 trường và giữ giá trị gốc, kiểm tra1366/768. DB thử đã xóa, DB ứng dụng không đổi: [verification DB riêng](../frontend/test-artifacts/mvp/verification.json), [preservation](../frontend/test-artifacts/mvp/preservation.json). Các kiểm thử backend của lần bàn giao cũ bên dưới không tính là vừa chạy lại trong lượt chỉ sửa UI này.
+
+**URL/bước QA:** [Kết quả v1/run97](http://127.0.0.1:5173/#/datasets/61/batches/46?tab=results&run_id=97) → chọn **Xem bản ghi** ở từng dòng → đọc trường đánh dấu và danh sách lỗi → thử Tab/Space/Escape. Cuộn đến lịch sử, bấm mép phải hàng tiêu đề hoặc dùng Tab/Enter; chọn **Xem lần kiểm tra #98** để xem v2 sạch rồi **#97** để về lịch sử v1. [Kết quả v2/run98](http://127.0.0.1:5173/#/datasets/61/batches/46?tab=results&run_id=98).
+
+Ảnh trước/sau: [bản ghi trước1366](../frontend/test-artifacts/demo-ui-result-record-before/record-2-1366.png), [sau1366](../frontend/test-artifacts/demo-ui-result-record-after/record-2-1366.png), [bản ghi sau768](../frontend/test-artifacts/demo-ui-result-record-after/record-2-768.png), [lịch sử và focus768](../frontend/test-artifacts/demo-ui-result-record-after/history-keyboard-focus-768.png), [bản ghi nhiều lỗi trên DB riêng](../frontend/test-artifacts/mvp/record-multiple-errors-1366.png).
+
+Tái chạy QA chỉ đọc: `backend/.venv/Scripts/python.exe frontend/verify-demo-ui-local.py result-record-after`. Kiểm tra nhiều lỗi trên DB riêng: `backend/.venv/Scripts/python.exe scripts/verify_mvp.py` (chạy tuần tự để phép đối chiếu không trùng lúc tạo phiên auth thử). **Chưa kiểm tra:** Firefox/Safari, screen reader, toàn bộ backend suite và thiết bị thực dưới768px.
+
+---
+
+Yêu cầu MVP mới thay thế kế hoạch cải tổ trước. Đã khởi động bản mới ở **http://127.0.0.1:5173/** với database ứng dụng sạch; API8000, proxy5173/api/health đều hoạt động. Không tạo dữ liệu nghiệp vụ/QA mới trong database ứng dụng.
+
+## Phạm vi giữ / bỏ
+
+Giữ: xác thực, phân quyền cơ bản, danh sách bộ dữ liệu (tên/mô tả), đợt (tên/chi nhánh), CSV preview/kiểm tra cấu trúc, phiên bản trong cùng đợt, NOT_NULL/UNIQUE/FORMAT/RANGE, chạy kiểm tra, bảng lỗi/CSV lỗi, so sánh số liệu và lịch sử thu gọn. Không bắt nhập kỳ. Các phiên bản kế thừa chi nhánh của đợt.
+
+Menu chỉ **Tổng quan, Bộ dữ liệu**; Chi nhánh/Tài khoản trong Cài đặt phụ. Admin/Steward cấu hình; Owner vẫn chỉ có quyền tác nghiệp được cấp; Manager chỉ tổng hợp. Tổng quan lấy lần hoàn tất gần nhất trên bản hiện hành, cùng cấu hình; phân biệt dòng vi phạm/lượt vi phạm, không lấy kết quả bản trước cho bản mới chưa kiểm tra. Khi rỗng chỉ hiện hướng dẫn bắt đầu.
+
+Gỡ khỏi luồng/menu: AI, issue riêng, phân công/SLA, chốt/mở lại, ngoại lệ, báo cáo/từ điển riêng, bản đồ và cấu hình kỹ thuật nâng cao. Router AI/workflow không được đăng ký trong bản này. Khóa giao dịch cho CSV/quy tắc/kết quả dùng `csv_scope.py`, không kiểm tra điều kiện khóa nhận diện/workflow/chốt đợt. Hoàn tất kiểm tra không sinh issue/đối soát. Không xóa hàng loạt model/schema/migration hoặc component cũ: phần không còn dùng được giữ tách khỏi entry point MVP.
+
+Danh mục vẫn có bảng thương hiệu; `POST /api/branches` tạo container thương hiệu một lần cùng lúc người dùng thực sự thêm chi nhánh đầu tiên. Không seed thương hiệu/chi nhánh vào database ứng dụng rỗng. UI chỉ nhập mã/tên chi nhánh.
+
+## Backup, dữ liệu đã xóa và khôi phục
+
+Backup trước xóa: **`.backups/mvp-reset-20261112-220430/`**.
+
+- `database.dump`: pg_dump đầy đủ, đã **restore thật vào DB riêng và đối chiếu hash mọi bảng** trước khi xóa; DB restore thử đã được xóa.
+- `uploads.zip`: archive đã kiểm tra đọc/testzip. Audit xác nhận ứng dụng lưu nội dung CSV trong `dataset_rows`, không có cột đường dẫn hay kho upload vật lý. Archive không có file nguồn vật lý; không xóa file source/fixture/env/backup. Dump giữ các dòng/cột và metadata đã lưu; không có bản byte nguyên gốc của CSV mà ứng dụng trước đây chưa lưu.
+- `manifest.json`: danh sách dataset, số hàng từng bảng, hash, quan hệ FK và phạm vi file. `RESTORE.md` đã ghi **trước transaction xóa**. `result.json` ghi kết quả sau xóa.
+- SHA256 dump: `02a204cef012020accc91d1a5c9ee2aeeaa90ce684ebf43e7f8f13dd88321265`.
+
+| Dữ liệu đã xóa | Số lượng |
+|---|---:|
+| Bộ dữ liệu / đợt |14 /25|
+| Phiên bản / dòng CSV |46 /470|
+| Cột / quy tắc |87 /125|
+| Lần kiểm tra / lượt vi phạm |47 /158|
+| Issue / sự kiện issue / liên kết vi phạm |23 /75 /29|
+| Lượt đối soát / mục đối soát / cấu hình định danh |19 /56 /2|
+| Sự kiện đợt / sự kiện nguồn |13 /22|
+| Thương hiệu / chi nhánh thử cũ |2 /2|
+
+Đã khóa bảng, kiểm tra dữ liệu không đổi kể từ backup, DELETE theo thứ tự ngược FK trong **một transaction**; chỉ xem xét dọn file sau commit (thực tế0 file nguồn vật lý). Không truncate/reset sequence, không sửa schema. **5 tài khoản,88 phiên đăng nhập cũ, cấu hình môi trường/kết nối và migration0015 giữ nguyên**; hash bảng users/user_sessions cuối cùng khớp trước reset. Mọi bảng nghiệp vụ và nguồn hiện đều0 hàng. Bằng chứng cuối: `.runtime/mvp-final-state.json`.
+
+Khôi phục: dừng backend; tạo database khác trước, không đè database đang chạy. Dùng Python để truyền dump nhị phân an toàn:
+
+```python
+import subprocess
+from pathlib import Path
+folder = Path(r"D:\UserFile\DNCN\Webb\.backups\mvp-reset-20261112-220430")
+new_database = "webb_restore_review"  # tạo database này trước bằng tài khoản PostgreSQL hiện có
+with (folder / "database.dump").open("rb") as source:
+    subprocess.run(["docker", "exec", "-i", "webb-postgres-1", "sh", "-c",
+        'pg_restore --exit-on-error --no-owner -U "$POSTGRES_USER" -d "$1"',
+        "restore", new_database], stdin=source, check=True)
+```
+
+Sau đó so số hàng/hash với manifest (hàm `snapshot` trong `scripts/nv01_migrate.py`). Chỉ đổi `DATABASE_URL` cục bộ và khởi động lại sau khi xác minh. Không đưa mật khẩu vào tài liệu/lệnh log. Nếu quay lại cả nghiệp vụ workflow cũ cần checkout mã tương ứng; backup này không tự rollback source. Hướng dẫn đầy đủ trong `RESTORE.md` của backup.
+
+## Mã triển khai
+
+- Entry/UI gọn: `SessionApp.tsx`, `main.tsx`, `workspace/MvpApp.tsx`, `mvp.css`. Tái sử dụng API và UploadDialog/RunDialog/RuleList/RuleEditorDialog/RuleDialog/Violations qua prop minimal, không viết lại engine.
+- CSV: `errorExport.ts` thêm bản gọn theo context của run (bộ dữ liệu/đợt/chi nhánh/phiên bản/lần kiểm tra, giá trị gốc JSON), dùng escaping/injection protection hiện có. Không đòi cấu hình khóa.
+- Backend: `services/csv_scope.py`, `dataset_import.py`, `quality_rules.py`, `quality_execution.py`, `quality_results.py`, `suppliers.py`, `routers/suppliers.py`, `main.py`. Giữ atomic current-version và snapshot.
+- Reset: `scripts/mvp_reset.py` có kiểm tra bảng lạ, backup/restore/hash/FK trước xóa. **Không chạy lại để khởi động hằng ngày.**
+- Test: `backend/tests/test_mvp.py`, test CSV bổ sung trong `frontend/tests/exp01_csv.test.mjs`, `scripts/verify_mvp.py`, `frontend/verify-mvp.body.js`; fixture chỉ ở `qa_test_data/mvp/v1.csv`,v2,v3.
+- Không thêm migration. Chuỗi0001→0015 đã chạy từ DB sạch trong kiểm thử.
+
+Browser đã phát hiện và sửa lỗi mới trong vòng đời UI: danh mục refresh khiến vùng đợt bị tháo, hộp upload mất preview hoặc mở lại marker chờ dù POST201 đã commit. Giữ batch đã tải trong lúc refresh để component không bị tháo; vẫn giữ cơ chế chặn gửi lặp khi mất phản hồi thật. Lượt nghiệm thu cuối dùng fetch nguyên bản, không sửa/chặn phản hồi mạng.
+
+## Kiểm thử thực chạy và đáp án
+
+**77 backend pass:**44 (`test_mvp.py`, `test_quality_engine.py`) và33 hồi quy (`test_quality_results.py`, `test_quality_rules.py`, `test_version_import.py`), PostgreSQL tạm. Bao gồm API/engine, chưa kiểm tra không lấy bản cũ, đổi quy tắc giữ lịch sử, CSV path không bị cờ COMPLETED cũ khóa, mã chi nhánh trùng bị chặn, Owner không được sửa quy tắc403, Manager chỉ aggregate200/raw403, export context chưa đăng nhập401.
+
+**88 frontend pass**, typecheck/build đạt. Bundle JS khoảng394kB; không có cảnh báo vượt500kB trong build cuối. Log `.runtime/mvp-{backend,regression,frontend-final,build-final}.log`.
+
+**Chromium thật,4 nhóm E2E/13 ảnh:** database riêng, đi bằng UI tạo chi nhánh → bộ dữ liệu → đợt → preview/tải v1 →4 nhóm quy tắc → chạy/xuất CSV → tải v2 → kiểm tra → tải v3 → kiểm tra → so sánh → Tổng quan. Fixture có ba dấu cách, trùng mã, email sai/giá trị `=1+1`, số ngoài khoảng0–10.
+
+| Lần kiểm tra trên DB thử | Bản ghi | Dòng vi phạm | Lượt vi phạm |
+|---|---:|---:|---:|
+| v1/run1 |4|3|6|
+| v2/run2 (đảo dòng, sửa phần lớn) |4|1|1|
+| v3/run3 (đảo dòng, sạch) |4|0|0|
+| Chạy lại v3/run4 sau RANGE0–20 |4|0|0|
+
+CSV thật có6 dòng vi phạm, giữ khoảng trắng/JSON gốc, bảo vệ giá trị công thức bằng prefix; nguồn/phiên bản theo run. V2 trước khi chạy: mẫu số KPI0, không dùng run1. Đổi RANGE: KPI loại bản cũ/cần kiểm tra lại1, snapshot run1 không đổi. So run1→run3 cùng điều kiện:−3 dòng/−6 lượt; so run1→run4 khác quy tắc: **Không áp dụng**, không kết luận cải thiện. Không có cấu hình khóa/issue/đối soát phát sinh.
+
+A/B giữ qua direct URL/reload/Back. Tổng quan và đợt sạch/lịch sử có lỗi kiểm tra1366×768/768×768, không tràn toàn trang hoặc runtime exception. DB thử đã xóa, DB ứng dụng đối chiếu không đổi: [verification](../frontend/test-artifacts/mvp/verification.json), [DB evidence](../frontend/test-artifacts/mvp/database-evidence.json), [preservation](../frontend/test-artifacts/mvp/preservation.json).
+
+**Browser ứng dụng thật chỉ đọc:**4 ảnh ở1366/768, xác nhận không dataset/đợt/chi nhánh/thương hiệu và có hướng dẫn bắt đầu; không sinh fixture. Phiên thử admin riêng đã xóa, hash các hàng cũ không đổi: [live verification](../frontend/test-artifacts/demo-ui-mvp-live/verification.json).
+
+## URL, ảnh và chạy lại
+
+- [Tổng quan local](http://127.0.0.1:5173/#/dashboard), [Bộ dữ liệu](http://127.0.0.1:5173/#/datasets), [Cài đặt chi nhánh](http://127.0.0.1:5173/#/settings/branches), [Tài khoản admin](http://127.0.0.1:5173/#/settings/accounts).
+- Trong đợt: `/#/datasets/{dataset}/batches/{batch}?tab=intake|rules|results|compare`; kết quả lịch sử thêm `run_id=...`, so sánh thêm `a=...&b=...`.
+- Các ID1/1/run1–4 trong ảnh thuộc **DB tạm đã xóa**, không phải dữ liệu trên5173. Chạy `backend/.venv/Scripts/python.exe scripts/verify_mvp.py` từ repo để tái nghiệm thu, tạo/xóa DB riêng và xuất ảnh/CSV; cần Docker/PostgreSQL và Chromium sẵn có.
+- Lần sau nhấp `start.cmd` khi Docker Desktop sẵn sàng. Script start vẫn dùng alembic upgrade head thực tế, không tự seed hay reset dữ liệu.
+
+Ảnh: [Ứng dụng sạch1366](../frontend/test-artifacts/demo-ui-mvp-live/clean-live-1366.png), [sạch768](../frontend/test-artifacts/demo-ui-mvp-live/clean-live-768.png), [preview khoảng trắng](../frontend/test-artifacts/mvp/v1-preview-whitespace.png), [v1 có lỗi](../frontend/test-artifacts/mvp/v1-results.png), [v2 chưa kiểm tra](../frontend/test-artifacts/mvp/v2-unchecked-dashboard.png), [so v1/v3](../frontend/test-artifacts/mvp/compare-v1-v3.png), [khác quy tắc](../frontend/test-artifacts/mvp/different-rules-no-improvement-claim.png), [đợt sạch768](../frontend/test-artifacts/mvp/batch-clean-768.png).
+
+## Giới hạn / Chưa kiểm tra
+
+Chưa chạy toàn bộ backend suite cũ (một số mô tả workflow đã bị thay thế có chủ đích); chưa browser Firefox/Safari, screen reader, nhập mật khẩu login/ma trận vai trò qua UI hoặc tải đồng thời quy mô lớn. Quyền cơ bản đã kiểm tra qua API có xác thực; browser dùng tài khoản admin thật trên DB tạm. Không cam kết nghiệp vụ ngoài CSV tối giản. Các component/model cũ được giữ để tránh xóa phụ thuộc mù; không còn là luồng sử dụng bản này.

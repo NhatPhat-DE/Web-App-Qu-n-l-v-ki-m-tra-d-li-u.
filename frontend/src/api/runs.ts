@@ -1,6 +1,7 @@
 import type { RuleConfig } from './rules'
 import { businessFetch } from './business'
 export interface RunSummary {
+  batch_run_number?: number
   batch_id?: number; batch_rules_revision?: number | null; rules_changed?: boolean
   run_id: number; version_id: number; version_number: number; status: 'running' | 'completed' | 'failed'
   started_at: string; finished_at: string | null; total_rows: number | null
@@ -14,6 +15,7 @@ export interface RunDetail extends RunSummary {
   rule_snapshot: { id: number; name: string; rule_type: string; columns: string[]; config: RuleConfig }[]
 }
 export interface ComparisonSide {
+  batch_run_number?: number
   run_id: number; version: { id: number; version_number: number; original_filename: string }
   status: 'completed'; started_at: string; finished_at: string; engine_version: string
   rule_set_fingerprint: string; total_rows: number; error_row_count: number; violation_count: number

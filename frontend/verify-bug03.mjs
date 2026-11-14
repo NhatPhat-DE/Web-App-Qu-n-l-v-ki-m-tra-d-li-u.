@@ -56,7 +56,7 @@ try{
  await send('Fetch.enable',{patterns:[{urlPattern:`${origin}/api/datasets/${qa.dataset}/batches`,requestStage:'Request'}]})
  await send('Page.navigate',{url:origin+`/#/datasets/${qa.dataset}/overview`})
  await waitFor(`document.querySelector('main')?.innerText.includes('Thông tin chung') && !document.querySelector('.loading-state')`)
- await click('Tạo đợt dữ liệu');await field('Tên đợt dữ liệu','BUG-03 Tạo đợt thành công');await field('Kỳ dữ liệu','11/2026');await field('Mô tả đợt dữ liệu','Giữ nguyên nội dung khi hủy hoặc API lỗi')
+ await click('Tạo đợt dữ liệu');await field('Tên đợt dữ liệu','BUG-03 Tạo đợt thành công');await field('Kỳ tiếp nhận','11/2026');await field('Mô tả đợt dữ liệu','Giữ nguyên nội dung khi hủy hoặc API lỗi')
  const formValues=()=>evaluate(`[...document.querySelectorAll('dialog[open] input,dialog[open] textarea')].map(e=>e.type==='checkbox'?e.checked:e.value)`)
  const original=await formValues()
  assert.equal(await evaluate(`window.dispatchEvent(new Event('beforeunload',{cancelable:true}))`),false)

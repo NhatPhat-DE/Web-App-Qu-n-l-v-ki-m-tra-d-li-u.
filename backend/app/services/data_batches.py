@@ -11,7 +11,7 @@ from app.services.quality_rules import rule_connection
 
 def serialize_dt(obj):
     if isinstance(obj, dict):
-        return {k: serialize_dt(v) for k, v in obj.items()}
+        return {k: serialize_dt(v) for k, v in obj.items() if k!='next_run_number'}
     if isinstance(obj, list):
         return [serialize_dt(v) for v in obj]
     if isinstance(obj, datetime):
@@ -99,6 +99,8 @@ def create_batch(dataset_id: int, data: dict, actor=None) -> dict:
         from app.services.suppliers import supplier_map
         res['supplier']=supplier_map(connection).get(res['store_id'])
         res["version_count"] = 0
+        res['active_rule_count']=connection.execute(select(func.count()).select_from(QualityRule).where(QualityRule.batch_id==batch_id,QualityRule.is_active)).scalar_one()
+        res['has_schema']=connection.execute(select(DatasetColumn.id).where(DatasetColumn.dataset_id==dataset_id).limit(1)).first() is not None
         res["latest_version"] = None
         return serialize_dt(res)
 
@@ -181,7 +183,7 @@ def list_batches(dataset_id: int, page: int = 1, page_size: int = 20, q: str | N
                 # Find latest run for this version
                 latest_run = connection.execute(
                     select(
-                        QualityRun.id.label("run_id"),
+                        QualityRun.id.label("run_id"), QualityRun.batch_run_number,
                         QualityRun.status,
                         QualityRun.started_at,
                         QualityRun.error_row_count,
@@ -250,7 +252,7 @@ def get_batch(dataset_id: int, batch_id: int) -> dict:
             # Latest run for this version
             latest_run = connection.execute(
                 select(
-                    QualityRun.id.label("run_id"),
+                    QualityRun.id.label("run_id"), QualityRun.batch_run_number,
                     QualityRun.status,
                     QualityRun.started_at,
                     QualityRun.error_row_count,

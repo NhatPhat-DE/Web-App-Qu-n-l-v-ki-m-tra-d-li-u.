@@ -26,7 +26,7 @@ def main():
         else:
             brands=[suppliers.save('brand',dict(code='SRC01_QA_'+k,name='SRC01 QA Brand '+k,is_active=True),actor) for k in ['A','B']]
             stores=[suppliers.save('store',dict(code='SRC01_SHOP_'+k,name='SRC01 QA Store '+k,is_active=True,brand_id=brand['id']),actor) for k,brand in zip(['A','B'],brands)]
-            ds=create_dataset(dict(name='SRC-01 QA — Nguồn riêng từng đợt',source='Chữ tham khảo, không phải cửa hàng',description='QA riêng SRC-01. Không sửa QA52/55/57/58/40.',owner='QA SRC-01'))
+            ds=create_dataset(dict(data_classification='TEST',name='SRC-01 QA — Nguồn riêng từng đợt',source='Chữ tham khảo, không phải cửa hàng',description='QA riêng SRC-01. Không sửa QA52/55/57/58/40.',owner='QA SRC-01'))
             with rule_connection() as c:c.execute(insert(DatasetColumn),[dict(dataset_id=ds['id'],name=n,position=i) for i,n in enumerate(['id','name'],1)])
             create_rule(ds['id'],dict(name='SRC01 tên bắt buộc',rule_type='required',columns=['name'],config={},is_active=True))
             qa=dict(dataset=ds['id'],brands=[b['id'] for b in brands],stores=[s['id'] for s in stores],period='SRC01 11/2026')
