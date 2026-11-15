@@ -1,5 +1,59 @@
 # Bàn giao bản CSV tối giản và reset dữ liệu — 12/11/2026
 
+## Bổ sung bản nháp lý do/bằng chứng và NT-07 — 15/11/2026
+
+Đã sửa frontend, kiểm tra trên **http://localhost:5178/** với dữ liệu QA có sẵn. Không migration, không đổi quyền hoặc trạng thái lỗi nghiệm thu, không tạo dataset/run mới. Nhánh làm việc `feat/qa-drafts-nt07`, nhánh bàn giao một commit `review/qa-drafts-nt07` nối tiếp QA-1.
+
+### Bản nháp hộp Đóng lỗi / Trả lại
+
+- Lưu ngay từng thay đổi vào **sessionStorage**, giữ nguyên Unicode, xuống dòng và khoảng trắng. Khóa dạng `quality-handling-draft:v1:<user_id>:<dataset_id>:<run_id>:<violation_id>`; bản nháp chứa thao tác và nội dung, không lưu token/mật khẩu. Không lẫn tài khoản, lỗi, lần kiểm tra hoặc bộ dữ liệu.
+- Sau401 và đăng nhập lại cùng tài khoản, tự mở hộp và khôi phục bản nháp vừa dùng **khi lỗi vẫn chờ xác minh, người dùng vẫn có quyền**. Có thông báo nội dung chưa gửi, không tự gửi lại yêu cầu. Chỉ một bản nháp gần nhất tự mở để không chồng nhiều hộp; bản nháp lỗi khác vẫn được giữ và nạp khi mở đúng thao tác của lỗi đó.
+- Gửi thành công xóa nháp. Hủy/đóng hộp có thay đổi vẫn dùng xác nhận hiện có: “Tiếp tục chỉnh sửa” giữ nội dung/nháp; xác nhận bỏ thay đổi mới xóa. Gửi thất bại không xóa. Nhập rỗng bỏ nháp. Nếu sessionStorage bị chặn, không làm trắng trang; hiển thị hướng dẫn sao chép nội dung khi không lưu được.
+- sessionStorage chỉ sống trong tab/phiên trình duyệt: không hứa giữ khi đóng tab, mở tab khác hoặc đóng trình duyệt. Không lưu vào localStorage hay server.
+
+Browser dùng **vi phạm15, bộ A dataset4/đợt7/run10**, đang PENDING_RECHECK. Hai ca riêng cho Đóng lỗi và Trả lại: tạo session thử riêng → nhập lý do có xuống dòng/khoảng trắng → thu hồi **đúng session thử đó**, không thu hồi toàn bộ tài khoản → gửi nhận401 thật → đăng nhập lại qua form thật → tự mở lại đúng hộp, nội dung khớp nguyên văn → thử tiếp tục chỉnh sửa/hủy bỏ → thử xóa sau200. Không đổi các session QA của người dùng đang làm việc.
+
+**Nhánh200 được mô phỏng tại browser để kiểm tra xóa nháp mà không đóng/trả lỗi QA**; hai401 và đăng nhập lại là HTTP thật. Không gọi đây là thử đóng lỗi thành công trên server trong lượt này. Sau browser, so toàn bộ dữ liệu hàng `data_issues` của lỗi15 trước/sau bằng nhau; trạng thái vẫn PENDING_RECHECK. Phân quyền/chuyển trạng thái server không thay đổi và không kiểm lại ở tác vụ này.
+
+### NT-07 — đủ ba chế độ, cả hệ điều hành tối
+
+Ảnh kiểm tra phát hiện lỗi thực: CSS demo khai báo `:root,[data-theme="light"]` được nạp sau CSS tối, nên ghi đè token màu dù lựa chọn là Tối/Hệ thống tối. Đã giới hạn lớp màu demo cho root chưa có theme hoặc theme sáng. Giữ bố cục/demo sáng; dùng lại palette tối có sẵn, không thêm theme hay thư viện.
+
+| Chế độ hệ điều hành mô phỏng | Chọn Sáng | Chọn Tối | Chọn Hệ thống |
+|---|---|---|---|
+| Sáng | Nền sáng | Nền tối | Nền sáng |
+| Tối | Nền sáng | Nền tối | Nền tối |
+
+Đã chạy **cả6 tổ hợp ở1366×768 và768×768 =12 ca**. Chọn qua bàn phím, kiểm tra focus trở về nút Giao diện, aria-expanded đóng, lựa chọn lưu đúng sau reload. Chế độ Hệ thống phản ứng khi đổi OS sáng↔tối mà không reload. Ngoài data-theme/color-scheme, kiểm tra **màu tính toán thực của vùng nội dung, hộp thoại và textarea**, nền đúng sáng/tối và tương phản chữ chính/nền ≥4,5; kiểm tra trang không tràn ngang. Đây không phải audit tương phản toàn bộ phần tử của toàn ứng dụng. OS được mô phỏng bằng Chromium `color_scheme`; chưa chạy chuyển theme Windows vật lý.
+
+Nền nội dung sáng `rgb(244,246,249)`, tối `rgb(11,15,25)`; nền hộp sáng `rgb(255,255,255)`, tối `rgb(17,24,39)`. **Sáng vẫn sáng khi OS tối**, Tối vẫn tối khi OS sáng; Hệ thống theo đúng OS.
+
+### Kết quả thực chạy, ảnh và tự kiểm tra
+
+```powershell
+npm --prefix frontend test
+# Exit1:95 tests,94 pass,1 fail,0 skipped.
+# Bốn test bản nháp mới đều đạt.
+npm --prefix frontend run build
+# Exit0: tsc --noEmit;1962 modules; CSS91.92kB; JS410.93kB; built in660ms.
+backend/.venv/Scripts/python.exe -X utf8 scripts/verify_reason_drafts.py
+# Exit0: {"draft_cases":2,"theme_cases":12,"screenshots":17}
+backend/.venv/Scripts/python.exe -m py_compile scripts/verify_reason_drafts.py frontend/verify-reason-drafts.py
+# Exit0, không có đầu ra lỗi.
+```
+
+Test cũ còn lỗi nguyên trạng: `HM-02D.1: Unsaved form dirty check preservation`, tìm chuỗi confirmLeave đồng bộ trong DataCheckApp cũ; không sửa/bỏ test để làm xanh. Vì vậy chưa báo toàn suite frontend đạt. Không chạy toàn bộ backend pytest do không đổi backend sản phẩm.
+
+Browser cuối: **2 ca nháp +12 ca NT-07 đạt;0 pageerror;0 console error/warning bất ngờ**. Hai401 chủ động được phân biệt khỏi lỗi bất ngờ. Có16 ảnh ca kiểm tra và1 ảnh trước sửa theme. Lượt browser đầu dừng vì cookie test tạo sai Path, gây cookie trùng tên khi đăng nhập lại; đã sửa harness dùng Path=/api đúng backend, không sửa auth sản phẩm. Kiểm tra ban đầu chỉ dựa thuộc tính theme chưa đủ; ảnh/màu thực giúp xác minh lỗi CSS và bổ sung assertion hồi quy. [Kết quả/assertion/network](../.runtime/qa-drafts/verification.json), [log browser cuối](../.runtime/qa-drafts/browser-final.log), [bảo toàn QA](../.runtime/qa-drafts/preservation.json), [suite frontend](../.runtime/qa-drafts/frontend-final.log), [build](../.runtime/qa-drafts/build-final.log).
+
+Ảnh: [nháp Đóng lỗi sau đăng nhập](../.runtime/qa-drafts/draft-after-login-RESOLVED.png), [nháp Trả lại sau đăng nhập/768px](../.runtime/qa-drafts/draft-after-login-IN_PROGRESS.png), [Tối trước sửa](../.runtime/qa-drafts/before-NT07-dark-1366.png), [Tối sau sửa/OS tối/768px](../.runtime/qa-drafts/NT07-os-dark-dark-768.png), [Sáng khi OS tối](../.runtime/qa-drafts/NT07-os-dark-light-1366.png), [Hệ thống khi OS tối](../.runtime/qa-drafts/NT07-os-dark-system-1366.png). Đủ12 ảnh NT07 trong cùng thư mục.
+
+QA độc lập: tải lại tab5178, đăng nhập Steward → [lỗi15 của bộ A](http://localhost:5178/#/datasets/4/batches/7?tab=results&run_id=10) → Đóng lỗi hoặc Trả lại → nhập lý do → thu hồi phiên bằng lệnh QA-1 → bấm gửi → đăng nhập lại **trong cùng tab** → hộp tự mở lại, giữ nguyên lý do. Chỉ dùng lệnh thu hồi toàn tài khoản cho lượt QA chủ động; browser tự động chỉ thu hồi session riêng. Hủy rồi chọn Tiếp tục chỉnh sửa phải còn nháp; Hủy và xác nhận bỏ thì mở lại phải trống. Nếu QA đã đổi trạng thái lỗi15, chọn một lỗi PENDING_RECHECK khác của mình; harness hiện cố định15 và sẽ dừng rõ ràng nếu không còn điều kiện, không tự tạo fixture hay sửa dữ liệu để chạy.
+
+File sửa: `ManualHandling.tsx`, thêm `handlingDraft.ts`, `demoReference.css`; thêm `frontend/tests/handling_draft.test.mjs`, `frontend/verify-reason-drafts.py`, `scripts/verify_reason_drafts.py`; tài liệu này. Chưa thử Firefox/Safari, browser chặn storage trên UI thật, thành công đóng/trả qua backend trong lượt này hoặc toàn bộ ứng dụng ở ba theme; các nhánh tương ứng được ghi đúng giới hạn ở trên. Chế độ Dịu mắt hiện có vẫn được giữ; không thuộc ba lựa chọn yêu cầu của NT-07 lần này.
+
+---
+
 ## QA-1 — môi trường nghiệm thu vòng 2, 15/11/2026
 
 **Chỉ QA:** web **http://localhost:5178/**, backend8018, database `webb_demo_ui4_try_233710`, migration0017 giữ nguyên. Công cụ mới `scripts/qa_round2.py` đối chiếu manifest/env QA, kiểm tra tên database thực và từ chối database ứng dụng; không nhận URL tùy ý. Không gọi cổng5173/8000, không kết nối database chính, không sửa mã ứng dụng hay thời hạn phiên.

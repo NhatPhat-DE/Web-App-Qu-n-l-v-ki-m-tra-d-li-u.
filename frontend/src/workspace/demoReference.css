@@ -1,6 +1,7 @@
 @import './demoFonts.css';
 /* Reference: supplied HTTT-36/M9 HTML. Values intentionally match the demo. */
-:root,[data-theme="light"] {
+/* Màu demo sáng không ghi đè chế độ tối hoặc dịu mắt đã chọn. */
+:root:not([data-theme]),[data-theme="light"] {
   font-family:Inter,system-ui,sans-serif;line-height:1.45;
   --bg-app:#F4F6F9;--bg-surface:#fff;--bg-surface-elevated:#fff;--bg-surface-muted:#E9EDF3;--bg-surface-hover:#F4F6F9;
   --text-primary:#1B2430;--text-secondary:#5B6675;--text-muted:#5B6675;--border-default:#DDE3EC;
