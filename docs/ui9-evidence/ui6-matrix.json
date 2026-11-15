@@ -1,0 +1,905 @@
+[
+  {
+    "role": "admin",
+    "operation": "claim",
+    "method": "POST",
+    "path": "/api/datasets/9/runs/19/violations/46/handling/claim",
+    "request_body": null,
+    "http_status": 201,
+    "response": {
+      "id": 28,
+      "violation_id": 46,
+      "status": "IN_PROGRESS",
+      "revision": 1,
+      "assignee_id": 1,
+      "assignee_name": "ui4_admin",
+      "claimed_at": "2026-11-15T09:36:47.499115+00:00",
+      "events": [
+        {
+          "id": 59,
+          "issue_id": 28,
+          "action": "MANUAL_CLAIM",
+          "from_status": "OPEN",
+          "to_status": "IN_PROGRESS",
+          "note": "Nhận xử lý lỗi của lần kiểm tra này.",
+          "actor_id": 1,
+          "actor_label": "ui4_admin",
+          "run_id": 19,
+          "created_at": "2026-11-15T09:36:47.499115+00:00"
+        }
+      ]
+    }
+  },
+  {
+    "role": "admin",
+    "operation": "report",
+    "method": "PATCH",
+    "path": "/api/datasets/9/runs/19/violations/47/handling/status",
+    "request_body": {
+      "status": "PENDING_RECHECK",
+      "note": "Đã đối chiếu bằng chứng trong bộ kiểm tra quyền UI-6.",
+      "expected_revision": 1
+    },
+    "http_status": 200,
+    "response": {
+      "id": 29,
+      "violation_id": 47,
+      "status": "PENDING_RECHECK",
+      "revision": 2,
+      "assignee_id": 3,
+      "assignee_name": "ui4_owner",
+      "claimed_at": "2026-11-15T09:36:49.659681+00:00",
+      "events": [
+        {
+          "id": 60,
+          "issue_id": 29,
+          "action": "MANUAL_CLAIM",
+          "from_status": "OPEN",
+          "to_status": "IN_PROGRESS",
+          "note": "Nhận xử lý lỗi của lần kiểm tra này.",
+          "actor_id": 3,
+          "actor_label": "ui4_owner",
+          "run_id": 19,
+          "created_at": "2026-11-15T09:36:49.659681+00:00"
+        },
+        {
+          "id": 61,
+          "issue_id": 29,
+          "action": "MANUAL_REPORTED",
+          "from_status": "IN_PROGRESS",
+          "to_status": "PENDING_RECHECK",
+          "note": "Đã đối chiếu bằng chứng trong bộ kiểm tra quyền UI-6.",
+          "actor_id": 1,
+          "actor_label": "ui4_admin",
+          "run_id": 19,
+          "created_at": "2026-11-15T09:36:51.815750+00:00"
+        }
+      ]
+    }
+  },
+  {
+    "role": "admin",
+    "operation": "resolve",
+    "method": "PATCH",
+    "path": "/api/datasets/9/runs/19/violations/48/handling/status",
+    "request_body": {
+      "status": "RESOLVED",
+      "note": "Đã đối chiếu bằng chứng trong bộ kiểm tra quyền UI-6.",
+      "expected_revision": 2
+    },
+    "http_status": 200,
+    "response": {
+      "id": 30,
+      "violation_id": 48,
+      "status": "RESOLVED",
+      "revision": 3,
+      "assignee_id": 3,
+      "assignee_name": "ui4_owner",
+      "claimed_at": "2026-11-15T09:36:53.965590+00:00",
+      "events": [
+        {
+          "id": 62,
+          "issue_id": 30,
+          "action": "MANUAL_CLAIM",
+          "from_status": "OPEN",
+          "to_status": "IN_PROGRESS",
+          "note": "Nhận xử lý lỗi của lần kiểm tra này.",
+          "actor_id": 3,
+          "actor_label": "ui4_owner",
+          "run_id": 19,
+          "created_at": "2026-11-15T09:36:53.965590+00:00"
+        },
+        {
+          "id": 63,
+          "issue_id": 30,
+          "action": "MANUAL_REPORTED",
+          "from_status": "IN_PROGRESS",
+          "to_status": "PENDING_RECHECK",
+          "note": "",
+          "actor_id": 3,
+          "actor_label": "ui4_owner",
+          "run_id": 19,
+          "created_at": "2026-11-15T09:36:56.140364+00:00"
+        },
+        {
+          "id": 64,
+          "issue_id": 30,
+          "action": "MANUAL_RESOLVED",
+          "from_status": "PENDING_RECHECK",
+          "to_status": "RESOLVED",
+          "note": "Đã đối chiếu bằng chứng trong bộ kiểm tra quyền UI-6.",
+          "actor_id": 1,
+          "actor_label": "ui4_admin",
+          "run_id": 19,
+          "created_at": "2026-11-15T09:36:58.292812+00:00"
+        }
+      ]
+    }
+  },
+  {
+    "role": "admin",
+    "operation": "return",
+    "method": "PATCH",
+    "path": "/api/datasets/9/runs/19/violations/49/handling/status",
+    "request_body": {
+      "status": "IN_PROGRESS",
+      "note": "Đã đối chiếu bằng chứng trong bộ kiểm tra quyền UI-6.",
+      "expected_revision": 2
+    },
+    "http_status": 200,
+    "response": {
+      "id": 31,
+      "violation_id": 49,
+      "status": "IN_PROGRESS",
+      "revision": 3,
+      "assignee_id": 3,
+      "assignee_name": "ui4_owner",
+      "claimed_at": "2026-11-15T09:37:00.446919+00:00",
+      "events": [
+        {
+          "id": 65,
+          "issue_id": 31,
+          "action": "MANUAL_CLAIM",
+          "from_status": "OPEN",
+          "to_status": "IN_PROGRESS",
+          "note": "Nhận xử lý lỗi của lần kiểm tra này.",
+          "actor_id": 3,
+          "actor_label": "ui4_owner",
+          "run_id": 19,
+          "created_at": "2026-11-15T09:37:00.446919+00:00"
+        },
+        {
+          "id": 66,
+          "issue_id": 31,
+          "action": "MANUAL_REPORTED",
+          "from_status": "IN_PROGRESS",
+          "to_status": "PENDING_RECHECK",
+          "note": "",
+          "actor_id": 3,
+          "actor_label": "ui4_owner",
+          "run_id": 19,
+          "created_at": "2026-11-15T09:37:02.706934+00:00"
+        },
+        {
+          "id": 67,
+          "issue_id": 31,
+          "action": "MANUAL_RETURNED",
+          "from_status": "PENDING_RECHECK",
+          "to_status": "IN_PROGRESS",
+          "note": "Đã đối chiếu bằng chứng trong bộ kiểm tra quyền UI-6.",
+          "actor_id": 1,
+          "actor_label": "ui4_admin",
+          "run_id": 19,
+          "created_at": "2026-11-15T09:37:04.880731+00:00"
+        }
+      ]
+    }
+  },
+  {
+    "role": "admin",
+    "operation": "upload",
+    "method": "POST",
+    "path": "/api/datasets/9/batches/19/versions/import",
+    "http_status": 201,
+    "response": {
+      "dataset_id": 9,
+      "batch_id": 19,
+      "version_id": 28,
+      "version_number": 2,
+      "column_count": 2,
+      "row_count": 6
+    }
+  },
+  {
+    "role": "admin",
+    "operation": "rule",
+    "method": "PATCH",
+    "path": "/api/datasets/9/batches/19/rules/36",
+    "http_status": 200,
+    "response": {
+      "id": 36,
+      "dataset_id": 9,
+      "batch_id": 19,
+      "name": "Tên khách hàng không được thiếu",
+      "rule_type": "required",
+      "columns": [
+        "ho_ten"
+      ],
+      "config": {},
+      "is_active": true,
+      "created_at": "2026-11-15T09:36:38.722348+00:00",
+      "updated_at": "2026-11-15T09:37:09.235795+00:00",
+      "rule_group": "missing"
+    }
+  },
+  {
+    "role": "admin",
+    "operation": "batch",
+    "method": "POST",
+    "path": "/api/datasets/9/batches",
+    "http_status": 201,
+    "response": {
+      "id": 20,
+      "dataset_id": 9,
+      "name": "NT-08 — Đợt tiếp nhận admin",
+      "description": null,
+      "period_label": null,
+      "rules_revision": 1,
+      "business_state": "RECEIVING",
+      "workflow_enabled": false,
+      "store_id": 1,
+      "created_at": "2026-11-15T09:37:11.379807+00:00",
+      "updated_at": "2026-11-15T09:37:11.379807+00:00",
+      "supplier": {
+        "store_id": 1,
+        "store_code": "INV_NH",
+        "store_name": "Chi nhánh Nguyễn Huệ",
+        "store_active": true,
+        "brand_id": 1,
+        "brand_code": "PRIMARY",
+        "brand_name": "Thương hiệu",
+        "brand_active": true
+      },
+      "version_count": 0,
+      "active_rule_count": 0,
+      "has_schema": true,
+      "latest_version": null
+    }
+  },
+  {
+    "role": "steward",
+    "operation": "claim",
+    "method": "POST",
+    "path": "/api/datasets/9/runs/20/violations/50/handling/claim",
+    "request_body": null,
+    "http_status": 201,
+    "response": {
+      "id": 32,
+      "violation_id": 50,
+      "status": "IN_PROGRESS",
+      "revision": 1,
+      "assignee_id": 2,
+      "assignee_name": "ui4_steward",
+      "claimed_at": "2026-11-15T09:37:26.651035+00:00",
+      "events": [
+        {
+          "id": 68,
+          "issue_id": 32,
+          "action": "MANUAL_CLAIM",
+          "from_status": "OPEN",
+          "to_status": "IN_PROGRESS",
+          "note": "Nhận xử lý lỗi của lần kiểm tra này.",
+          "actor_id": 2,
+          "actor_label": "ui4_steward",
+          "run_id": 20,
+          "created_at": "2026-11-15T09:37:26.651035+00:00"
+        }
+      ]
+    }
+  },
+  {
+    "role": "steward",
+    "operation": "report",
+    "method": "PATCH",
+    "path": "/api/datasets/9/runs/20/violations/51/handling/status",
+    "request_body": {
+      "status": "PENDING_RECHECK",
+      "note": "Đã đối chiếu bằng chứng trong bộ kiểm tra quyền UI-6.",
+      "expected_revision": 1
+    },
+    "http_status": 200,
+    "response": {
+      "id": 33,
+      "violation_id": 51,
+      "status": "PENDING_RECHECK",
+      "revision": 2,
+      "assignee_id": 3,
+      "assignee_name": "ui4_owner",
+      "claimed_at": "2026-11-15T09:37:28.803148+00:00",
+      "events": [
+        {
+          "id": 69,
+          "issue_id": 33,
+          "action": "MANUAL_CLAIM",
+          "from_status": "OPEN",
+          "to_status": "IN_PROGRESS",
+          "note": "Nhận xử lý lỗi của lần kiểm tra này.",
+          "actor_id": 3,
+          "actor_label": "ui4_owner",
+          "run_id": 20,
+          "created_at": "2026-11-15T09:37:28.803148+00:00"
+        },
+        {
+          "id": 70,
+          "issue_id": 33,
+          "action": "MANUAL_REPORTED",
+          "from_status": "IN_PROGRESS",
+          "to_status": "PENDING_RECHECK",
+          "note": "Đã đối chiếu bằng chứng trong bộ kiểm tra quyền UI-6.",
+          "actor_id": 2,
+          "actor_label": "ui4_steward",
+          "run_id": 20,
+          "created_at": "2026-11-15T09:37:30.945234+00:00"
+        }
+      ]
+    }
+  },
+  {
+    "role": "steward",
+    "operation": "resolve",
+    "method": "PATCH",
+    "path": "/api/datasets/9/runs/20/violations/52/handling/status",
+    "request_body": {
+      "status": "RESOLVED",
+      "note": "Đã đối chiếu bằng chứng trong bộ kiểm tra quyền UI-6.",
+      "expected_revision": 2
+    },
+    "http_status": 200,
+    "response": {
+      "id": 34,
+      "violation_id": 52,
+      "status": "RESOLVED",
+      "revision": 3,
+      "assignee_id": 3,
+      "assignee_name": "ui4_owner",
+      "claimed_at": "2026-11-15T09:37:33.130847+00:00",
+      "events": [
+        {
+          "id": 71,
+          "issue_id": 34,
+          "action": "MANUAL_CLAIM",
+          "from_status": "OPEN",
+          "to_status": "IN_PROGRESS",
+          "note": "Nhận xử lý lỗi của lần kiểm tra này.",
+          "actor_id": 3,
+          "actor_label": "ui4_owner",
+          "run_id": 20,
+          "created_at": "2026-11-15T09:37:33.130847+00:00"
+        },
+        {
+          "id": 72,
+          "issue_id": 34,
+          "action": "MANUAL_REPORTED",
+          "from_status": "IN_PROGRESS",
+          "to_status": "PENDING_RECHECK",
+          "note": "",
+          "actor_id": 3,
+          "actor_label": "ui4_owner",
+          "run_id": 20,
+          "created_at": "2026-11-15T09:37:35.352925+00:00"
+        },
+        {
+          "id": 73,
+          "issue_id": 34,
+          "action": "MANUAL_RESOLVED",
+          "from_status": "PENDING_RECHECK",
+          "to_status": "RESOLVED",
+          "note": "Đã đối chiếu bằng chứng trong bộ kiểm tra quyền UI-6.",
+          "actor_id": 2,
+          "actor_label": "ui4_steward",
+          "run_id": 20,
+          "created_at": "2026-11-15T09:37:37.563302+00:00"
+        }
+      ]
+    }
+  },
+  {
+    "role": "steward",
+    "operation": "return",
+    "method": "PATCH",
+    "path": "/api/datasets/9/runs/20/violations/53/handling/status",
+    "request_body": {
+      "status": "IN_PROGRESS",
+      "note": "Đã đối chiếu bằng chứng trong bộ kiểm tra quyền UI-6.",
+      "expected_revision": 2
+    },
+    "http_status": 200,
+    "response": {
+      "id": 35,
+      "violation_id": 53,
+      "status": "IN_PROGRESS",
+      "revision": 3,
+      "assignee_id": 3,
+      "assignee_name": "ui4_owner",
+      "claimed_at": "2026-11-15T09:37:39.747627+00:00",
+      "events": [
+        {
+          "id": 74,
+          "issue_id": 35,
+          "action": "MANUAL_CLAIM",
+          "from_status": "OPEN",
+          "to_status": "IN_PROGRESS",
+          "note": "Nhận xử lý lỗi của lần kiểm tra này.",
+          "actor_id": 3,
+          "actor_label": "ui4_owner",
+          "run_id": 20,
+          "created_at": "2026-11-15T09:37:39.747627+00:00"
+        },
+        {
+          "id": 75,
+          "issue_id": 35,
+          "action": "MANUAL_REPORTED",
+          "from_status": "IN_PROGRESS",
+          "to_status": "PENDING_RECHECK",
+          "note": "",
+          "actor_id": 3,
+          "actor_label": "ui4_owner",
+          "run_id": 20,
+          "created_at": "2026-11-15T09:37:41.922714+00:00"
+        },
+        {
+          "id": 76,
+          "issue_id": 35,
+          "action": "MANUAL_RETURNED",
+          "from_status": "PENDING_RECHECK",
+          "to_status": "IN_PROGRESS",
+          "note": "Đã đối chiếu bằng chứng trong bộ kiểm tra quyền UI-6.",
+          "actor_id": 2,
+          "actor_label": "ui4_steward",
+          "run_id": 20,
+          "created_at": "2026-11-15T09:37:44.081182+00:00"
+        }
+      ]
+    }
+  },
+  {
+    "role": "steward",
+    "operation": "upload",
+    "method": "POST",
+    "path": "/api/datasets/9/batches/21/versions/import",
+    "http_status": 201,
+    "response": {
+      "dataset_id": 9,
+      "batch_id": 21,
+      "version_id": 30,
+      "version_number": 2,
+      "column_count": 2,
+      "row_count": 6
+    }
+  },
+  {
+    "role": "steward",
+    "operation": "rule",
+    "method": "PATCH",
+    "path": "/api/datasets/9/batches/21/rules/38",
+    "http_status": 200,
+    "response": {
+      "id": 38,
+      "dataset_id": 9,
+      "batch_id": 21,
+      "name": "Tên khách hàng không được thiếu",
+      "rule_type": "required",
+      "columns": [
+        "ho_ten"
+      ],
+      "config": {},
+      "is_active": true,
+      "created_at": "2026-11-15T09:37:17.830715+00:00",
+      "updated_at": "2026-11-15T09:37:48.481591+00:00",
+      "rule_group": "missing"
+    }
+  },
+  {
+    "role": "steward",
+    "operation": "batch",
+    "method": "POST",
+    "path": "/api/datasets/9/batches",
+    "http_status": 201,
+    "response": {
+      "id": 22,
+      "dataset_id": 9,
+      "name": "NT-08 — Đợt tiếp nhận steward",
+      "description": null,
+      "period_label": null,
+      "rules_revision": 1,
+      "business_state": "RECEIVING",
+      "workflow_enabled": false,
+      "store_id": 1,
+      "created_at": "2026-11-15T09:37:50.680266+00:00",
+      "updated_at": "2026-11-15T09:37:50.680266+00:00",
+      "supplier": {
+        "store_id": 1,
+        "store_code": "INV_NH",
+        "store_name": "Chi nhánh Nguyễn Huệ",
+        "store_active": true,
+        "brand_id": 1,
+        "brand_code": "PRIMARY",
+        "brand_name": "Thương hiệu",
+        "brand_active": true
+      },
+      "version_count": 0,
+      "active_rule_count": 0,
+      "has_schema": true,
+      "latest_version": null
+    }
+  },
+  {
+    "role": "owner",
+    "operation": "claim",
+    "method": "POST",
+    "path": "/api/datasets/9/runs/21/violations/54/handling/claim",
+    "request_body": null,
+    "http_status": 201,
+    "response": {
+      "id": 36,
+      "violation_id": 54,
+      "status": "IN_PROGRESS",
+      "revision": 1,
+      "assignee_id": 3,
+      "assignee_name": "ui4_owner",
+      "claimed_at": "2026-11-15T09:38:06.462582+00:00",
+      "events": [
+        {
+          "id": 77,
+          "issue_id": 36,
+          "action": "MANUAL_CLAIM",
+          "from_status": "OPEN",
+          "to_status": "IN_PROGRESS",
+          "note": "Nhận xử lý lỗi của lần kiểm tra này.",
+          "actor_id": 3,
+          "actor_label": "ui4_owner",
+          "run_id": 21,
+          "created_at": "2026-11-15T09:38:06.462582+00:00"
+        }
+      ]
+    }
+  },
+  {
+    "role": "owner",
+    "operation": "report",
+    "method": "PATCH",
+    "path": "/api/datasets/9/runs/21/violations/55/handling/status",
+    "request_body": {
+      "status": "PENDING_RECHECK",
+      "note": "Đã đối chiếu bằng chứng trong bộ kiểm tra quyền UI-6.",
+      "expected_revision": 1
+    },
+    "http_status": 200,
+    "response": {
+      "id": 37,
+      "violation_id": 55,
+      "status": "PENDING_RECHECK",
+      "revision": 2,
+      "assignee_id": 3,
+      "assignee_name": "ui4_owner",
+      "claimed_at": "2026-11-15T09:38:08.642874+00:00",
+      "events": [
+        {
+          "id": 78,
+          "issue_id": 37,
+          "action": "MANUAL_CLAIM",
+          "from_status": "OPEN",
+          "to_status": "IN_PROGRESS",
+          "note": "Nhận xử lý lỗi của lần kiểm tra này.",
+          "actor_id": 3,
+          "actor_label": "ui4_owner",
+          "run_id": 21,
+          "created_at": "2026-11-15T09:38:08.642874+00:00"
+        },
+        {
+          "id": 79,
+          "issue_id": 37,
+          "action": "MANUAL_REPORTED",
+          "from_status": "IN_PROGRESS",
+          "to_status": "PENDING_RECHECK",
+          "note": "Đã đối chiếu bằng chứng trong bộ kiểm tra quyền UI-6.",
+          "actor_id": 3,
+          "actor_label": "ui4_owner",
+          "run_id": 21,
+          "created_at": "2026-11-15T09:38:10.818416+00:00"
+        }
+      ]
+    }
+  },
+  {
+    "role": "owner",
+    "operation": "resolve",
+    "method": "PATCH",
+    "path": "/api/datasets/9/runs/21/violations/56/handling/status",
+    "request_body": {
+      "status": "RESOLVED",
+      "note": "Đã đối chiếu bằng chứng trong bộ kiểm tra quyền UI-6.",
+      "expected_revision": 2
+    },
+    "http_status": 403,
+    "response": {
+      "error": {
+        "code": "STEWARD_REQUIRED",
+        "message": "Chỉ Data Steward hoặc admin được xác minh, đóng hoặc trả lại lỗi."
+      }
+    }
+  },
+  {
+    "role": "owner",
+    "operation": "return",
+    "method": "PATCH",
+    "path": "/api/datasets/9/runs/21/violations/57/handling/status",
+    "request_body": {
+      "status": "IN_PROGRESS",
+      "note": "Đã đối chiếu bằng chứng trong bộ kiểm tra quyền UI-6.",
+      "expected_revision": 2
+    },
+    "http_status": 403,
+    "response": {
+      "error": {
+        "code": "STEWARD_REQUIRED",
+        "message": "Chỉ Data Steward hoặc admin được xác minh, đóng hoặc trả lại lỗi."
+      }
+    }
+  },
+  {
+    "role": "owner",
+    "operation": "upload",
+    "method": "POST",
+    "path": "/api/datasets/9/batches/23/versions/import",
+    "http_status": 201,
+    "response": {
+      "dataset_id": 9,
+      "batch_id": 23,
+      "version_id": 32,
+      "version_number": 2,
+      "column_count": 2,
+      "row_count": 6
+    }
+  },
+  {
+    "role": "owner",
+    "operation": "rule",
+    "method": "PATCH",
+    "path": "/api/datasets/9/batches/23/rules/40",
+    "http_status": 403,
+    "response": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Data Owner không được sửa cấu hình nghiệp vụ."
+      }
+    }
+  },
+  {
+    "role": "owner",
+    "operation": "batch",
+    "method": "POST",
+    "path": "/api/datasets/9/batches",
+    "http_status": 403,
+    "response": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Data Owner không được sửa cấu hình nghiệp vụ."
+      }
+    }
+  },
+  {
+    "role": "other_owner",
+    "operation": "claim",
+    "method": "POST",
+    "path": "/api/datasets/9/runs/22/violations/58/handling/claim",
+    "request_body": null,
+    "http_status": 403,
+    "response": {
+      "error": {
+        "code": "DATASET_OWNER_REQUIRED",
+        "message": "Bạn chỉ được cập nhật bộ dữ liệu được giao cho mình làm Owner."
+      }
+    }
+  },
+  {
+    "role": "other_owner",
+    "operation": "report",
+    "method": "PATCH",
+    "path": "/api/datasets/9/runs/22/violations/59/handling/status",
+    "request_body": {
+      "status": "PENDING_RECHECK",
+      "note": "Đã đối chiếu bằng chứng trong bộ kiểm tra quyền UI-6.",
+      "expected_revision": 1
+    },
+    "http_status": 403,
+    "response": {
+      "error": {
+        "code": "DATASET_OWNER_REQUIRED",
+        "message": "Bạn chỉ được cập nhật bộ dữ liệu được giao cho mình làm Owner."
+      }
+    }
+  },
+  {
+    "role": "other_owner",
+    "operation": "resolve",
+    "method": "PATCH",
+    "path": "/api/datasets/9/runs/22/violations/60/handling/status",
+    "request_body": {
+      "status": "RESOLVED",
+      "note": "Đã đối chiếu bằng chứng trong bộ kiểm tra quyền UI-6.",
+      "expected_revision": 2
+    },
+    "http_status": 403,
+    "response": {
+      "error": {
+        "code": "DATASET_OWNER_REQUIRED",
+        "message": "Bạn chỉ được cập nhật bộ dữ liệu được giao cho mình làm Owner."
+      }
+    }
+  },
+  {
+    "role": "other_owner",
+    "operation": "return",
+    "method": "PATCH",
+    "path": "/api/datasets/9/runs/22/violations/61/handling/status",
+    "request_body": {
+      "status": "IN_PROGRESS",
+      "note": "Đã đối chiếu bằng chứng trong bộ kiểm tra quyền UI-6.",
+      "expected_revision": 2
+    },
+    "http_status": 403,
+    "response": {
+      "error": {
+        "code": "DATASET_OWNER_REQUIRED",
+        "message": "Bạn chỉ được cập nhật bộ dữ liệu được giao cho mình làm Owner."
+      }
+    }
+  },
+  {
+    "role": "other_owner",
+    "operation": "upload",
+    "method": "POST",
+    "path": "/api/datasets/9/batches/24/versions/import",
+    "http_status": 403,
+    "response": {
+      "error": {
+        "code": "DATASET_OWNER_REQUIRED",
+        "message": "Bạn chỉ được cập nhật bộ dữ liệu được giao cho mình làm Owner."
+      }
+    }
+  },
+  {
+    "role": "other_owner",
+    "operation": "rule",
+    "method": "PATCH",
+    "path": "/api/datasets/9/batches/24/rules/42",
+    "http_status": 403,
+    "response": {
+      "error": {
+        "code": "DATASET_OWNER_REQUIRED",
+        "message": "Bạn chỉ được cập nhật bộ dữ liệu được giao cho mình làm Owner."
+      }
+    }
+  },
+  {
+    "role": "other_owner",
+    "operation": "batch",
+    "method": "POST",
+    "path": "/api/datasets/9/batches",
+    "http_status": 403,
+    "response": {
+      "error": {
+        "code": "DATASET_OWNER_REQUIRED",
+        "message": "Bạn chỉ được cập nhật bộ dữ liệu được giao cho mình làm Owner."
+      }
+    }
+  },
+  {
+    "role": "viewer",
+    "operation": "claim",
+    "method": "POST",
+    "path": "/api/datasets/9/runs/23/violations/62/handling/claim",
+    "request_body": null,
+    "http_status": 403,
+    "response": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Viewer chỉ được xem dữ liệu."
+      }
+    }
+  },
+  {
+    "role": "viewer",
+    "operation": "report",
+    "method": "PATCH",
+    "path": "/api/datasets/9/runs/23/violations/63/handling/status",
+    "request_body": {
+      "status": "PENDING_RECHECK",
+      "note": "Đã đối chiếu bằng chứng trong bộ kiểm tra quyền UI-6.",
+      "expected_revision": 1
+    },
+    "http_status": 403,
+    "response": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Viewer chỉ được xem dữ liệu."
+      }
+    }
+  },
+  {
+    "role": "viewer",
+    "operation": "resolve",
+    "method": "PATCH",
+    "path": "/api/datasets/9/runs/23/violations/64/handling/status",
+    "request_body": {
+      "status": "RESOLVED",
+      "note": "Đã đối chiếu bằng chứng trong bộ kiểm tra quyền UI-6.",
+      "expected_revision": 2
+    },
+    "http_status": 403,
+    "response": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Viewer chỉ được xem dữ liệu."
+      }
+    }
+  },
+  {
+    "role": "viewer",
+    "operation": "return",
+    "method": "PATCH",
+    "path": "/api/datasets/9/runs/23/violations/65/handling/status",
+    "request_body": {
+      "status": "IN_PROGRESS",
+      "note": "Đã đối chiếu bằng chứng trong bộ kiểm tra quyền UI-6.",
+      "expected_revision": 2
+    },
+    "http_status": 403,
+    "response": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Viewer chỉ được xem dữ liệu."
+      }
+    }
+  },
+  {
+    "role": "viewer",
+    "operation": "upload",
+    "method": "POST",
+    "path": "/api/datasets/9/batches/25/versions/import",
+    "http_status": 403,
+    "response": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Viewer chỉ được xem dữ liệu."
+      }
+    }
+  },
+  {
+    "role": "viewer",
+    "operation": "rule",
+    "method": "PATCH",
+    "path": "/api/datasets/9/batches/25/rules/44",
+    "http_status": 403,
+    "response": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Viewer chỉ được xem dữ liệu."
+      }
+    }
+  },
+  {
+    "role": "viewer",
+    "operation": "batch",
+    "method": "POST",
+    "path": "/api/datasets/9/batches",
+    "http_status": 403,
+    "response": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Viewer chỉ được xem dữ liệu."
+      }
+    }
+  }
+]

@@ -1,0 +1,636 @@
+
+> data-catalog-frontend@0.1.0 test
+> node --test tests/*.test.mjs
+
+TAP version 13
+# (node:30088) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: BUG-03 distinguishes null/empty from whitespace and keeps zero and literal tokens
+ok 1 - BUG-03 distinguishes null/empty from whitespace and keeps zero and literal tokens
+  ---
+  duration_ms: 3.5524
+  type: 'test'
+  ...
+# Subtest: BUG-03 whitespace follows Python engine policy, including controls and Unicode
+ok 2 - BUG-03 whitespace follows Python engine policy, including controls and Unicode
+  ---
+  duration_ms: 1.6835
+  type: 'test'
+  ...
+# Subtest: BUG-03 CSV keeps original whitespace and zero without presentation labels; formula protection remains
+ok 3 - BUG-03 CSV keeps original whitespace and zero without presentation labels; formula protection remains
+  ---
+  duration_ms: 70.761
+  type: 'test'
+  ...
+# (node:2624) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: BUG-04 follow-up deduplicates user messages after technical reason mapping
+ok 4 - BUG-04 follow-up deduplicates user messages after technical reason mapping
+  ---
+  duration_ms: 6.5422
+  type: 'test'
+  ...
+# Subtest: BUG-04 follow-up keeps distinct causes and first occurrence order
+ok 5 - BUG-04 follow-up keeps distinct causes and first occurrence order
+  ---
+  duration_ms: 0.8791
+  type: 'test'
+  ...
+# (node:30640) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: BUG-04 incomplete character class has Vietnamese field feedback and separate technical detail
+ok 6 - BUG-04 incomplete character class has Vietnamese field feedback and separate technical detail
+  ---
+  duration_ms: 3.5048
+  type: 'test'
+  ...
+# Subtest: BUG-04 remaining pattern dialect errors never become raw primary messages
+ok 7 - BUG-04 remaining pattern dialect errors never become raw primary messages
+  ---
+  duration_ms: 0.6131
+  type: 'test'
+  ...
+# Subtest: BUG-04 configuration errors consistently target relevant fields
+ok 8 - BUG-04 configuration errors consistently target relevant fields
+  ---
+  duration_ms: 0.8114
+  type: 'test'
+  ...
+# Subtest: BUG-04 network/server errors preserve uncertainty and hide unknown raw errors
+ok 9 - BUG-04 network/server errors preserve uncertainty and hide unknown raw errors
+  ---
+  duration_ms: 0.42
+  type: 'test'
+  ...
+# Subtest: BUG-04 actual rule API client retains code/status/details and does not mutate submitted pattern
+ok 10 - BUG-04 actual rule API client retains code/status/details and does not mutate submitted pattern
+  ---
+  duration_ms: 330.7077
+  type: 'test'
+  ...
+# Subtest: BUG-04 read failure differs from uncertain writes and abort remains an abort
+ok 11 - BUG-04 read failure differs from uncertain writes and abort remains an abort
+  ---
+  duration_ms: 4.1854
+  type: 'test'
+  ...
+# (node:25300) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: CORE-ACK transport, malformed/truncated success and server5xx are ambiguous; no implicit resend
+ok 12 - CORE-ACK transport, malformed/truncated success and server5xx are ambiguous; no implicit resend
+  ---
+  duration_ms: 197.1557
+  type: 'test'
+  ...
+# Subtest: CORE-ACK definite validation rejection keeps ordinary retry behavior
+ok 13 - CORE-ACK definite validation rejection keeps ordinary retry behavior
+  ---
+  duration_ms: 10.1815
+  type: 'test'
+  ...
+# Subtest: CORE-ACK old dataset import also preserves uncertain classification
+ok 14 - CORE-ACK old dataset import also preserves uncertain classification
+  ---
+  duration_ms: 6.7074
+  type: 'test'
+  ...
+# Subtest: CORE-ACK pending state is batch-scoped, survives a new reader, contains no raw CSV
+ok 15 - CORE-ACK pending state is batch-scoped, survives a new reader, contains no raw CSV
+  ---
+  duration_ms: 2.2361
+  type: 'test'
+  ...
+# (node:30676) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Demo heatmap uses real quality states; never labels an old/running/failed result clean
+ok 16 - Demo heatmap uses real quality states; never labels an old/running/failed result clean
+  ---
+  duration_ms: 6.4999
+  type: 'test'
+  ...
+# Subtest: Issue KPI counts tracked records only; unknown is a subset, not another violation total
+ok 17 - Issue KPI counts tracked records only; unknown is a subset, not another violation total
+  ---
+  duration_ms: 0.9464
+  type: 'test'
+  ...
+# Subtest: Source, period, historical batch filters and waiting cohorts preserve exact URL scope
+ok 18 - Source, period, historical batch filters and waiting cohorts preserve exact URL scope
+  ---
+  duration_ms: 3.4898
+  type: 'test'
+  ...
+# (node:30084) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: clean run86 uses its reconciliation evidence even with no violation links
+ok 19 - clean run86 uses its reconciliation evidence even with no violation links
+  ---
+  duration_ms: 3.0899
+  type: 'test'
+  ...
+# Subtest: ineligible and historical reconciliation are not presented as successful resolution
+ok 20 - ineligible and historical reconciliation are not presented as successful resolution
+  ---
+  duration_ms: 0.9874
+  type: 'test'
+  ...
+# Subtest: correction CTA requires current file errors, never just uncertain identity or config
+ok 21 - correction CTA requires current file errors, never just uncertain identity or config
+  ---
+  duration_ms: 0.6658
+  type: 'test'
+  ...
+# Subtest: Dashboard delta carries row units and respects API comparability
+ok 22 - Dashboard delta carries row units and respects API comparability
+  ---
+  duration_ms: 138.8717
+  type: 'test'
+  ...
+# Subtest: upload intent preserves issue filters and return scope on the same batch or a work list
+ok 23 - upload intent preserves issue filters and return scope on the same batch or a work list
+  ---
+  duration_ms: 1.451
+  type: 'test'
+  ...
+# (node:15976) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: EXP-01 keeps existing error columns and adds each composite key from exact run row
+ok 24 - EXP-01 keeps existing error columns and adds each composite key from exact run row
+  ---
+  duration_ms: 9.5853
+  type: 'test'
+  ...
+# Subtest: EXP-01 CSV quoting and injection protection preserve exact values in safe JSON columns
+ok 25 - EXP-01 CSV quoting and injection protection preserve exact values in safe JSON columns
+  ---
+  duration_ms: 25.1038
+  type: 'test'
+  ...
+# Subtest: EXP-01 absent and legacy identity are explicit, never synthesized from row number
+ok 26 - EXP-01 absent and legacy identity are explicit, never synthesized from row number
+  ---
+  duration_ms: 0.8904
+  type: 'test'
+  ...
+# Subtest: MVP CSV preserves raw whitespace/formulas and run scope without identity configuration
+ok 27 - MVP CSV preserves raw whitespace/formulas and run scope without identity configuration
+  ---
+  duration_ms: 2.5716
+  type: 'test'
+  ...
+# (node:31580) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Bản nháp giữ nguyên Unicode, xuống dòng, khoảng trắng và đúng thao tác
+ok 28 - Bản nháp giữ nguyên Unicode, xuống dòng, khoảng trắng và đúng thao tác
+  ---
+  duration_ms: 7.998
+  type: 'test'
+  ...
+# Subtest: Không lẫn lỗi, run, dataset hoặc người dùng; chỉ tự mở bản nháp gần nhất
+ok 29 - Không lẫn lỗi, run, dataset hoặc người dùng; chỉ tự mở bản nháp gần nhất
+  ---
+  duration_ms: 1.1849
+  type: 'test'
+  ...
+# Subtest: Xóa sau thành công/hủy chỉ xóa đúng lỗi; nhập rỗng cũng bỏ bản nháp
+ok 30 - Xóa sau thành công/hủy chỉ xóa đúng lỗi; nhập rỗng cũng bỏ bản nháp
+  ---
+  duration_ms: 0.6941
+  type: 'test'
+  ...
+# Subtest: Dữ liệu hỏng, phạm vi sai hoặc sessionStorage bị chặn không làm trắng trang
+ok 31 - Dữ liệu hỏng, phạm vi sai hoặc sessionStorage bị chặn không làm trắng trang
+  ---
+  duration_ms: 5.8804
+  type: 'test'
+  ...
+# Subtest: DG-202: Validation rejects blank or whitespace-only names
+ok 32 - DG-202: Validation rejects blank or whitespace-only names
+  ---
+  duration_ms: 8.0673
+  type: 'test'
+  ...
+# Subtest: DG-202: Validation rejects field lengths exceeding limits
+ok 33 - DG-202: Validation rejects field lengths exceeding limits
+  ---
+  duration_ms: 0.959
+  type: 'test'
+  ...
+# Subtest: DG-204 & DG-205: Empty dataset has no schema mismatch on first upload
+ok 34 - DG-204 & DG-205: Empty dataset has no schema mismatch on first upload
+  ---
+  duration_ms: 3.5587
+  type: 'test'
+  ...
+# Subtest: DG-206: Catalog displays "Chưa có dữ liệu" for empty dataset and does not default to v1
+ok 35 - DG-206: Catalog displays "Chưa có dữ liệu" for empty dataset and does not default to v1
+  ---
+  duration_ms: 11.2113
+  type: 'test'
+  ...
+# Subtest: DG-204: Empty state titles and buttons conform to requirements
+ok 36 - DG-204: Empty state titles and buttons conform to requirements
+  ---
+  duration_ms: 0.6309
+  type: 'test'
+  ...
+# Subtest: DG-201: createDataset payload trims strings and excludes empty optionals
+ok 37 - DG-201: createDataset payload trims strings and excludes empty optionals
+  ---
+  duration_ms: 0.7537
+  type: 'test'
+  ...
+# Subtest: DG-203: Standalone creation flow navigates to dataset overview and reuses dataset for CSV upload
+ok 38 - DG-203: Standalone creation flow navigates to dataset overview and reuses dataset for CSV upload
+  ---
+  duration_ms: 0.6476
+  type: 'test'
+  ...
+# Subtest: DG-205: CSV_SCHEMA_MISMATCH produces clear Vietnamese error message
+ok 39 - DG-205: CSV_SCHEMA_MISMATCH produces clear Vietnamese error message
+  ---
+  duration_ms: 0.4783
+  type: 'test'
+  ...
+# Subtest: DG-305: 3-level data hierarchy model
+ok 40 - DG-305: 3-level data hierarchy model
+  ---
+  duration_ms: 3.9602
+  type: 'test'
+  ...
+# Subtest: DG-302: Batch metadata validation rules
+ok 41 - DG-302: Batch metadata validation rules
+  ---
+  duration_ms: 9.9631
+  type: 'test'
+  ...
+# Subtest: DG-306: Closed-loop remediation delta logic
+ok 42 - DG-306: Closed-loop remediation delta logic
+  ---
+  duration_ms: 0.816
+  type: 'test'
+  ...
+# Subtest: DG-305: Route parsing for batches
+ok 43 - DG-305: Route parsing for batches
+  ---
+  duration_ms: 1.0379
+  type: 'test'
+  ...
+# Subtest: DG-305 & DG-306: CSS classes exist in design.css
+ok 44 - DG-305 & DG-306: CSS classes exist in design.css
+  ---
+  duration_ms: 2.0498
+  type: 'test'
+  ...
+# Subtest: HM-02C: Theme resolution logic
+ok 45 - HM-02C: Theme resolution logic
+  ---
+  duration_ms: 6.1171
+  type: 'test'
+  ...
+# Subtest: HM-02C: CSS tokens and theme blocks exist in design.css
+ok 46 - HM-02C: CSS tokens and theme blocks exist in design.css
+  ---
+  duration_ms: 4.9039
+  type: 'test'
+  ...
+# Subtest: HM-02C: WCAG 2.2 AA Contrast Compliance for Light Theme
+ok 47 - HM-02C: WCAG 2.2 AA Contrast Compliance for Light Theme
+  ---
+  duration_ms: 1.0716
+  type: 'test'
+  ...
+# Subtest: HM-02C: WCAG 2.2 AA Contrast Compliance for Dark Theme
+ok 48 - HM-02C: WCAG 2.2 AA Contrast Compliance for Dark Theme
+  ---
+  duration_ms: 0.7635
+  type: 'test'
+  ...
+# Subtest: HM-02C: WCAG 2.2 AA Contrast Compliance for Soft Theme
+ok 49 - HM-02C: WCAG 2.2 AA Contrast Compliance for Soft Theme
+  ---
+  duration_ms: 0.613
+  type: 'test'
+  ...
+# Subtest: HM-02C: Zero FOUT inline script present in index.html
+ok 50 - HM-02C: Zero FOUT inline script present in index.html
+  ---
+  duration_ms: 1.2124
+  type: 'test'
+  ...
+# Subtest: HM-02C: ThemeSwitcher component has keyboard and aria support
+ok 51 - HM-02C: ThemeSwitcher component has keyboard and aria support
+  ---
+  duration_ms: 1.3546
+  type: 'test'
+  ...
+# (node:12724) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: HM-02D.1: Route normalization and alias mapping
+ok 52 - HM-02D.1: Route normalization and alias mapping
+  ---
+  duration_ms: 3.0476
+  type: 'test'
+  ...
+# Subtest: HM-02D.1: Sidebar navigation item structure and role-based filtering
+ok 53 - HM-02D.1: Sidebar navigation item structure and role-based filtering
+  ---
+  duration_ms: 6.6144
+  type: 'test'
+  ...
+# Subtest: HM-02D.1: Dataset Workspace 3 Business Groups in CatalogPages
+ok 54 - HM-02D.1: Dataset Workspace 3 Business Groups in CatalogPages
+  ---
+  duration_ms: 2.809
+  type: 'test'
+  ...
+# Subtest: HM-02D.1: Topbar Breadcrumb hierarchy and ThemeSwitcher integration
+ok 55 - HM-02D.1: Topbar Breadcrumb hierarchy and ThemeSwitcher integration
+  ---
+  duration_ms: 6.7813
+  type: 'test'
+  ...
+# Subtest: HM-02D.1: CSS styles for breadcrumb and workspace-tab-groups exist
+ok 56 - HM-02D.1: CSS styles for breadcrumb and workspace-tab-groups exist
+  ---
+  duration_ms: 5.9404
+  type: 'test'
+  ...
+# Subtest: HM-02D.1: Unsaved form dirty check preservation
+ok 57 - HM-02D.1: Unsaved form dirty check preservation
+  ---
+  duration_ms: 282.3158
+  type: 'test'
+  ...
+# Subtest: HM-02D.2 / DG-224: Classification of empty dataset without files
+ok 58 - HM-02D.2 / DG-224: Classification of empty dataset without files
+  ---
+  duration_ms: 4.886
+  type: 'test'
+  ...
+# Subtest: HM-02D.2 / DG-224: Classification of dataset with file but uninspected
+ok 59 - HM-02D.2 / DG-224: Classification of dataset with file but uninspected
+  ---
+  duration_ms: 1.0536
+  type: 'test'
+  ...
+# Subtest: HM-02D.2 / DG-224: Classification of dataset with technical execution failure
+ok 60 - HM-02D.2 / DG-224: Classification of dataset with technical execution failure
+  ---
+  duration_ms: 1.3674
+  type: 'test'
+  ...
+# Subtest: HM-02D.2 / DG-224: Classification of dataset with detected errors in latest run
+ok 61 - HM-02D.2 / DG-224: Classification of dataset with detected errors in latest run
+  ---
+  duration_ms: 0.545
+  type: 'test'
+  ...
+# Subtest: HM-02D.2 / DG-224: Classification of dataset meeting all quality rules (Passed)
+ok 62 - HM-02D.2 / DG-224: Classification of dataset meeting all quality rules (Passed)
+  ---
+  duration_ms: 0.4305
+  type: 'test'
+  ...
+# Subtest: HM-02D.2 / DG-223: Accurate KPI calculations without synthetic metrics
+ok 63 - HM-02D.2 / DG-223: Accurate KPI calculations without synthetic metrics
+  ---
+  duration_ms: 0.7441
+  type: 'test'
+  ...
+# Subtest: HM-02D.2 / DG-221 & DG-222: Dashboard component markup and action elements
+ok 64 - HM-02D.2 / DG-221 & DG-222: Dashboard component markup and action elements
+  ---
+  duration_ms: 1.8103
+  type: 'test'
+  ...
+# Subtest: HM-02D.2 / DG-227: CSS tokens and workbench classes in design.css
+ok 65 - HM-02D.2 / DG-227: CSS tokens and workbench classes in design.css
+  ---
+  duration_ms: 1.8749
+  type: 'test'
+  ...
+# Subtest: DG-233: 6 precise status classifications
+ok 66 - DG-233: 6 precise status classifications
+  ---
+  duration_ms: 3.9699
+  type: 'test'
+  ...
+# Subtest: DG-233: Strict version isolation - uninspected v2 with passed v1 is classified as NEEDS_RUN
+ok 67 - DG-233: Strict version isolation - uninspected v2 with passed v1 is classified as NEEDS_RUN
+  ---
+  duration_ms: 3.8198
+  type: 'test'
+  ...
+# Subtest: DG-232: Filter matching across source, owner, and status
+ok 68 - DG-232: Filter matching across source, owner, and status
+  ---
+  duration_ms: 1.3787
+  type: 'test'
+  ...
+# Subtest: DG-235: Empty state copy and condition definitions
+ok 69 - DG-235: Empty state copy and condition definitions
+  ---
+  duration_ms: 5.0014
+  type: 'test'
+  ...
+# Subtest: DG-236: Action buttons correctly mapped per status
+ok 70 - DG-236: Action buttons correctly mapped per status
+  ---
+  duration_ms: 0.7557
+  type: 'test'
+  ...
+# Subtest: DG-231 & DG-237: Catalog CSS classes and semantic tokens in design.css
+ok 71 - DG-231 & DG-237: Catalog CSS classes and semantic tokens in design.css
+  ---
+  duration_ms: 1.9941
+  type: 'test'
+  ...
+# (node:25912) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: NV-01 actual rule API client isolates templates and batch POST/PATCH
+ok 72 - NV-01 actual rule API client isolates templates and batch POST/PATCH
+  ---
+  duration_ms: 127.6074
+  type: 'test'
+  ...
+# Subtest: NV-01 comparison client accepts explicit cross-batch/revision reasons with no delta
+ok 73 - NV-01 comparison client accepts explicit cross-batch/revision reasons with no delta
+  ---
+  duration_ms: 2.9509
+  type: 'test'
+  ...
+# (node:28656) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: NV-02 Owner role is accepted explicitly by admin UI/API client
+ok 74 - NV-02 Owner role is accepted explicitly by admin UI/API client
+  ---
+  duration_ms: 189.7683
+  type: 'test'
+  ...
+# (node:30560) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: CT04 priority follows real work, not disabled tracking alone
+ok 75 - CT04 priority follows real work, not disabled tracking alone
+  ---
+  duration_ms: 7.4163
+  type: 'test'
+  ...
+# Subtest: CT02 explicit classification never infers identity from names
+ok 76 - CT02 explicit classification never infers identity from names
+  ---
+  duration_ms: 8.9542
+  type: 'test'
+  ...
+# Subtest: CT03 explicit all-business-state filter does not hide completed history
+ok 77 - CT03 explicit all-business-state filter does not hide completed history
+  ---
+  duration_ms: 0.5198
+  type: 'test'
+  ...
+# (node:5352) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Run display uses persisted batch ordinal independently of system ID and version
+ok 78 - Run display uses persisted batch ordinal independently of system ID and version
+  ---
+  duration_ms: 2.4474
+  type: 'test'
+  ...
+# (node:12332) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: SRC-01 batch adapter sends selected store ID and existing metadata together
+ok 79 - SRC-01 batch adapter sends selected store ID and existing metadata together
+  ---
+  duration_ms: 4.9571
+  type: 'test'
+  ...
+# Subtest: SRC-01 suppliers are batch-specific; brand/store intersect and legacy text never assigns identity
+ok 80 - SRC-01 suppliers are batch-specific; brand/store intersect and legacy text never assigns identity
+  ---
+  duration_ms: 5.6012
+  type: 'test'
+  ...
+# Subtest: SRC-01 CSV appends frozen supplier fields, preserves original columns/raw values, labels unknown
+ok 81 - SRC-01 CSV appends frozen supplier fields, preserves original columns/raw values, labels unknown
+  ---
+  duration_ms: 13.1199
+  type: 'test'
+  ...
+# (node:27008) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: UI-05 clean file with unbound issues remains work; each batch has exactly one priority
+ok 82 - UI-05 clean file with unbound issues remains work; each batch has exactly one priority
+  ---
+  duration_ms: 6.5552
+  type: 'test'
+  ...
+# Subtest: UI-05 historical/configuration-old result is never a current pass; unfinished is explicit
+ok 83 - UI-05 historical/configuration-old result is never a current pass; unfinished is explicit
+  ---
+  duration_ms: 0.8929
+  type: 'test'
+  ...
+# Subtest: UI-05 task areas have their own routes, retain scope and allow overlap without duplicating the chart
+ok 84 - UI-05 task areas have their own routes, retain scope and allow overlap without duplicating the chart
+  ---
+  duration_ms: 4.2426
+  type: 'test'
+  ...
+# Subtest: UI-05 old batch deep links resolve to the correct new tab
+ok 85 - UI-05 old batch deep links resolve to the correct new tab
+  ---
+  duration_ms: 0.5744
+  type: 'test'
+  ...
+# (node:31180) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: UI4: cancel confirmation returns false and clears only the pending question
+ok 86 - UI4: cancel confirmation returns false and clears only the pending question
+  ---
+  duration_ms: 225.3266
+  type: 'test'
+  ...
+# Subtest: UI4: explicit confirmation resolves true; repeated click does not replace question
+ok 87 - UI4: explicit confirmation resolves true; repeated click does not replace question
+  ---
+  duration_ms: 25.3562
+  type: 'test'
+  ...
+# (node:15788) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: UI6: chỉ Owner được giao bộ dữ liệu có quyền thao tác; admin/Steward giữ quyền
+ok 88 - UI6: chỉ Owner được giao bộ dữ liệu có quyền thao tác; admin/Steward giữ quyền
+  ---
+  duration_ms: 2.6654
+  type: 'test'
+  ...
+# Subtest: UI6: đăng xuất chủ động chỉ xóa bản nháp xử lý lỗi, giữ dữ liệu ứng dụng khác
+ok 89 - UI6: đăng xuất chủ động chỉ xóa bản nháp xử lý lỗi, giữ dữ liệu ứng dụng khác
+  ---
+  duration_ms: 2.6886
+  type: 'test'
+  ...
+# (node:31624) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: UX-02 formats rates with at most two decimals without changing saved decimal strings
+ok 90 - UX-02 formats rates with at most two decimals without changing saved decimal strings
+  ---
+  duration_ms: 106.9819
+  type: 'test'
+  ...
+# Subtest: UX-02 batch names show business periods and avoid duplicate period text
+ok 91 - UX-02 batch names show business periods and avoid duplicate period text
+  ---
+  duration_ms: 0.4304
+  type: 'test'
+  ...
+# Subtest: UX-02 comparison scope follows both URL selections and never guesses a batch
+ok 92 - UX-02 comparison scope follows both URL selections and never guesses a batch
+  ---
+  duration_ms: 0.6361
+  type: 'test'
+  ...
+# (node:29872) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: UX-03 explicit scope URLs survive direct entry; old all-batch URLs stay unchanged
+ok 93 - UX-03 explicit scope URLs survive direct entry; old all-batch URLs stay unchanged
+  ---
+  duration_ms: 4.0892
+  type: 'test'
+  ...
+# Subtest: UX-03 URL pairs define scope even when an incoming filter contradicts them
+ok 94 - UX-03 URL pairs define scope even when an incoming filter contradicts them
+  ---
+  duration_ms: 1.1275
+  type: 'test'
+  ...
+# Subtest: UX-03 invalid batch IDs never silently become an all-batch scope
+ok 95 - UX-03 invalid batch IDs never silently become an all-batch scope
+  ---
+  duration_ms: 0.8019
+  type: 'test'
+  ...
+# Subtest: UX-03 global history keeps selected dataset and batch in shareable URLs
+ok 96 - UX-03 global history keeps selected dataset and batch in shareable URLs
+  ---
+  duration_ms: 0.9558
+  type: 'test'
+  ...
+# (node:9524) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: UX-04 completion blockers use shared business messages and deduplicate after mapping
+ok 97 - UX-04 completion blockers use shared business messages and deduplicate after mapping
+  ---
+  duration_ms: 3.9721
+  type: 'test'
+  ...
+1..97
+# tests 97
+# suites 0
+# pass 97
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3420.998

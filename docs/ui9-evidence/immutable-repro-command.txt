@@ -1,0 +1,2 @@
+cwd=D:\UserFile\DNCN\Webb\.runtime\ui9\review
+D:\UserFile\DNCN\Webb\backend\.venv\Scripts\python.exe -X utf8 -m pytest backend/tests/test_quality_comparison.py::test_decimal_precision_and_same_version -q --tb=long

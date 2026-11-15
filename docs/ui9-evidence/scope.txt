@@ -1,0 +1,5 @@
+Application/test source: c0dfb2371824733f08ed22e59e2ecc1877d49983
+Baseline: 1dbde165db2203b506429174a39bc585282392b6
+Pre-cut representative control: dd898fa
+Full backend flags: RUN_POSTGRES_TESTS=1 QA1_API=1 UI6_QA_API=1
+No application/test modifications; documentation-only commits follow c0dfb23.

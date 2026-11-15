@@ -1,0 +1,11 @@
+﻿from pathlib import Path
+import subprocess,time,json,concurrent.futures
+r=Path.cwd();out=r/'.runtime/ui9/review/docs/ui9-evidence'
+def run(label):
+ p=out/(label+'-frontend.txt');p.rename(out/(label+'-frontend-initial-missing-deps.txt'))
+ cwd=r/'.runtime/ui9'/('review' if label=='review' else 'baseline')/'frontend'
+ (out/(label+'-frontend-command.txt')).write_text('cwd='+str(cwd)+'\nnpm.cmd test\nShared installed node_modules via directory junction; no source/test edits.\n',encoding='utf-8')
+ with p.open('w',encoding='utf-8') as f:q=subprocess.run(['npm.cmd','test'],cwd=cwd,stdout=f,stderr=subprocess.STDOUT,shell=True)
+ print(label,'frontend exit='+str(q.returncode),flush=True)
+ (out/(label+'-frontend-exit.json')).write_text(json.dumps(dict(label=label+'-frontend',exit=q.returncode)),encoding='utf-8')
+with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(run,['baseline','review']))

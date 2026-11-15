@@ -1,0 +1,26 @@
+﻿from pathlib import Path
+import subprocess,os,json,zipfile,io,shutil,time
+from concurrent.futures import ThreadPoolExecutor
+ROOT=Path.cwd();WORK=ROOT/'.runtime/ui9';REVIEW=WORK/'review';OUT=REVIEW/'docs/ui9-evidence';OUT.mkdir(parents=True,exist_ok=True);BASE=WORK/'baseline';BASE.mkdir(exist_ok=True)
+zipfile.ZipFile(io.BytesIO(subprocess.check_output(['git','archive','--format=zip','1dbde16'],cwd=ROOT))).extractall(BASE)
+for repo in [REVIEW,BASE]:
+ shutil.copy2(ROOT/'backend/.env',repo/'backend/.env')
+for folder in ['ui4','qa1','ui6']:
+ shutil.copytree(ROOT/'.runtime'/folder,REVIEW/'.runtime'/folder,dirs_exist_ok=True)
+qa=json.loads((ROOT/'.runtime/ui4/private-env.json').read_text('utf-8'));py=ROOT/'backend/.venv/Scripts/python.exe'
+versions=subprocess.check_output([str(py),'--version']).decode()+subprocess.check_output(['node','--version']).decode()
+(OUT/'versions.txt').write_text(versions,encoding='utf-8')
+from urllib.request import urlopen
+try:
+ with urlopen('http://localhost:5178/api/health',timeout=3) as h:print('QA5178 health='+str(h.status),flush=True)
+except Exception as e:print('QA5178 unavailable: '+str(e),flush=True)
+def run(label,repo,kind):
+ env=os.environ.copy();env.update(qa);env.update(PYTHONPATH=os.pathsep.join(str(repo/p) for p in ['backend','backend/tests','scripts']),RUN_POSTGRES_TESTS='1',QA1_API='1',UI6_QA_API='1',PYTHONIOENCODING='utf-8')
+ if kind=='backend':args=[str(py),'-X','utf8','-m','pytest','backend/tests','-q','--tb=short','--junitxml='+str(OUT/(label+'.xml'))]
+ else:args=['node','--test','--test-reporter=tap',*['tests/'+p.name for p in sorted((repo/'frontend/tests').glob('*.test.mjs'))]]
+ cwd=repo if kind=='backend' else repo/'frontend'
+ (OUT/(label+'-command.txt')).write_text('cwd='+str(cwd)+'\n'+subprocess.list2cmdline(args)+'\nENV: RUN_POSTGRES_TESTS=1 QA1_API=1 UI6_QA_API=1; QA DATABASE_URL withheld\n',encoding='utf-8')
+ start=time.monotonic()
+ with (OUT/(label+'.txt')).open('w',encoding='utf-8') as f:r=subprocess.run(args,cwd=cwd,env=env,stdout=f,stderr=subprocess.STDOUT)
+ result=dict(label=label,exit=r.returncode,seconds=round(time.monotonic()-start,2));(OUT/(label+'-exit.json')).write_text(json.dumps(result),encoding='utf-8');print(json.dumps(result),flush=True)
+with ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(lambda x:run(*x),[('baseline-backend',BASE,'backend'),('review-backend',REVIEW,'backend'),('baseline-frontend',BASE,'frontend'),('review-frontend',REVIEW,'frontend')]))

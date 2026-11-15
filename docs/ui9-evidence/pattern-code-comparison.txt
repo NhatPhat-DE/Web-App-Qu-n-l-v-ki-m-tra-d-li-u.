@@ -1,0 +1,2 @@
+$ git diff --exit-code 1dbde16 c0dfb23 -- backend/app/services/pattern_worker.py backend/tests/test_pattern_engine.py
+exit=0

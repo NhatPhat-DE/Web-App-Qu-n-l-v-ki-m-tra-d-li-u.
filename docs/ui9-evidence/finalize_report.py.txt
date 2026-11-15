@@ -1,0 +1,62 @@
+from pathlib import Path
+import json,re,xml.etree.ElementTree as ET,collections,hashlib,subprocess
+ROOT=Path.cwd();R=ROOT/'.runtime/ui9/review';O=R/'docs/ui9-evidence'
+def read(label):
+ out={}
+ for t in ET.parse(O/(label+'-backend.xml')).iter('testcase'):
+  node=t.get('classname').replace('.','/')+'.py::'+t.get('name');f=t.find('failure');e=t.find('error');s=t.find('skipped')
+  out[node]=dict(status='FAIL' if f is not None else 'ERROR' if e is not None else 'SKIP' if s is not None else 'PASS',message=(f if f is not None else e).get('message','') if f is not None or e is not None else '',trace=(f if f is not None else e).text if f is not None or e is not None else '')
+ return out
+base=read('baseline');now=read('review');common=set(base)&set(now);changed=[k for k in sorted(common) if base[k]['status']!=now[k]['status']];added=sorted(set(now)-set(base));removed=sorted(set(base)-set(now))
+for label,data in [('baseline',base),('review',now)]:
+ collection={s for s in (O/(label+'-collection.txt')).read_text('utf-8').splitlines() if s.startswith('backend/tests/') and '::' in s};assert collection==set(data),(label,len(collection),len(data),collection-set(data))
+expected={x['nodeid'] for x in json.loads((ROOT/'docs/ui7-evidence/classification.json').read_text('utf-8'))['tests'] if x['classification']=='Kỳ vọng cũ cần cập nhật'}
+def reason(k):
+ if k in expected:return 'Một trong 4 kỳ vọng cũ ở mục3; baseline PASS → review FAIL.'
+ x=now.get(k,{});status=x.get('status')
+ if '/test_pattern_engine.py::' in k:return 'Baseline g?p PATTERN_TIMEOUT thay v? PATTERN_WORKER_FAILED ? worker crash; review PASS. M?/test gi?ng h?t (git diff exit0). ??y l? kh?c bi?t timing ngo?i4 h?p ??ng, kh?ng che kh?i b?ng; xem rerun tu?n t? v? ph?n ?i?u tra deadline.'
+ if '/test_item1b.py::' in k:return 'Test mới ở 1B, không có trong baseline; xác nhận hợp đồng schema/metadata/audit/soft-delete.'
+ if '/test_ui4.py::' in k:
+  if status=='PASS':return 'Test mới UI-4; ca quyền/metadata này phù hợp phạm vi hiện tại và đã chạy qua.'
+  if 'two_owners_claim' in k:return 'Fixture tạo matrix_data_owner và matrix_other_owner, nhưng dataset giao inventory_owner. Cả hai claim bị403; test cũ chờ [201,409]. Giới hạn Owner UI-6 là chủ đích, fixture UI-4 chưa cập nhật.'
+  if 'read_claim' in k:return 'Dataset giao inventory_owner; matrix_data_owner không được giao nên claim403 thay vì201. Assertion đọc200 vẫn qua. Fixture UI-4 có từ trước Owner scope UI-6.'
+  return 'Setup claim bằng matrix_data_owner bị403 vì dataset giao inventory_owner; response không có revision, phát sinh KeyError revision trước khi kiểm tra hành vi chính. Fixture UI-4 chưa theo giới hạn Owner UI-6.'
+ if '/test_qa1.py::' in k:
+  if status=='PASS':return 'Test API QA mới ở QA-1, không có trong baseline; hành vi session/concurrency được kiểm tra qua QA5178.'
+  return 'Test QA-1 mới. Điều kiện/trace thật: '+x.get('message','').replace('\n',' ')[:650]
+ if '/test_ui6.py::' in k:
+  if status=='PASS':return 'Test mới UI-6 opt-in: API QA5178 ma trận vai trò/route ghi; đã bật UI6_QA_API=1 và chạy qua.'
+  return 'Test mới UI-6 có lỗi thực tế: '+x.get('message','').replace('\n',' ')[:650]
+ return 'Cần đọc traceback: '+x.get('message','').replace('\n',' ')[:650]
+rows=[dict(test=k,baseline=base.get(k,{}).get('status','ABSENT'),current=now.get(k,{}).get('status','ABSENT'),reason=reason(k)) for k in sorted(set(base)|set(now)) if base.get(k,{}).get('status')!=now.get(k,{}).get('status')]
+summary=dict(baseline=dict(collection=len(base),counts=dict(collections.Counter(x['status'] for x in base.values()))),review=dict(collection=len(now),counts=dict(collections.Counter(x['status'] for x in now.values()))),common=len(common),changed_common=len(changed),exact_four_expected=set(changed)==expected,added=len(added),removed=len(removed),differences=rows)
+(O/'backend-diff.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8')
+# Extract fresh tracebacks from the full suite, one for every legacy module.
+traces=''
+for module in ['test_ai_dispatch','test_ai_preview','test_nv02','test_exp01','test_ux04','test_quality_comparison']:
+ k=next(k for k in sorted(now) if '/'+module+'.py::' in k and now[k]['status']=='FAIL')
+ traces+='### '+k+'\n\n```text\n'+now[k]['trace'].strip()+'\n```\n\n'
+(O/'full-suite-representative-traces.md').write_text(traces,encoding='utf-8')
+front=json.loads((O/'frontend-diff.json').read_text('utf-8'));full='## 4. Toàn bộ suite và đối chứng baseline\n\n'
+full+='**Đã chạy toàn bộ test được collect, gồm các test API opt-in; kết quả còn lỗi, chưa đủ cơ sở chấp thuận gộp.** Không kết luận đạt. Backend hai bên dùng cùng Python3.11.9/dependencies, frontend dùng Node22.22.3 và node_modules đã cài qua directory junction; mã/test nguyên bản của mỗi commit.\n\n'
+full+='Lệnh thật: từ gốc workspace `backend/.venv/Scripts/python.exe -X utf8 .runtime/ui9/run_full.py`; script export baseline bằng `git archive`, chạy hai pytest đồng thời và hai suite Node. Sau khi xác định frontend thiếu dependency trong snapshot, tạo junction `frontend/node_modules` tới thư mục đã cài ở repo gốc, rồi chạy lại **npm.cmd test** ở cả hai frontend. Không sửa package/lock/test. [Script điều phối](ui9-evidence/run_full.py.txt), [lệnh chạy lại frontend](ui9-evidence/frontend.py.txt), [versions](ui9-evidence/versions.txt).\n\n'
+full+='Backend: `python -X utf8 -m pytest backend/tests -q --tb=short --junitxml=<label>-backend.xml`, với `RUN_POSTGRES_TESTS=1 QA1_API=1 UI6_QA_API=1`, PYTHONPATH theo từng snapshot, env DB/CSRF lấy từ QA config. Test DB thông thường tạo/xóa `webb_import_test_<uuid>`; hai module opt-in QA1/UI6 gọi đúng QA5178/DB `webb_demo_ui4_try_233710`. Đã kiểm QA health200 trước chạy; không gọi8000. [argv baseline](ui9-evidence/baseline-backend-command.txt), [argv review](ui9-evidence/review-backend-command.txt).\n\n'
+full+='| Suite | Baseline | Review |\n|---|---|---|\n'
+for label in ['baseline','review']:
+ s=(O/(label+'-backend.txt')).read_text('utf-8');print(label,[line for line in s.splitlines() if re.search(r'\d+ failed.*\d+ passed',line)][-1])
+full+=f'| Backend | {len(base)} test: {dict(collections.Counter(x["status"] for x in base.values()))} | {len(now)} test: {dict(collections.Counter(x["status"] for x in now.values()))} |\n'
+full+='| Frontend npm test | 89 PASS, 0 FAIL, 0 SKIP | 97 PASS, 0 FAIL, 0 SKIP |\n\n'
+for label in ['baseline','review']:
+ s=(O/(label+'-backend.txt')).read_text('utf-8');tail=next(line for line in reversed(s.splitlines()) if re.search(r'\d+ failed.*\d+ passed',line));full+='```text\n'+label+': '+tail+'\n```\n\n'
+full+='[Log backend baseline](ui9-evidence/baseline-backend.txt), [JUnit](ui9-evidence/baseline-backend.xml), [log backend review](ui9-evidence/review-backend.txt), [JUnit](ui9-evidence/review-backend.xml), [frontend baseline](ui9-evidence/baseline-frontend.txt), [frontend review](ui9-evidence/review-frontend.txt). Hai lượt collect-only độc lập đối chiếu nodeid với JUnit: phải bằng nhau, không mất test. [Baseline collection](ui9-evidence/baseline-collection.txt), [review collection](ui9-evidence/review-collection.txt).\n\n'
+full+=f'Trong **{len(common)} test backend chung**, có **{len(changed)} test đổi trạng thái**, khớp đúng4 ở mục3: **{set(changed)==expected}**. Đồng thời review có **{len(added)} test backend mới** và frontend có **8 test mới**; các test ABSENT ở baseline cũng được liệt kê, không gán là PASS hoặc gọi chúng là hồi quy của test chung. Số test backend bị xóa: {len(removed)}. [Bảng JSON đầy đủ](ui9-evidence/backend-diff.json).\n\n'
+full+='### Chỉ các test khác nhau — backend\n\n| Test | Baseline | Hiện tại | Giải thích từng ca |\n|---|---|---|---|\n'
+for x in rows:full+='| `'+x['test']+'` | '+x['baseline']+' | '+x['current']+' | '+x['reason'].replace('|','\\|')+' |\n'
+full+='\n### Chỉ các test khác nhau — frontend\n\n| Test | Baseline | Hiện tại | Giải thích |\n|---|---|---|---|\n'
+for x in front['differences']:
+ why='Test mới kiểm tra lưu/khôi phục/xóa bản nháp theo lỗi và người dùng.'
+ if x['test'].startswith('UI4:'):why='Test mới UI-4 kiểm confirmation theo hành vi.'
+ if x['test'].startswith('UI6:'):why='Test mới UI-6 kiểm Owner scope hoặc xóa bản nháp khi logout.'
+ full+='| '+x['test']+' | '+x['baseline']+' | '+x['current']+' | '+why+' |\n'
+full+='\nLượt frontend đầu thiếu papaparse nên có3 module lỗi tải ở cả hai snapshot; đó là lỗi **môi trường snapshot**, đã khắc phục bằng liên kết dependency hiện có rồi chạy lại đủ npm test. Giữ log đầu: [baseline](ui9-evidence/baseline-frontend-initial-missing-deps.txt), [review](ui9-evidence/review-frontend-initial-missing-deps.txt). Không dùng lượt lỗi môi trường làm kết quả cuối.\n'
+p=R/'docs/UI9_RELIABILITY_HANDOVER.md';s=p.read_text('utf-8').replace('TRACEBACKS_PLACEHOLDER',traces).replace('FULL_RESULTS_PLACEHOLDER',full);p.write_text(s,encoding='utf-8');print(json.dumps({k:v for k,v in summary.items() if k!='differences'},ensure_ascii=False))

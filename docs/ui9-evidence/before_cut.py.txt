@@ -1,0 +1,15 @@
+﻿from pathlib import Path
+import subprocess,json,os,zipfile,io
+ROOT=Path.cwd();WORK=ROOT/'.runtime/ui9';OUT=WORK/'review/docs/ui9-evidence';PRE=WORK/'before-cut';PRE.mkdir(exist_ok=True)
+zipfile.ZipFile(io.BytesIO(subprocess.check_output(['git','archive','--format=zip','dd898fa'],cwd=ROOT))).extractall(PRE)
+ids=json.loads((ROOT/'docs/ui7-evidence/selected-67.json').read_text('utf-8'));chosen=[]
+for module in ['test_ai_dispatch','test_ai_preview','test_nv02','test_exp01','test_ux04','test_quality_comparison']:
+ chosen.append(next(x for x in ids if '/'+module+'.py::' in x))
+e=os.environ.copy();e.update(json.loads((ROOT/'.runtime/ui4/private-env.json').read_text('utf-8')));e.update(RUN_POSTGRES_TESTS='1',PYTHONPATH=os.pathsep.join(str(PRE/p) for p in ['backend','backend/tests','scripts']),PYTHONIOENCODING='utf-8')
+a=[str(ROOT/'backend/.venv/Scripts/python.exe'),'-X','utf8','-m','pytest',*chosen,'-q','--tb=short','--junitxml='+str(OUT/'before-cut.xml')]
+(OUT/'before-cut-command.txt').write_text('cwd='+str(PRE)+'\n'+subprocess.list2cmdline(a)+'\n',encoding='utf-8')
+with (OUT/'before-cut.txt').open('w',encoding='utf-8') as f:r=subprocess.run(a,cwd=PRE,env=e,stdout=f,stderr=subprocess.STDOUT)
+print('before-cut exit='+str(r.returncode))
+with (OUT/'history.txt').open('w',encoding='utf-8') as f:
+ for args in [['git','log','--first-parent','--reverse','--format=%h %s','dd898fa..review/ui6-navigation-behavior','--','backend/app/main.py','backend/migrations/versions/0016_batch_run_numbers.py'],['git','show','1dbde16','--','backend/app/main.py','backend/migrations/versions/0016_batch_run_numbers.py'],['git','show','1dbde16:README.md']]:
+  f.write('$ '+subprocess.list2cmdline(args)+'\n');f.flush();subprocess.run(args,cwd=ROOT,stdout=f,stderr=subprocess.STDOUT)

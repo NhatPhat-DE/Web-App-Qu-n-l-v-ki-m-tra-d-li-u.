@@ -1,0 +1,3 @@
+cwd=D:\UserFile\DNCN\Webb\.runtime\ui9\baseline\frontend
+npm.cmd test
+Shared installed node_modules via directory junction; no source/test edits.
