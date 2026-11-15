@@ -99,9 +99,11 @@ Browser đã chạy: hai chiều rộng khóa Owner B/cho Owner A; NT08 commit m
 
 Ảnh: [trước nhận lỗi B](../.runtime/ui6/browser/before-owner-B-results-1366.png), [sau khóa B](../.runtime/ui6/browser/after-owner-B-results-1366.png), [trước upload B](../.runtime/ui6/browser/before-owner-B-intake-768.png), [sau khóa upload B/768](../.runtime/ui6/browser/after-owner-B-intake-768.png), [NT08 v1/6](../.runtime/ui6/browser/after-NT08-v1-six-records.png), [Cancel giữ biểu mẫu](../.runtime/ui6/browser/after-navigation-cancel.png), [đăng xuất/xóa nháp](../.runtime/ui6/browser/after-logout-cleared.png).
 
-### 6. Test confirmLeave — đang tách commit riêng
+### 6. Test confirmLeave — đã thay bằng hành vi, commit riêng
 
-Nguyên nhân test cũ đã xác định: tìm chuỗi đồng bộ trong DataCheckApp cũ; hộp xác nhận hiện là promise nên mã đúng dùng await. Trong commit quyền này giữ nguyên test; **97 test frontend:96 đạt,1 lỗi đó**. Bước tiếp theo là giữ test và thay bằng assertion hành vi thật (sạch/dirty, Cancel/Accept, nhiều form), kiểm tra browser trên entry hiện hành; commit riêng nối tiếp, không xóa/skip/xfail test.
+Nguyên nhân test cũ: tìm chuỗi đồng bộ trong DataCheckApp cũ, còn hộp xác nhận hiện là promise nên mã đúng dùng await. Commit quyền `edf69f4` giữ nguyên test và ghi nhận97 test/96 đạt/1 lỗi. Commit riêng trên `review/ui6-navigation-behavior` **giữ nguyên tên test**, thay tìm chuỗi bằng thực thi `confirmLeave` dùng thật trong UI: form sạch không hỏi; dirty chờ trả lời; Cancel không gọi hành động; Accept mới cho phép; đóng/lưu một form không bỏ bảo vệ form khác; khi mọi form sạch không hỏi thừa. Registry dirty được tách thành `navigationGuard.ts`, `useDirty` dùng cùng registry này; không thay chính sách cảnh báo, không chèn chuỗi giả hoặc bỏ assertion để xanh.
+
+Sau thay test: **97/97 test đạt,0 fail,0 skipped**. Browser chạy lại trên MvpApp thật: thay hash khi form dirty, Cancel giữ URL/nội dung; Accept mới chuyển; Cancel logout giữ form/nháp; Accept logout về đăng nhập và xóa nháp. **1 nhóm browser đạt,0 pageerror**, không upload lại hoặc tạo dữ liệu. [Log frontend cuối](../.runtime/ui6/frontend-final.log), [browser cuối](../.runtime/ui6/browser/behavior-verification.json), [log](../.runtime/ui6/browser-behavior-final.log). Browser là kiểm tra hành vi entry hiện hành, bổ sung cho test registry/confirmation thật ở Node; không coi việc tìm chuỗi mã là kiểm thử điều hướng.
 
 ### Lệnh và đầu ra đã chạy
 
@@ -121,13 +123,20 @@ npm --prefix frontend test
 # Exit1:97 tests,96 pass,1 fail (test chuỗi confirmLeave cũ).
 npm --prefix frontend run build
 # Exit0: tsc --noEmit;1963 modules; JS412.21kB; built in701ms.
+# Sau commit riêng test hành vi:
+npm --prefix frontend test
+# Exit0:97 tests,97 pass,0 fail,0 skipped;1233.50ms.
+npm --prefix frontend run build
+# Exit0: tsc --noEmit;1964 modules; JS412.25kB; built in772ms.
+backend/.venv/Scripts/python.exe -X utf8 scripts/verify_ui6.py behavior
+# Exit0: {"checks":1,"mode":"behavior"}.
 ```
 
 [API log](../.runtime/ui6/api-final.log), [JUnit](../.runtime/ui6/api.xml), [frontend trước commit test riêng](../.runtime/ui6/frontend-before-behavior.log), [build](../.runtime/ui6/build.log). Cảnh báo API hiện hữu Starlette/httpx deprecation. Lượt setup đầu phát hiện route object không mang prefix như giả định, Owner đúng bộ bị403; đã sửa allowlist khớp URL đầy đủ và chạy lại nguyên ma trận, không đổi expected status. Lượt browser trước dừng ở locator nhãn có dấu bắt buộc; đã sửa locator giữ nguyên assertion, dùng đợt trống còn lại, chạy đạt.
 
 ### 8. Nhánh và CSS demo
 
-Nhánh bàn giao quyền `review/ui6-owner-scope` dựng trên `review/qa-drafts-nt07`; nhánh test hành vi sẽ dựng trên commit quyền này. Bảng commit/parent/test cuối được ghi vào `.runtime/ui6/branches.md` và liên kết sau commit riêng. Các nhánh `feat/*` là nhánh workspace kế thừa index/thay đổi cũ (HEAD vẫn Initial commit); **không dùng chúng làm bản dựng sạch**. Các bản bàn giao đầy đủ nằm trên chuỗi `review/*`, tạo bằng index riêng để không gộp/xóa thay đổi cũ hoặc commit credential. Chưa merge vào main.
+Nhánh bàn giao quyền `review/ui6-owner-scope` / **edf69f4** dựng trên `review/qa-drafts-nt07` /d8c8465; nhánh test hành vi `review/ui6-navigation-behavior` dựng trên edf69f4. [Bảng nhánh/commit/parent/nội dung/test sau commit cuối](../.runtime/ui6/branches.md), [JSON](../.runtime/ui6/branches.json). Các nhánh `feat/*` là nhánh workspace kế thừa index/thay đổi cũ (HEAD vẫn Initial commit); **không dùng chúng làm bản dựng sạch**. Các bản bàn giao đầy đủ nằm trên chuỗi `review/*`, tạo bằng index riêng để không gộp/xóa thay đổi cũ hoặc commit credential. Chưa merge vào main.
 
 CSS có “demo” trong tên dưới frontend/src:
 
@@ -138,7 +147,7 @@ CSS có “demo” trong tên dưới frontend/src:
 
 design.css/reform.css/mvp.css còn selector `.demo-*` dùng chung; không phải file demo bỏ đi được chỉ dựa tên class. Tác vụ này chỉ báo cáo/đề xuất, chưa xóa CSS.
 
-Chưa chạy toàn bộ backend pytest, Firefox/Safari, audit bảo mật ngoài các route hiện có hoặc kiểm thử tranh chấp đổi Owner trong lúc chạy engine. Không sửa test API UI-4 cũ để hợp thức hóa phạm vi Owner mới; ma trận UI-6 xác minh hợp đồng mới bằng HTTP thật. Mục6 sẽ được cập nhật ngay khi commit riêng đạt kiểm tra.
+Chưa chạy toàn bộ backend pytest, Firefox/Safari, audit bảo mật ngoài các route hiện có hoặc kiểm thử tranh chấp đổi Owner trong lúc chạy engine. Không sửa test API UI-4 cũ để hợp thức hóa phạm vi Owner mới; ma trận UI-6 xác minh hợp đồng mới bằng HTTP thật. Chỉ backend QA8018 đã restart/kiểm tra; chưa restart hoặc nghiệm thu backend chính8000. Không đánh dấu bản đang chạy ở môi trường chính đã cập nhật. Mục1–8 đã có kết quả/bằng chứng trong phạm vi QA này.
 
 ---
 

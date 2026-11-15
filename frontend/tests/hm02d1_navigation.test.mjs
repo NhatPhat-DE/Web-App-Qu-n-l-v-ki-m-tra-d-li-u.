@@ -104,11 +104,29 @@ test('HM-02D.1: CSS styles for breadcrumb and workspace-tab-groups exist', () =>
   assert.ok(css.includes('.breadcrumb-separator'), 'design.css defines .breadcrumb-separator')
 })
 
-test('HM-02D.1: Unsaved form dirty check preservation', () => {
-  const code = fs.readFileSync(path.resolve('src/workspace/DataCheckApp.tsx'), 'utf8')
-
-  // Ensure confirmLeave is checked on hashchange and on logout
-  assert.ok(code.includes('if (!confirmLeave())'), 'Hashchange checks confirmLeave before routing')
-  assert.ok(code.includes('if (confirmLeave()) onLogout()'), 'Logout checks confirmLeave before logging out')
+test('HM-02D.1: Unsaved form dirty check preservation', async () => {
+  const {stripTypeScriptTypes}=await import('node:module')
+  const moduleUrl=code=>'data:text/javascript;base64,'+Buffer.from(code).toString('base64')
+  const confirmationUrl=moduleUrl(stripTypeScriptTypes(fs.readFileSync(path.resolve('src/workspace/confirmationState.ts'),'utf8')))
+  const confirmation=await import(confirmationUrl)
+  const guardSource=stripTypeScriptTypes(fs.readFileSync(path.resolve('src/workspace/navigationGuard.ts'),'utf8'))
+  const guard=await import(moduleUrl(guardSource.replace("from './confirmationState'",'from '+JSON.stringify(confirmationUrl))))
+  assert.equal(await guard.confirmLeave(),true,'Form sạch không hỏi bỏ thay đổi')
+  assert.equal(confirmation.getConfirmation(),null)
+  const clearFirst=guard.registerDirtyForm('form-dataset'),clearSecond=guard.registerDirtyForm('form-rule')
+  let navigated=false
+  const cancelled=guard.confirmLeave().then(ok=>{if(ok)navigated=true;return ok})
+  assert.ok(confirmation.getConfirmation(),'Form dirty phải chờ người dùng trả lời')
+  confirmation.getConfirmation().finish(false)
+  assert.equal(await cancelled,false);assert.equal(navigated,false,'Cancel không điều hướng hoặc đăng xuất')
+  const accepted=guard.confirmLeave().then(ok=>{if(ok)navigated=true;return ok})
+  confirmation.getConfirmation().finish(true)
+  assert.equal(await accepted,true);assert.equal(navigated,true,'Chỉ thực hiện sau xác nhận')
+  clearFirst()
+  const remaining=guard.confirmLeave();assert.ok(confirmation.getConfirmation(),'Lưu một form không bỏ bảo vệ form khác')
+  confirmation.getConfirmation().finish(false);assert.equal(await remaining,false)
+  clearSecond()
+  assert.equal(await guard.confirmLeave(),true,'Bỏ đăng ký mọi form thì không cảnh báo thừa')
+  assert.equal(confirmation.getConfirmation(),null)
 })
 

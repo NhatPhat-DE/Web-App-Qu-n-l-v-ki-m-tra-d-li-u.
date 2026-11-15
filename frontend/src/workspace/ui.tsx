@@ -2,14 +2,14 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { ButtonHTMLAttributes, DependencyList, ReactNode } from 'react'
 import { AlertCircle, ArrowLeft, ArrowRight, Check, CheckCircle2, CircleDashed, Database, FileSearch, LoaderCircle, X } from 'lucide-react'
 import {confirmAction} from './confirmationState'
+import {registerDirtyForm} from './navigationGuard'
+export {confirmLeave} from './navigationGuard'
 import type { RunSummary } from '../api/runs'
 
 export const number = (value: number | null | undefined) => value == null ? '—' : value.toLocaleString('vi-VN')
 export const date = (value?: string | null, time = true) => value ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', ...(time ? { timeStyle: 'short' as const } : {}) }).format(new Date(value)) : '—'
 export const ruleLabels: Record<string, string> = { required: 'Không được thiếu', unique: 'Không được trùng', pattern: 'Đúng mẫu định dạng', data_type: 'Đúng kiểu dữ liệu', date_format: 'Đúng ngày tháng', numeric_range: 'Trong khoảng số', allowed_values: 'Thuộc danh sách cho phép' }
 export const typeLabels: Record<string, string> = { integer: 'Số nguyên', decimal: 'Số thập phân', boolean: 'Đúng / sai', date: 'Ngày tháng', text: 'Văn bản', unknown: 'Chưa xác định' }
-const dirtyForms = new Set<string>()
-export const confirmLeave = async () => !dirtyForms.size || await confirmAction({title:'Rời trang khi chưa lưu?',message:'Bạn có thay đổi chưa lưu. Rời trang sẽ bỏ những thay đổi này.',confirmLabel:'Bỏ thay đổi và rời trang'})
 export function useDebounced<T>(value: T, delay = 250) {
   const [settled, setSettled] = useState(value)
   useEffect(() => { const timer = window.setTimeout(() => setSettled(value), delay); return () => window.clearTimeout(timer) }, [value, delay])
@@ -23,10 +23,10 @@ export function useDirty(dirty: boolean) {
   const clearDirty = useCallback(() => { cleanup.current?.(); cleanup.current = null }, [])
   useEffect(() => {
     if (!dirty) return
-    dirtyForms.add(id)
+    const unregister=registerDirtyForm(id)
     const listener = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
     window.addEventListener('beforeunload', listener)
-    cleanup.current = () => { dirtyForms.delete(id); window.removeEventListener('beforeunload', listener) }
+    cleanup.current = () => { unregister(); window.removeEventListener('beforeunload', listener) }
     return clearDirty
   }, [dirty, id, clearDirty])
   return clearDirty
