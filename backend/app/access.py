@@ -1,4 +1,5 @@
 from fastapi import Request, HTTPException
+import re
 from sqlalchemy.exc import SQLAlchemyError
 from app.services.auth_sessions import find_session, SessionError
 from app.services.quality_rules import rule_connection
@@ -14,11 +15,13 @@ def require_business_access(request: Request):
         with rule_connection() as connection: session=find_session(connection,token)
         try:dataset_id=int(request.path_params.get('dataset_id',0))
         except (TypeError,ValueError):dataset_id=0
+        dataset=None
         if dataset_id>0:
             from app.models import Dataset
             from sqlalchemy import select
             with rule_connection() as c:
-                if c.execute(select(Dataset.id).where(Dataset.id==int(dataset_id),Dataset.is_deleted.is_(False))).first() is None:
+                dataset=c.execute(select(Dataset.id,Dataset.owner_user_id).where(Dataset.id==int(dataset_id),Dataset.is_deleted.is_(False))).mappings().first()
+                if dataset is None:
                     raise HTTPException(404,detail={'code':'NOT_FOUND','message':'Không tìm thấy bộ dữ liệu.'})
         if session['role']=='viewer':
             if request.method not in {'GET','HEAD','OPTIONS'}:
@@ -31,8 +34,17 @@ def require_business_access(request: Request):
         if session['role'] not in {'admin','data_steward','data_owner'}:
             raise HTTPException(403,detail={'code':'FORBIDDEN','message':'Không có quyền thực hiện thao tác.'})
         if session['role']=='data_owner' and request.method not in {'GET','HEAD','OPTIONS'}:
-            path=request.url.path
-            allowed='/handling/' in path or '/workflow/' in path or path.endswith('/versions/import') or (path.endswith('/runs') and '/versions/' in path)
+            if dataset is not None and dataset['owner_user_id']!=session['user_id']:
+                raise HTTPException(403,detail={'code':'DATASET_OWNER_REQUIRED','message':'Bạn chỉ được cập nhật bộ dữ liệu được giao cho mình làm Owner.'})
+            # Chỉ cho phép các route nghiệp vụ đã xác định; route mới mặc định bị chặn.
+            base=rf'/api/datasets/{dataset_id}'
+            allowed=any(request.method==method and re.fullmatch(pattern,request.url.path) for method,pattern in [
+                ('POST',base+r'/runs/[1-9][0-9]*/violations/[1-9][0-9]*/handling/claim'),
+                ('PATCH',base+r'/runs/[1-9][0-9]*/violations/[1-9][0-9]*/handling/status'),
+                ('POST',base+r'/batches/[1-9][0-9]*/versions/import'),
+                ('POST',base+r'/versions/import'),
+                ('POST',base+r'/versions/[1-9][0-9]*/runs'),
+            ])
             if not allowed:raise HTTPException(403,detail={'code':'FORBIDDEN','message':'Data Owner không được sửa cấu hình nghiệp vụ.'})
         if request.method not in {'GET','HEAD','OPTIONS'}:
             check_origin(request)

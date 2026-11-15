@@ -4,6 +4,14 @@ export type ReasonDraft = {action:ReasonAction;note:string}
 type DraftStorage = Pick<Storage,'getItem'|'setItem'|'removeItem'>
 const prefix = 'quality-handling-draft:v1:'
 
+export function clearReasonDrafts(storage?:Pick<Storage,'length'|'key'|'removeItem'>):boolean {
+  try {
+    const target=storage??window.sessionStorage
+    for(let i=target.length-1;i>=0;i--){const key=target.key(i);if(key?.startsWith(prefix))target.removeItem(key)}
+    return true
+  } catch { return false }
+}
+
 export function draftKey(scope:DraftScope) {
   if (!Object.values(scope).every(id=>Number.isSafeInteger(id)&&id>0)) throw Error('Phạm vi bản nháp không hợp lệ.')
   return `${prefix}${scope.userId}:${scope.datasetId}:${scope.runId}:${scope.violationId}`

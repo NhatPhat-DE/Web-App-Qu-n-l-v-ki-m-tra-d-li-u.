@@ -7,6 +7,7 @@ import { ThemeSwitcher } from './workspace/ThemeSwitcher'
 import { fetchMe, login, logout, AuthError } from './api/auth'
 import type { AuthState } from './api/auth'
 import { configureBusiness, disconnectBusiness, clearBusinessRequests } from './api/business'
+import { clearReasonDrafts } from './workspace/handlingDraft'
 
 function LoginForm({ csrf, busy, message, submit, refresh }: { csrf: string; busy: boolean; message: string; submit: (username: string, password: string) => Promise<boolean>; refresh: () => void }) {
   const [username, setUsername] = useState('')
@@ -77,6 +78,7 @@ export default function SessionApp() {
         if (alive.current && id === sequence.current) setState(data)
       } else {
         await logout(state.csrf_token, controller.signal)
+        clearReasonDrafts()
         if (alive.current && id === sequence.current) { clearBusinessRequests(); setState(null); await check() }
       }
       return true

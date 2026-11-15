@@ -11,9 +11,11 @@ from app.services.csv_reader import CSVValidationError
 from app.services.type_inference import infer_types
 
 
-def import_version(dataset_id: int, parsed: ParsedCSV, filename: str, batch_id: int | None = None) -> dict:
+def import_version(dataset_id: int, parsed: ParsedCSV, filename: str, batch_id: int | None = None, actor=None) -> dict:
     inferred = infer_types(parsed.header, parsed.rows)
     with rule_connection() as connection:
+        from app.services.ownership import assert_dataset_owner
+        assert_dataset_owner(connection,dataset_id,actor)
         if connection.execute(select(Dataset.id).where(Dataset.id == dataset_id,Dataset.is_deleted.is_(False)).with_for_update()).first() is None:
             raise CatalogNotFound()
 

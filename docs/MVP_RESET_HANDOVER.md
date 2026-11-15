@@ -1,5 +1,147 @@
 # Bàn giao bản CSV tối giản và reset dữ liệu — 12/11/2026
 
+## UI-6 — giới hạn Owner theo bộ dữ liệu và phần còn lại, 15/11/2026
+
+### 1–2. T11-B và ma trận API — đã sửa/đã kiểm tra
+
+Tái hiện trên **QA http://localhost:5178/**, database `webb_demo_ui4_try_233710`; không gọi5173/8000 hoặc kết nối DB chính. Đã backup QA trước khi reset lỗi18 để tái hiện; vị trí tại [backup.json](../.runtime/ui6/backup.json). Tài khoản ui4_owner/id3 là Owner bộ A, bộ B thuộc ui4_other_owner/id4. API cũ vẫn trả201 khi Owner A nhận lỗi18 của B. [Yêu cầu/phản hồi trước](../.runtime/ui6/before-api.json), [sau sửa](../.runtime/ui6/after-api.json); token/CSRF không ghi vào bằng chứng.
+
+```text
+POST /api/datasets/5/runs/11/violations/18/handling/claim
+User: ui4_owner (id3), dataset Owner:id4
+HTTP 201
+{
+  "id": 7,
+  "violation_id": 18,
+  "status": "IN_PROGRESS",
+  "revision": 1,
+  "assignee_id": 3,
+  "assignee_name": "ui4_owner",
+  "claimed_at": "2026-11-15T05:38:55.831867+00:00",
+  "events": [
+    {
+      "id": 20,
+      "issue_id": 7,
+      "action": "MANUAL_CLAIM",
+      "from_status": "OPEN",
+      "to_status": "IN_PROGRESS",
+      "note": "Nhận xử lý lỗi của lần kiểm tra này.",
+      "actor_id": 3,
+      "actor_label": "ui4_owner",
+      "run_id": 11,
+      "created_at": "2026-11-15T05:38:55.831867+00:00"
+    }
+  ]
+}
+```
+
+```text
+POST /api/datasets/5/runs/11/violations/18/handling/claim
+User: ui4_owner (id3), dataset Owner:id4
+HTTP 403
+{
+  "error": {
+    "code": "DATASET_OWNER_REQUIRED",
+    "message": "Bạn chỉ được cập nhật bộ dữ liệu được giao cho mình làm Owner."
+  }
+}
+```
+
+
+Nguyên nhân: `require_business_access` chỉ kiểm vai trò và nhận diện đường dẫn theo chuỗi, chưa kiểm `datasets.owner_user_id`. Nay **mọi yêu cầu ghi có dataset_id** phải khớp Owner tài khoản trước khi xét thao tác; bộ chưa gán Owner cũng bị403 với data_owner. Owner chỉ được nhận/báo sửa, upload và chạy kiểm tra trên bộ mình; chỉ cho các endpoint/method cụ thể, không mở quyền bằng substring `/workflow/` hoặc `/handling/`. Đóng/trả lỗi vẫn cần Steward/admin, ghi chú và revision hợp lệ. Quy tắc/trường/metadata/tạo-sửa đợt vẫn thuộc Steward/admin. GET chỉ xem giữ nguyên.
+
+Nhận/báo sửa/upload còn kiểm lại Owner và khóa dataset trong transaction ghi, tránh quyền cũ nếu đổi Owner giữa kiểm quyền và thao tác. Hai upload endpoint cũ/mới đều truyền actor; seed/nội bộ không thay API công khai. ID con khác dataset vẫn404; đã thử mượn dataset của mình rồi trỏ batch/run của B, không ghi dữ liệu.
+
+**HTTP thật qua uvicorn và proxy QA, không mock quyền:** mỗi ca có trạng thái đầu vào hợp lệ, ghi chú không rỗng/revision đúng khi đóng/trả; Owner báo sửa lỗi chính mình đã nhận. Denied không đổi trạng thái. Danh tính5 trường hợp được kiểm qua `/api/auth/me`, không chỉ đặt header vai trò. [Danh tính](../.runtime/ui6/authenticated-identities.json), [35 request/response](../.runtime/ui6/matrix.json).
+
+| Vai trò | Nhận | Báo sửa | Đóng | Trả lại | Nộp bản sửa | Sửa quy tắc | Tạo đợt |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| admin | 201 | 200 | 200 | 200 | 201 | 200 | 201 |
+| data_steward | 201 | 200 | 200 | 200 | 201 | 200 | 201 |
+| data_owner của bộ | 201 | 200 | 403 | 403 | 201 | 403 | 403 |
+| data_owner bộ khác | 403 | 403 | 403 | 403 | 403 | 403 | 403 |
+| viewer | 403 | 403 | 403 | 403 | 403 | 403 | 403 |
+
+Audit **tất cả18 route ghi theo dataset đang đăng ký** từ OpenAPI, gồm xóa mềm, trường, hai phạm vi quy tắc, đợt, hai đường upload, chạy kiểm tra và xử lý lỗi. Với Owner bộ khác, tất cả403 kể cả payload tối thiểu; không đợi validation lỗi để vô tình chặn. Route AI/workflow cũ không đăng ký, không tự bật lại. [Bằng chứng từng route](../.runtime/ui6/route-audit.json).
+
+| Method | Route ghi d? li?u | Owner b? kh?c |
+|---|---|---:|
+| DELETE | `/api/datasets/{dataset_id}` | 403 |
+| PATCH | `/api/datasets/{dataset_id}` | 403 |
+| DELETE | `/api/datasets/{dataset_id}/columns/{column_id}` | 403 |
+| PATCH | `/api/datasets/{dataset_id}/columns/{column_id}` | 403 |
+| POST | `/api/datasets/{dataset_id}/versions/import` | 403 |
+| POST | `/api/datasets/{dataset_id}/batches` | 403 |
+| PATCH | `/api/datasets/{dataset_id}/batches/{batch_id}` | 403 |
+| POST | `/api/datasets/{dataset_id}/batches/{batch_id}/versions/import` | 403 |
+| POST | `/api/datasets/{dataset_id}/columns` | 403 |
+| POST | `/api/datasets/{dataset_id}/rules` | 403 |
+| DELETE | `/api/datasets/{dataset_id}/rules/{rule_id}` | 403 |
+| PATCH | `/api/datasets/{dataset_id}/rules/{rule_id}` | 403 |
+| POST | `/api/datasets/{dataset_id}/batches/{batch_id}/rules` | 403 |
+| DELETE | `/api/datasets/{dataset_id}/batches/{batch_id}/rules/{rule_id}` | 403 |
+| PATCH | `/api/datasets/{dataset_id}/batches/{batch_id}/rules/{rule_id}` | 403 |
+| POST | `/api/datasets/{dataset_id}/versions/{version_id}/runs` | 403 |
+| POST | `/api/datasets/{dataset_id}/runs/{run_id}/violations/{violation_id}/handling/claim` | 403 |
+| PATCH | `/api/datasets/{dataset_id}/runs/{run_id}/violations/{violation_id}/handling/status` | 403 |
+
+
+### 3–5,7. Giao diện, NT-08, reset QA và đăng xuất
+
+- Owner xem bộ khác: giữ quyền xem nhưng khóa Nhận xử lý/Báo đã sửa/Tải bản đã sửa/Chạy kiểm tra, kèm giải thích rõ. Kiểm tra ở1366 và768px; Owner A vẫn có nút upload hoạt động trong A. API kiểm độc lập kể cả gọi bỏ qua UI.
+- NT-08: trước sửa, lấy phiên bản đã lưu chỉ gán ID/số phiên bản; số dòng lấy từ preview đã mất sau reload, tiêu đề vẫn dựa số phiên bản tiếp theo. Nay `result` chứa số dòng từ phản hồi server hoặc bản đã lưu; tiêu đề/nội dung đều theo chính result. Browser gây mất phản hồi **sau commit thật**, reload xóa preview rồi chọn dùng v1: tiêu đề **Phiên bản v1 đã sẵn sàng**, nội dung **v1/6 bản ghi**, chỉ1 phiên bản, không tạo v2. Dùng hai đợt trống sẵn từ ma trận cho hai lượt browser; không tạo fixture bổ sung chỉ để thử lại locator.
+- Lỗi18 B đã trở lại **OPEN ngầm, chưa ai nhận**: chỉ xóa đăng ký xử lý sai của đúng vi phạm18/run11/dataset5 trong transaction; giữ nguyên violation/run/snapshot. Lịch sử trước reset và lần tái hiện được lưu riêng `.runtime/ui6/reset18-*.json` cùng backup QA; không sửa lỗi khác. Owner A POST nhận18 hiện403. Lượt setup ma trận đầu tạo dở dataset7 do allowlist chưa tương thích router đã được lưu đầy đủ và dọn đúng ID; không xóa QA khác.
+- Đăng xuất chủ động: chỉ sau logout API thành công mới xóa toàn bộ khóa nháp xử lý lỗi trong sessionStorage của tab; giữ storage khác và dấu chờ xác nhận upload. Hủy cảnh báo giữ form/URL/nháp; hết phiên401 vẫn giữ nháp để khôi phục như bản trước.
+
+Fixture ma trận chính: **dataset8**, TEST, Owner ui4_owner,5 đợt theo vai trò/5 lần kiểm tra và2 đợt được tạo bởi admin/Steward; CSV6 bản ghi,2 dòng vi phạm,4 lượt vi phạm. [ID/CSV](../.runtime/ui6/fixtures.json), [đợt NT08 cuối](../.runtime/ui6/nt08-target.json). Không đổi dữ liệu nghiệp vụ hoặc công thức/snapshot.
+
+Browser đã chạy: hai chiều rộng khóa Owner B/cho Owner A; NT08 commit mất ACK/reload/v1/6; Cancel/Accept điều hướng và logout; xóa nháp sau logout. **4 nhóm đạt,0 pageerror**. Điều hướng/logout dùng handler thật; click logout trong ca form modal được phát bằng DOM click để kiểm tra guard của handler (modal chặn pointer ngoài), không gọi trực tiếp API thay UI. [Kết quả](../.runtime/ui6/browser/after-verification.json), [log](../.runtime/ui6/browser-after-final.log).
+
+Ảnh: [trước nhận lỗi B](../.runtime/ui6/browser/before-owner-B-results-1366.png), [sau khóa B](../.runtime/ui6/browser/after-owner-B-results-1366.png), [trước upload B](../.runtime/ui6/browser/before-owner-B-intake-768.png), [sau khóa upload B/768](../.runtime/ui6/browser/after-owner-B-intake-768.png), [NT08 v1/6](../.runtime/ui6/browser/after-NT08-v1-six-records.png), [Cancel giữ biểu mẫu](../.runtime/ui6/browser/after-navigation-cancel.png), [đăng xuất/xóa nháp](../.runtime/ui6/browser/after-logout-cleared.png).
+
+### 6. Test confirmLeave — đang tách commit riêng
+
+Nguyên nhân test cũ đã xác định: tìm chuỗi đồng bộ trong DataCheckApp cũ; hộp xác nhận hiện là promise nên mã đúng dùng await. Trong commit quyền này giữ nguyên test; **97 test frontend:96 đạt,1 lỗi đó**. Bước tiếp theo là giữ test và thay bằng assertion hành vi thật (sạch/dirty, Cancel/Accept, nhiều form), kiểm tra browser trên entry hiện hành; commit riêng nối tiếp, không xóa/skip/xfail test.
+
+### Lệnh và đầu ra đã chạy
+
+```powershell
+backend/.venv/Scripts/python.exe -X utf8 scripts/verify_ui6.py reproduce
+# Exit0; POST bộ B/lỗi18 bởi Owner A ->201 trước sửa.
+backend/.venv/Scripts/python.exe -X utf8 scripts/verify_ui6.py restart
+# Chỉ khởi động lại QA8018;5178 health200.
+$env:PYTHONPATH=(Resolve-Path backend).Path
+$env:UI6_QA_API='1'
+backend/.venv/Scripts/python.exe -X utf8 -m pytest backend/tests/test_ui6.py -q --tb=short --junitxml=.runtime/ui6/api.xml
+# Exit0:36 passed,1 warning in251.63s (0:04:11).
+Remove-Item Env:UI6_QA_API
+backend/.venv/Scripts/python.exe -X utf8 scripts/verify_ui6.py after
+# Exit0: {"checks":4,"mode":"after"}.
+npm --prefix frontend test
+# Exit1:97 tests,96 pass,1 fail (test chuỗi confirmLeave cũ).
+npm --prefix frontend run build
+# Exit0: tsc --noEmit;1963 modules; JS412.21kB; built in701ms.
+```
+
+[API log](../.runtime/ui6/api-final.log), [JUnit](../.runtime/ui6/api.xml), [frontend trước commit test riêng](../.runtime/ui6/frontend-before-behavior.log), [build](../.runtime/ui6/build.log). Cảnh báo API hiện hữu Starlette/httpx deprecation. Lượt setup đầu phát hiện route object không mang prefix như giả định, Owner đúng bộ bị403; đã sửa allowlist khớp URL đầy đủ và chạy lại nguyên ma trận, không đổi expected status. Lượt browser trước dừng ở locator nhãn có dấu bắt buộc; đã sửa locator giữ nguyên assertion, dùng đợt trống còn lại, chạy đạt.
+
+### 8. Nhánh và CSS demo
+
+Nhánh bàn giao quyền `review/ui6-owner-scope` dựng trên `review/qa-drafts-nt07`; nhánh test hành vi sẽ dựng trên commit quyền này. Bảng commit/parent/test cuối được ghi vào `.runtime/ui6/branches.md` và liên kết sau commit riêng. Các nhánh `feat/*` là nhánh workspace kế thừa index/thay đổi cũ (HEAD vẫn Initial commit); **không dùng chúng làm bản dựng sạch**. Các bản bàn giao đầy đủ nằm trên chuỗi `review/*`, tạo bằng index riêng để không gộp/xóa thay đổi cũ hoặc commit credential. Chưa merge vào main.
+
+CSS có “demo” trong tên dưới frontend/src:
+
+| Tệp | Phụ thuộc hiện tại | Đề xuất |
+|---|---|---|
+| workspace/demoReference.css | main.tsx import trực tiếp; layout/demo-shell và component MVP còn dùng | Giữ; chỉ có thể dọn selector trang cũ như demo-top-level/map sau khi kiểm tra cả entry cũ và browser coverage. Không xóa cả file. |
+| workspace/demoFonts.css | demoReference.css import; font Inter cục bộ đang dùng | Giữ; chưa có bằng chứng font/subset nào không dùng. |
+
+design.css/reform.css/mvp.css còn selector `.demo-*` dùng chung; không phải file demo bỏ đi được chỉ dựa tên class. Tác vụ này chỉ báo cáo/đề xuất, chưa xóa CSS.
+
+Chưa chạy toàn bộ backend pytest, Firefox/Safari, audit bảo mật ngoài các route hiện có hoặc kiểm thử tranh chấp đổi Owner trong lúc chạy engine. Không sửa test API UI-4 cũ để hợp thức hóa phạm vi Owner mới; ma trận UI-6 xác minh hợp đồng mới bằng HTTP thật. Mục6 sẽ được cập nhật ngay khi commit riêng đạt kiểm tra.
+
+---
+
 ## Bổ sung bản nháp lý do/bằng chứng và NT-07 — 15/11/2026
 
 Đã sửa frontend, kiểm tra trên **http://localhost:5178/** với dữ liệu QA có sẵn. Không migration, không đổi quyền hoặc trạng thái lỗi nghiệm thu, không tạo dataset/run mới. Nhánh làm việc `feat/qa-drafts-nt07`, nhánh bàn giao một commit `review/qa-drafts-nt07` nối tiếp QA-1.

@@ -44,7 +44,7 @@ export default function UploadDialog({
   const [error, setError] = useState('')
   const [reading, setReading] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [result, setResult] = useState<{ id: number; version: number; batchId?: number; versionId: number } | null>(null)
+  const [result, setResult] = useState<{ id: number; version: number; batchId?: number; versionId: number; rowCount:number } | null>(null)
   const sequence = useRef(0)
   const saveLock = useRef(false)
   const mounted = useRef(true)
@@ -80,22 +80,24 @@ export default function UploadDialog({
       const before=dataset&&targetBatch?await getBatch(dataset.id,targetBatch.id):null
       marker={filename:file.name,size:file.size,rowCount:preview.rowCount,startedAt:new Date().toISOString(),beforeIds:before?.versions.map(v=>v.id)??[]}
       localStorage.setItem(pendingKey,JSON.stringify(marker))
-      let id: number; let version: number; let versionId: number; let savedBatch: number | undefined
+      let id: number; let version: number; let versionId: number; let savedBatch: number | undefined; let rowCount:number
       if (dataset) {
         const value = await importVersion(dataset.id, file, targetBatch?.id)
         id = dataset.id
         version = value.version_number
         versionId = value.version_id
+        rowCount = value.row_count
         savedBatch = targetBatch?.id ?? value.batch_id
       } else {
         const form = new FormData(); form.set('file', file)
         for (const [key, value] of Object.entries(metadata)) form.set(key, value.trim())
         const value = await importDataset(form); id = value.dataset_id; version = value.version_number
         versionId = value.version_id
+        rowCount = value.row_count
         savedBatch = targetBatch?.id ?? value.batch_id
       }
       localStorage.removeItem(pendingKey)
-      if (mounted.current) { guard.markSaved(); setResult({ id, version, versionId, batchId:savedBatch }); setStep(3); onSaved(id) }
+      if (mounted.current) { guard.markSaved(); setResult({ id, version, versionId, batchId:savedBatch, rowCount }); setStep(3); onSaved(id) }
     } catch (cause) {
       if(cause instanceof UploadAcknowledgementError&&marker){if(mounted.current)setPending(marker)}
       else if(marker)localStorage.removeItem(pendingKey)
@@ -105,13 +107,13 @@ export default function UploadDialog({
   }
   async function verifySaved(){if(!dataset||!targetBatch||checking)return;setChecking(true);setRecoveryError('');setVerified(null);try{setVerified(await getBatch(dataset.id,targetBatch.id))}catch(cause){setRecoveryError(cause instanceof Error?cause.message:'Chưa tải được phiên bản; chưa thể thử lại.')}finally{setChecking(false)}}
   const candidates=verified?.versions.filter(v=>!pending?.beforeIds.includes(v.id))??[]
-  function useSaved(version:BatchDetail['versions'][number]){if(!dataset||!targetBatch)return;localStorage.removeItem(pendingKey);setPending(null);guard.markSaved();setResult({id:dataset.id,version:version.version_number,versionId:version.id,batchId:targetBatch.id});setStep(3);setError('');onSaved(dataset.id)}
+  function useSaved(version:BatchDetail['versions'][number]){if(!dataset||!targetBatch)return;localStorage.removeItem(pendingKey);setPending(null);guard.markSaved();setResult({id:dataset.id,version:version.version_number,versionId:version.id,batchId:targetBatch.id,rowCount:version.row_count});setStep(3);setError('');onSaved(dataset.id)}
   function viewVersions(){if(dataset)onSaved(dataset.id);onClose();location.hash=dataset&&targetBatch?`#/datasets/${dataset.id}/batches/${targetBatch.id}?tab=intake`:'#/datasets'}
   async function allowRetry(legacy=false){if(!legacy&&(!verified||candidates.length||checking))return;if(!await confirmAction({title:'Gửi lại yêu cầu tải CSV?',message:'Bạn đã kiểm tra danh sách phiên bản? Yêu cầu trước có thể vẫn hoàn tất muộn; gửi lại có thể tạo thêm phiên bản. Chỉ tiếp tục nếu muốn gửi một yêu cầu mới.',confirmLabel:'Gửi yêu cầu mới',cancelLabel:'Tiếp tục kiểm tra phiên bản'}))return;localStorage.removeItem(pendingKey);setPending(null);setVerified(null);setError('');setStep(dataset?(file&&preview?2:1):0)}
   const steps = dataset ? ['Chọn file CSV', 'Xem trước & lưu', 'Hoàn tất'] : ['Thông tin bộ dữ liệu', 'Chọn file CSV', 'Xem trước & lưu', 'Hoàn tất']
   const displayedStep = dataset ? step - 1 : step
 
-  const dialogTitle = pending ? 'Kiểm tra kết quả tải CSV' : targetBatch
+  const dialogTitle = result ? `Phiên bản v${result.version} đã sẵn sàng` : pending ? 'Kiểm tra kết quả tải CSV' : targetBatch
     ? isFirstVersion
       ? `Tải file đầu tiên cho đợt "${targetBatch!.name}" (v1)`
       : `Tải bản đã sửa cho đợt "${targetBatch!.name}" (v${targetBatch!.version_count + 1})`
@@ -121,7 +123,7 @@ export default function UploadDialog({
       : 'Tải phiên bản mới'
     : 'Tạo bộ dữ liệu'
 
-  const dialogDesc = pending ? 'Phản hồi tải file chưa được xác nhận. Kiểm tra phiên bản trên máy chủ trước khi quyết định gửi yêu cầu mới.' : targetBatch
+  const dialogDesc = result ? `Phiên bản v${result.version} đã lưu gồm ${number(result.rowCount)} bản ghi. Chọn bước tiếp theo.` : pending ? 'Phản hồi tải file chưa được xác nhận. Kiểm tra phiên bản trên máy chủ trước khi quyết định gửi yêu cầu mới.' : targetBatch
     ? isFirstVersion
       ? `Đợt: ${targetBatch!.name}. File đầu tiên sẽ tạo phiên bản v1 và nhận diện cột dữ liệu.`
       : `Đợt: ${targetBatch!.name}. Tải file đã sửa bên ngoài để tạo phiên bản tiếp theo trong đợt này.`
@@ -160,6 +162,6 @@ export default function UploadDialog({
       <Notice>Đây là kiểm tra cấu trúc file. Sau khi lưu, hãy thiết lập quy tắc và chạy kiểm tra để phát hiện lỗi nội dung.</Notice>
       <div className="dialog-footer"><Button disabled={saving} onClick={() => setStep(1)}><ArrowLeft size={16} />Quay lại</Button><Button tone="primary" disabled={mismatch || saving || (!!dataset && !targetBatch)} onClick={() => void save()}>{saving ? <LoaderCircle className="spin" size={17} /> : <Check size={17} />}{saving ? 'Đang lưu phiên bản…' : 'Xác nhận lưu phiên bản'}</Button></div>
     </div>}
-    {step === 3 && result && <div className="upload-success"><div><CheckCircle2 size={42} /></div><h3>Đã lưu phiên bản {result.version}</h3><p>{number(preview?.rowCount)} bản ghi đã sẵn sàng. Bước tiếp theo là thiết lập quy tắc hoặc chạy kiểm tra.</p><div className="button-row"><Button onClick={() => { onClose(); next(result.id, 'rules', result.batchId, result.versionId) }}>Thiết lập quy tắc</Button><Button tone="primary" onClick={() => { onClose(); next(result.id, 'run', result.batchId, result.versionId) }}>Chạy kiểm tra <ArrowRight size={16} /></Button></div></div>}
+    {step === 3 && result && <div className="upload-success"><div><CheckCircle2 size={42} /></div><h3>Đã lưu phiên bản v{result.version}</h3><p>{number(result.rowCount)} bản ghi đã sẵn sàng. Bước tiếp theo là thiết lập quy tắc hoặc chạy kiểm tra.</p><div className="button-row"><Button onClick={() => { onClose(); next(result.id, 'rules', result.batchId, result.versionId) }}>Thiết lập quy tắc</Button><Button tone="primary" onClick={() => { onClose(); next(result.id, 'run', result.batchId, result.versionId) }}>Chạy kiểm tra <ArrowRight size={16} /></Button></div></div>}
   </Dialog>
 }

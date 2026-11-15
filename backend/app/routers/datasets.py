@@ -195,7 +195,7 @@ def catalog_response(operation, *args):
 
 
 @router.post('/datasets/{dataset_id}/versions/import', status_code=201)
-def upload_version(dataset_id: int, file: UploadFile = File(...)):
+def upload_version(dataset_id: int, file: UploadFile = File(...), actor=Depends(require_business_access)):
     try:
         filename = (file.filename or '').replace('\\', '/').rsplit('/', 1)[-1]
         if not filename.lower().endswith('.csv') or '\x00' in filename:
@@ -206,7 +206,7 @@ def upload_version(dataset_id: int, file: UploadFile = File(...)):
             return error_response(413 if error.code == 'FILE_TOO_LARGE' else 422, error.code, error.message, error.row_number)
         def save():
             try:
-                return import_version(dataset_id, parsed, filename)
+                return import_version(dataset_id, parsed, filename, actor=actor)
             except CSVValidationError as error:
                 return error_response(422, error.code, error.message, error.row_number)
         result = catalog_response(save)
@@ -270,7 +270,7 @@ def get_batch_versions_endpoint(dataset_id: int, batch_id: int):
 
 
 @router.post('/datasets/{dataset_id}/batches/{batch_id}/versions/import', status_code=201)
-def upload_batch_version_endpoint(dataset_id: int, batch_id: int, file: UploadFile = File(...)):
+def upload_batch_version_endpoint(dataset_id: int, batch_id: int, file: UploadFile = File(...), actor=Depends(require_business_access)):
     try:
         filename = (file.filename or '').replace('\\', '/').rsplit('/', 1)[-1]
         if not filename.lower().endswith('.csv') or '\x00' in filename:
@@ -281,7 +281,7 @@ def upload_batch_version_endpoint(dataset_id: int, batch_id: int, file: UploadFi
             return error_response(413 if error.code == 'FILE_TOO_LARGE' else 422, error.code, error.message, error.row_number)
         def save():
             try:
-                return import_version(dataset_id, parsed, filename, batch_id=batch_id)
+                return import_version(dataset_id, parsed, filename, batch_id=batch_id, actor=actor)
             except CSVValidationError as error:
                 return error_response(422, error.code, error.message, error.row_number)
         result = catalog_response(save)
