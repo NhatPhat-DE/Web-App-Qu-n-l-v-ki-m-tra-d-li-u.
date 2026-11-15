@@ -1,5 +1,183 @@
 # Bàn giao bản CSV tối giản và reset dữ liệu — 12/11/2026
 
+## UI-5 — ma trận API, phiên hết hạn và kiểm kê test, 15/11/2026
+
+Chỉ thêm bộ kiểm tra và báo cáo; không đổi mã sản phẩm, schema, quyền hay dữ liệu nghiệp vụ. Nhánh làm việc `feat/ui5-api-audit`, nhánh bàn giao một commit `review/ui5-api-audit` (nối tiếp `review/ui4-mvp`). Dùng index riêng để giữ nguyên các thay đổi/chỉ mục đang có của workspace. Ma trận quyền được gọi bằng **HTTP thật qua httpx tới uvicorn**, không dùng UI hoặc mock quyền. Chỉ kiểm tra phản hồi hết phiên bằng Playwright/Chromium. PostgreSQL riêng từ migration sạch 0017; database/server thử được gỡ sau chạy. So sánh dữ liệu ứng dụng trước/sau giữ nguyên.
+
+### 1. HTTP thật — vai trò × thao tác
+
+Mỗi vai trò có user và session riêng. `GET /api/auth/me` trả 200 và được assert đúng role/user_id trước khi đo. Từng thao tác dùng vi phạm riêng và trạng thái đầu vào hợp lệ: nhận từ OPEN ngầm, báo sửa từ IN_PROGRESS, đóng/trả từ PENDING_RECHECK. Đóng/trả có ghi chú không rỗng và revision đúng; kiểm tra DB sau yêu cầu bị từ chối không đổi trạng thái.
+
+| Vai trò | Nhận xử lý | Báo đã sửa | Đóng RESOLVED | Trả về IN_PROGRESS |
+|---|---:|---:|---:|---:|
+| admin | 201 | 200 | 200 | 200 |
+| data_steward | 201 | 200 | 200 | 200 |
+| data_owner | 201 | 200 | **403** | **403** |
+| viewer | **403** | **403** | **403** | **403** |
+
+Endpoint nhận: `POST /api/datasets/{dataset_id}/runs/{run_id}/violations/{violation_id}/handling/claim`. Ba thao tác còn lại: `PATCH .../handling/status`, body `status`, `note`, `expected_revision`.
+
+Yêu cầu Owner thực tế: `PATCH /api/datasets/1/runs/8/violations/23/handling/status`, body `{"status":"RESOLVED","note":"Xác minh thủ công: đã đối chiếu tệp nguồn và ghi nhận bằng chứng kiểm tra.","expected_revision":2}`. Đầu vào PENDING_RECHECK, trả HTTP 403:
+
+```json
+{"error":{"code":"STEWARD_REQUIRED","message":"Chỉ Data Steward hoặc admin được xác minh, đóng hoặc trả lại lỗi."}}
+```
+
+Sau yêu cầu vẫn PENDING_RECHECK. Kiểm quyền phía server: `backend/app/services/manual_handling.py:57`, không phụ thuộc nút UI. Báo sửa Owner được thử trên lỗi chính Owner nhận; Steward/admin được thử trên lỗi Owner nhận. Không suy rộng quyền Owner đối với lỗi của người khác từ ma trận này.
+
+### 2. Session hết hạn thật và test UI
+
+Session hợp lệ về cấu trúc được tạo trong database thử với thời điểm tạo lùi 9 giờ; thời hạn 8 giờ giữ nguyên. Phiên hết hạn lúc **2026-11-15 02:37:04 UTC**, đo lúc **03:37:16 UTC**. Không dùng token ngẫu nhiên sai định dạng, không mock HTTP 401 hoặc đổi đồng hồ trình duyệt.
+
+| Yêu cầu trực tiếp bằng cookie hết hạn | HTTP thật |
+|---|---:|
+| GET /api/auth/me | 401 |
+| GET /api/datasets | 401 |
+| POST .../handling/claim | 401 |
+| PATCH .../handling/status → PENDING_RECHECK | 401 |
+| PATCH .../handling/status → RESOLVED | 401 |
+| PATCH .../handling/status → IN_PROGRESS | 401 |
+
+Test mới `frontend/verify-ui5.py` chạy ba trường hợp: mở URL bằng phiên hết hạn tại1366 và768px đều về form đăng nhập; mở bảng lỗi bằng phiên còn hạn rồi thay cookie bằng phiên hết hạn thật, bấm Nhận xử lý → POST401, bỏ màn hình nghiệp vụ và hiện **“Phiên không còn hiệu lực. Vui lòng đăng nhập lại.”**. Chỉ một POST, không tự gửi lại, không đăng ký lỗi mới. **3 trường hợp đạt,4 ảnh,0 pageerror**. Các 401 dự kiến xuất hiện trong mạng; không gọi đây là “không có mọi console error”. Không phát hiện lỗi sản phẩm cần sửa trong tình huống này.
+
+### 3. Một test frontend đang lỗi
+
+`frontend/tests/hm02d1_navigation.test.mjs:107`, tên **HM-02D.1: Unsaved form dirty check preservation**. Đầu ra thực tế:
+
+```text
+not ok 53 - HM-02D.1: Unsaved form dirty check preservation
+error: 'Hashchange checks confirmLeave before routing'
+code: 'ERR_ASSERTION'
+expected: true
+actual: false
+# tests 91
+# pass 90
+# fail 1
+```
+
+Nguyên nhân: test tĩnh tại dòng111 tìm đúng chuỗi `if (!confirmLeave())` và dòng112 tìm `if (confirmLeave()) onLogout()` trong DataCheckApp cũ. UI-4 chuyển hộp xác nhận trong trang sang bất đồng bộ; mã thực tại `DataCheckApp.tsx:105/477` dùng `if (!await confirmLeave())` và `if (await confirmLeave()) onLogout()`. Test thất bại ngay phép tìm chuỗi thứ nhất, chưa tới assertion thứ hai. Entry đang chạy là MvpApp qua SessionApp; test này cũng không kiểm tra hành vi bằng trình duyệt. Không chỉnh test, bỏ qua hay xfail để làm xanh. Hành vi Cancel/Accept/rời trang đã được thử ở UI-4; UI-5 chỉ chạy thêm trình duyệt cho hết phiên. **Toàn bộ suite frontend chưa đạt.**
+
+### 4. Bảng phân loại đủ 67 test backend từ Bước 4
+
+Nguồn cố định: `.runtime/item1b-final-1.xml` (40 thất bại/456 đạt) và `item1b-final-2.xml` (27 thất bại/469 đạt), lần kiểm tra 1B ngày14/11 trước UI-4. Tổng **992 =925 đạt +67 thất bại,0 bỏ qua**. Đây là kiểm kê kết quả cũ theo yêu cầu, **không phải kết quả chạy lại toàn bộ pytest trên mã hiện tại**. Đối chiếu traceback JUnit với `app/main.py`, fixture `test_nv02.seed`, test EXP01/UX04 và các ràng buộc0016/0017. Không sửa test cũ trong UI-5.
+
+| Nhóm | Số | Phân loại | Hướng xử lý, chưa thực hiện ở UI-5 |
+|---|---:|---|---|
+| A | 42 | AI ngoài phạm vi MVP | Giữ route AI tắt; tách kiểm thử tính năng cũ khỏi nghiệm thu MVP sau khi xác nhận phạm vi, không mở route chỉ để test xanh. |
+| B | 13 | Hợp đồng đối soát tự động/chốt đợt cũ | Không khôi phục ghép lỗi tự động/chốt đợt. Kiểm thử quyền/chuyển trạng thái còn phù hợp phải dùng API thủ công mới; không bỏ các bảo đảm quyền. |
+| C | 7 | Chức năng còn liên quan, bị chặn bởi fixture/route cũ | Cần thay cách dựng dữ liệu riêng, giữ assertion xuất lỗi/lịch sử/KPI còn phù hợp. Chưa chạy tới assertion chính; chưa kết luận chức năng đạt hay hỏng. |
+| D | 3 | Kỳ vọng cũ khác hợp đồng đã thay đổi rõ ràng | Đối chiếu yêu cầu 1B trước khi cập nhật test trong hạng mục riêng; giữ các kiểm tra quyền, ràng buộc và thu hồi phiên còn lại. |
+| E | 2 | Dữ liệu chuẩn bị vi phạm ràng buộc hiện hành | Dựng fixture hợp lệ từ đầu; không tắt constraint/trigger. Giữ assertion chính và chạy lại sau khi sửa fixture trong hạng mục riêng. |
+
+**Không gộp 7 test nhóm C thành “ngoài phạm vi”.** Chúng chưa kiểm tra đến phần xuất lỗi/KPI cần giữ. Riêng EXP01 không khóa đã kiểm tra được dữ liệu trước thay cấu hình nhưng bị chặn trước phần giữ nguyên lịch sử. Một số test có nhiều mục tiêu; bảng ghi điểm thất bại đầu tiên, không suy các mục tiêu còn lại đã đạt. Trường hợp AI chờ event khác lỗi HTTP trực tiếp được ghi riêng. Param dài hàng chục nghìn ký tự được rút gọn có ghi số ký tự trong bảng, nodeid đầy đủ và message nguyên văn nằm trong JSON đối chiếu.
+
+| # | Test (module trong backend/tests) | Nhóm | Lỗi thật ngắn | Nguyên nhân đã đối chiếu |
+|---:|---|:---:|---|---|
+| 1 | `test_ai_dispatch.py::test_valid_no_transaction_no_writes[required-admin]` | A | assert 404 == 200 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 2 | `test_ai_dispatch.py::test_valid_no_transaction_no_writes[required-data_steward]` | A | assert 404 == 200 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 3 | `test_ai_dispatch.py::test_valid_no_transaction_no_writes[unique-admin]` | A | assert 404 == 200 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 4 | `test_ai_dispatch.py::test_valid_no_transaction_no_writes[unique-data_steward]` | A | assert 404 == 200 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 5 | `test_ai_dispatch.py::test_valid_no_transaction_no_writes[numeric_range-admin]` | A | assert 404 == 200 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 6 | `test_ai_dispatch.py::test_valid_no_transaction_no_writes[numeric_range-data_steward]` | A | assert 404 == 200 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 7 | `test_ai_dispatch.py::test_denied_and_unconfirmed_no_adapter` | A | assert 404 == 401 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 8 | `test_ai_dispatch.py::test_output[{"suggestions":[]}-200]` | A | assert 404 == 200 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 9 | `test_ai_dispatch.py::test_output[{}-502]` | A | assert 404 == 502 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 10 | `test_ai_dispatch.py::test_output[<x lặp 16385 ký tự>-502]` | A | assert 404 == 502 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 11 | `test_ai_dispatch.py::test_output[{"suggestions":[],"extra":0}-502]` | A | assert 404 == 502 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 12 | `test_ai_dispatch.py::test_output[not JSON-502]` | A | assert 404 == 502 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 13 | `test_ai_dispatch.py::test_out_of_scope_response_rejected_without_drafts_or_writes[alone-data_type]` | A | assert 404 == 502 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 14 | `test_ai_dispatch.py::test_out_of_scope_response_rejected_without_drafts_or_writes[alone-date_format]` | A | assert 404 == 502 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 15 | `test_ai_dispatch.py::test_out_of_scope_response_rejected_without_drafts_or_writes[alone-allowed_values]` | A | assert 404 == 502 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 16 | `test_ai_dispatch.py::test_out_of_scope_response_rejected_without_drafts_or_writes[alone-pattern]` | A | assert 404 == 502 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 17 | `test_ai_dispatch.py::test_out_of_scope_response_rejected_without_drafts_or_writes[alone-unknown_rule]` | A | assert 404 == 502 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 18 | `test_ai_dispatch.py::test_out_of_scope_response_rejected_without_drafts_or_writes[first-data_type]` | A | assert 404 == 502 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 19 | `test_ai_dispatch.py::test_out_of_scope_response_rejected_without_drafts_or_writes[first-date_format]` | A | assert 404 == 502 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 20 | `test_ai_dispatch.py::test_out_of_scope_response_rejected_without_drafts_or_writes[first-allowed_values]` | A | assert 404 == 502 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 21 | `test_ai_dispatch.py::test_out_of_scope_response_rejected_without_drafts_or_writes[first-pattern]` | A | assert 404 == 502 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 22 | `test_ai_dispatch.py::test_out_of_scope_response_rejected_without_drafts_or_writes[first-unknown_rule]` | A | assert 404 == 502 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 23 | `test_ai_dispatch.py::test_out_of_scope_response_rejected_without_drafts_or_writes[last-data_type]` | A | assert 404 == 502 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 24 | `test_ai_dispatch.py::test_out_of_scope_response_rejected_without_drafts_or_writes[last-date_format]` | A | assert 404 == 502 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 25 | `test_ai_dispatch.py::test_out_of_scope_response_rejected_without_drafts_or_writes[last-allowed_values]` | A | assert 404 == 502 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 26 | `test_ai_dispatch.py::test_out_of_scope_response_rejected_without_drafts_or_writes[last-pattern]` | A | assert 404 == 502 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 27 | `test_ai_dispatch.py::test_out_of_scope_response_rejected_without_drafts_or_writes[last-unknown_rule]` | A | assert 404 == 502 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 28 | `test_ai_dispatch.py::test_failures_counted_no_retry[timeout]` | A | assert 404 == 504 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 29 | `test_ai_dispatch.py::test_failures_counted_no_retry[provider]` | A | assert 404 == 503 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 30 | `test_ai_dispatch.py::test_runtime_not_configured` | A | assert 404 == 503 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 31 | `test_ai_dispatch.py::test_revoked_during_adapter` | A | assert 404 == 401 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 32 | `test_ai_dispatch.py::test_two_requests_one_inflight` | A | assert False | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. Case này chờ threading.Event 5 giây nhưng adapter không được gọi; lỗi trực tiếp là wait(5)=False. |
+| 33 | `test_ai_dispatch.py::test_user_quota_counts_errors` | A | assert 404 == 502 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 34 | `test_ai_dispatch.py::test_provider_error_mapping_survives_orchestration` | A | assert 404 == 429 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 35 | `test_quality_comparison.py::test_decimal_precision_and_same_version` | E | sqlalchemy.exc.IntegrityError: (psycopg.errors.CheckViolation) Run scope and number are immutable | Test UPDATE dataset_version_id của lần kiểm tra đã có; trigger 0016 chặn Run scope and number are immutable. Cần tạo hai run đúng phiên bản ngay từ đầu. |
+| 36 | `test_report_excel.py::test_forbidden_role_and_revoked_session` | D | AssertionError: assert 200 == 403 | Test đòi Viewer đọc báo cáo phải 403; Viewer chỉ xem được cấp đọc theo 1B, thực nhận 200. Nhánh session bị thu hồi phía sau chưa chạy trong test này. |
+| 37 | `test_reform.py::test_ct02_explicit_classification_filters_both_numerator_and_denominator` | E | assert 409 == 201 | make() tạo ba dataset cùng tên Reform fixture; bản sau trả 409 theo unique index 0017 trước khi kiểm tra tử số/mẫu số. |
+| 38 | `test_ux04.py::test_quality_totals_separate_from_issues_and_completion` | C | assert 404 == 200 | Fixture seed() từ test_nv02 gọi /identity đã tắt, trả 404 trước các assertion xuất lỗi/KPI. Một số assertion chốt đợt/đối soát tự động trong cùng test cũng thuộc phạm vi cũ; cần tách khỏi kiểm tra công thức còn dùng. |
+| 39 | `test_ux04.py::test_summary_uses_fixed_batch_queries_and_unenabled_is_explicit` | C | assert 404 == 200 | Fixture seed() từ test_nv02 gọi /identity đã tắt, trả 404 trước các assertion xuất lỗi/KPI. Một số assertion chốt đợt/đối soát tự động trong cùng test cũng thuộc phạm vi cũ; cần tách khỏi kiểm tra công thức còn dùng. |
+| 40 | `test_ux04.py::test_failed_latest_run_blocks_completion_without_changing_quality_totals` | C | assert 404 == 200 | Fixture seed() từ test_nv02 gọi /identity đã tắt, trả 404 trước các assertion xuất lỗi/KPI. Một số assertion chốt đợt/đối soát tự động trong cùng test cũng thuộc phạm vi cũ; cần tách khỏi kiểm tra công thức còn dùng. |
+| 41 | `test_ai_preview.py::test_preview_and_confirmation[True-True-admin]` | A | assert 404 == 200 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 42 | `test_ai_preview.py::test_preview_and_confirmation[True-True-data_steward]` | A | assert 404 == 200 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 43 | `test_ai_preview.py::test_preview_and_confirmation[False-False-admin]` | A | assert 404 == 200 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 44 | `test_ai_preview.py::test_preview_and_confirmation[False-False-data_steward]` | A | assert 404 == 200 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 45 | `test_ai_preview.py::test_denied_before_payload` | A | AssertionError: assert 404 == 401 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 46 | `test_ai_preview.py::test_configuration_input_limits_and_rate` | A | assert 404 == 503 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 47 | `test_ai_preview.py::test_payload_limits_revoked_session_and_secret_rotation` | A | assert (404 == 422) | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 48 | `test_ai_preview.py::test_503_and_preauth_rejection` | A | AssertionError: assert 404 == 403 | Router AI không được đăng ký trong app MVP: yêu cầu HTTP gặp 404 trước adapter. |
+| 49 | `test_nv02.py::test_lifecycle_reorder_rechecks_failure_and_completion` | B | assert 404 == 200 | seed() gọi PUT /api/datasets/{id}/identity trả 404; kiểm tra hợp đồng workflow tự động cũ chưa tới phần chính. |
+| 50 | `test_nv02.py::test_same_run_idempotency_and_key_zero` | B | assert 404 == 200 | seed() gọi PUT /api/datasets/{id}/identity trả 404; kiểm tra hợp đồng workflow tự động cũ chưa tới phần chính. |
+| 51 | `test_nv02.py::test_same_file_config_edit_does_not_duplicate_or_resolve` | B | assert 404 == 200 | seed() gọi PUT /api/datasets/{id}/identity trả 404; kiểm tra hợp đồng workflow tự động cũ chưa tới phần chính. |
+| 52 | `test_nv02.py::test_invalid_or_disappeared_identity_never_resolves[id,part,amount,name\n,X,2,Able\nB,X,3,Bee\nC,X,8,Cee\n-IDENTITY_MISSING]` | B | assert 404 == 200 | seed() gọi PUT /api/datasets/{id}/identity trả 404; kiểm tra hợp đồng workflow tự động cũ chưa tới phần chính. |
+| 53 | `test_nv02.py::test_invalid_or_disappeared_identity_never_resolves[id,part,amount,name\nA,X,2,Able\nA,X,3,Bee\nC,X,8,Cee\n-IDENTITY_DUPLICATE]` | B | assert 404 == 200 | seed() gọi PUT /api/datasets/{id}/identity trả 404; kiểm tra hợp đồng workflow tự động cũ chưa tới phần chính. |
+| 54 | `test_nv02.py::test_invalid_or_disappeared_identity_never_resolves[id,part,amount,name\nB,X,3,Bee\nC,X,8,Cee\n-RECORD_MISSING_OR_KEY_CHANGED]` | B | assert 404 == 200 | seed() gọi PUT /api/datasets/{id}/identity trả 404; kiểm tra hợp đồng workflow tự động cũ chưa tới phần chính. |
+| 55 | `test_nv02.py::test_invalid_or_disappeared_identity_never_resolves[id,part,amount,name\nZ,X,2,Able\nB,X,3,Bee\nC,X,8,Cee\n-RECORD_MISSING_OR_KEY_CHANGED]` | B | assert 404 == 200 | seed() gọi PUT /api/datasets/{id}/identity trả 404; kiểm tra hợp đồng workflow tự động cũ chưa tới phần chính. |
+| 56 | `test_nv02.py::test_identity_and_rule_changes_preserve_evidence` | B | assert 404 == 200 | seed() gọi PUT /api/datasets/{id}/identity trả 404; kiểm tra hợp đồng workflow tự động cũ chưa tới phần chính. |
+| 57 | `test_nv02.py::test_unbound_old_rows_never_auto_acquire_identity` | B | assert 404 == 200 | seed() gọi PUT /api/datasets/{id}/identity trả 404; kiểm tra hợp đồng workflow tự động cũ chưa tới phần chính. |
+| 58 | `test_nv02.py::test_roles_transitions_ignore_and_exception_completion` | B | assert 404 == 200 | seed() gọi PUT /api/datasets/{id}/identity trả 404; kiểm tra hợp đồng workflow tự động cũ chưa tới phần chính. |
+| 59 | `test_nv02.py::test_completion_conflicts_serialize[upload]` | B | assert 404 == 200 | seed() gọi PUT /api/datasets/{id}/identity trả 404; kiểm tra hợp đồng workflow tự động cũ chưa tới phần chính. |
+| 60 | `test_nv02.py::test_completion_conflicts_serialize[rule]` | B | assert 404 == 200 | seed() gọi PUT /api/datasets/{id}/identity trả 404; kiểm tra hợp đồng workflow tự động cũ chưa tới phần chính. |
+| 61 | `test_nv02.py::test_running_run_blocks_completion` | B | assert 404 == 200 | seed() gọi PUT /api/datasets/{id}/identity trả 404; kiểm tra hợp đồng workflow tự động cũ chưa tới phần chính. |
+| 62 | `test_exp01.py::test_composite_snapshot_survives_identity_and_metadata_changes` | C | assert 404 == 200 | Fixture seed() từ test_nv02 gọi /identity đã tắt, trả 404 trước các assertion xuất lỗi/KPI. |
+| 63 | `test_exp01.py::test_reordered_rows_and_formula_like_keys_are_exact_source_cells` | C | assert 404 == 200 | Fixture seed() từ test_nv02 gọi /identity đã tắt, trả 404 trước các assertion xuất lỗi/KPI. |
+| 64 | `test_exp01.py::test_no_identity_does_not_borrow_configuration_created_later` | C | AssertionError: assert 404 == 200 | Đã kiểm tra xuất không có khóa trước đó; thất bại khi PUT /identity trả 404, nên các assertion giữ nguyên lịch sử sau đổi khóa chưa được chạy. |
+| 65 | `test_exp01.py::test_unfinished_run_and_additive_snapshot_persistence` | C | assert 404 == 200 | Fixture seed() từ test_nv02 gọi /identity đã tắt, trả 404 trước các assertion xuất lỗi/KPI. |
+| 66 | `test_dataset_metadata.py::test_invalid_input_and_ownership` | D | AssertionError: assert 409 == 422 | Test đòi 422 khi đổi tên; 1B cho sửa tên nhưng trường đang có quy tắc phải trả 409. Thực nhận 409 đúng nhánh bảo vệ trường. |
+| 67 | `test_data_model_postgres.py::test_storage_and_constraints_rollback` | D | sqlalchemy.exc.IntegrityError: (psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_datasets_active_name" | Fixture chèn hai dataset tên demo; unique index lower(name) của 0017 chặn bản thứ hai. Test cũ chưa dự liệu IntegrityError; phần kiểm tra khác phía sau chưa chạy. |
+
+### 5. Lệnh và đầu ra chạy thật của UI-5
+
+```powershell
+backend/.venv/Scripts/python.exe -X utf8 scripts/verify_ui5.py
+```
+
+```text
+role | claim | report | resolve | return
+admin | 201 | 200 | 200 | 200
+data_steward | 201 | 200 | 200 | 200
+data_owner | 201 | 200 | 403 | 403
+viewer | 403 | 403 | 403 | 403
+Expired token:6/6 direct requests returned401
+{"passed": 3, "screenshots": 4}
+Application unchanged; temporary database removed
+UI5_VERIFY_EXIT=0
+```
+
+```powershell
+npm --prefix frontend test
+# Exit 1: 91 tests,90 pass,1 fail,0 skipped
+npm --prefix frontend run build
+# Exit 0: tsc --noEmit; vite:1961 modules; JS409.27kB; built in839ms
+backend/.venv/Scripts/python.exe -m py_compile scripts/verify_ui5.py frontend/verify-ui5.py
+# Exit 0, không có đầu ra lỗi
+```
+
+Script dùng Python Playwright đã cài tại `D:/GeminiRunner/.venv/Scripts/python.exe`; máy khác truyền `--playwright-python <đường dẫn>`. Runner tạo server, user/session và dữ liệu thử riêng, không cần mở giao diện để đo ma trận quyền. Cần PostgreSQL có quyền tạo database thử, dependency backend/frontend đã cài. Không ghi cookie/token hoặc mật khẩu vào bằng chứng. Chạy lại tạo cổng/ID riêng; URL thử chỉ tồn tại trong lượt chạy và được lưu trong server log/network, không hứa URL tạm còn hoạt động sau bàn giao.
+
+Bằng chứng: [log API/browser](../.runtime/ui5/verification-final.log), [toàn bộ16 request/response](../.runtime/webb_ui5_test_e7e9023403d9497289d7e5cc7cf108b2/api-matrix.json), [danh tính bốn vai trò](../.runtime/webb_ui5_test_e7e9023403d9497289d7e5cc7cf108b2/authenticated-roles.json), [yêu cầu chuẩn bị trạng thái riêng](../.runtime/webb_ui5_test_e7e9023403d9497289d7e5cc7cf108b2/preparation.json), [6 phản hồi hết hạn/thời gian](../.runtime/webb_ui5_test_e7e9023403d9497289d7e5cc7cf108b2/expired-api.json), [browser/network/assertion](../.runtime/webb_ui5_test_e7e9023403d9497289d7e5cc7cf108b2/browser/verification.json), [bảo toàn DB](../.runtime/webb_ui5_test_e7e9023403d9497289d7e5cc7cf108b2/preservation.json), [test frontend](../.runtime/ui5/frontend-tests.log), [build](../.runtime/ui5/build.log), [67 nodeid/message đầy đủ và SHA256 JUnit](../.runtime/ui5/classification-67.json). JUnit gốc: [phần1](../.runtime/item1b-final-1.xml), [phần2](../.runtime/item1b-final-2.xml).
+
+Ảnh: [trước hết phiên1366](../.runtime/webb_ui5_test_e7e9023403d9497289d7e5cc7cf108b2/browser/before-expiry-1366.png), [sau hết phiên/cảnh báo1366](../.runtime/webb_ui5_test_e7e9023403d9497289d7e5cc7cf108b2/browser/expired-during-action-1366.png), [mở bằng phiên hết hạn1366](../.runtime/webb_ui5_test_e7e9023403d9497289d7e5cc7cf108b2/browser/expired-on-entry-1366.png), [768px](../.runtime/webb_ui5_test_e7e9023403d9497289d7e5cc7cf108b2/browser/expired-on-entry-768.png).
+
+File thay đổi UI-5: `scripts/verify_ui5.py`, `frontend/verify-ui5.py`, tài liệu này. Không migration hay sửa mã ứng dụng. Chưa chạy lại toàn bộ backend pytest, chưa sửa67 test cũ hoặc test frontend còn lỗi, chưa kiểm tra Firefox/Safari/đa tab hết phiên đồng thời. Chỉ đóng/trả ở ma trận với trạng thái và ghi chú hợp lệ; các nhánh thiếu ghi chú, tranh chấp đã có test UI-4 nhưng không tính vào16 yêu cầu đo ở đây.
+
+---
+
 ## UI-4 — giao diện MVP A–D, 14/11/2026
 
 Đã triển khai đúng A–D trên nhánh làm việc feat/ui4-mvp. Không migration, không bật workflow/khóa hay thay dữ liệu sẵn có. Web ứng dụng **http://127.0.0.1:5173/**; backend8000 đã khởi động với API xử lý lỗi mới. [Bảo toàn ứng dụng](../.runtime/ui4/application-proof.json): mọi ô gốc giữ nguyên,12 đợt/0 bật theo dõi,0 cấu hình định danh,0 lỗi tự đăng ký; run97=6 bản ghi/4 dòng lỗi/4 lượt vi phạm, run98=6/0/0.
