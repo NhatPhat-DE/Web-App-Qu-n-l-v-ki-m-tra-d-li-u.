@@ -1,5 +1,92 @@
 # Bàn giao bản CSV tối giản và reset dữ liệu — 12/11/2026
 
+## QA-1 — môi trường nghiệm thu vòng 2, 15/11/2026
+
+**Chỉ QA:** web **http://localhost:5178/**, backend8018, database `webb_demo_ui4_try_233710`, migration0017 giữ nguyên. Công cụ mới `scripts/qa_round2.py` đối chiếu manifest/env QA, kiểm tra tên database thực và từ chối database ứng dụng; không nhận URL tùy ý. Không gọi cổng5173/8000, không kết nối database chính, không sửa mã ứng dụng hay thời hạn phiên.
+
+### Tài khoản và dữ liệu sẵn sàng
+
+Ba tài khoản được yêu cầu đã tồn tại trong QA: tái sử dụng đúng ID/vai trò, cấp lại ba mật khẩu ngẫu nhiên riêng32 ký tự và thu hồi phiên cũ. **Thông tin đăng nhập chỉ tại `.runtime/qa1/UI-5-credentials.txt`**, không chép nội dung vào tài liệu/log/commit. `git check-ignore` xác nhận bị bỏ qua bởi `.runtime/`; `git ls-files` không có tệp này. Không đổi tài khoản ở môi trường chính. Tài khoản Owner khác của bộ B đã tồn tại trong QA, giữ nguyên mật khẩu/vai trò.
+
+| Bộ NT mới | Dataset | Đợt | Phiên bản | Run | Owner | Lỗi OPEN chưa ai nhận sau kiểm thử |
+|---|---:|---:|---:|---:|---|---|
+| NT-Phân quyền A | 4 | 7 | 11 (v1) | 10 (lần1) | ui4_owner | 14,15,16 — 3 lỗi |
+| NT-Phân quyền B | 5 | 8 | 12 (v1) | 11 (lần1) | ui4_other_owner | 18,19,20,21 — 4 lỗi |
+
+Mỗi bộ có đúng1 đợt/1 phiên bản/1 lần kiểm tra hoàn tất: **3 bản ghi,2 dòng vi phạm,4 lượt vi phạm**. Quy tắc: Họ tên không được thiếu; Mã khách hàng không trùng. Dòng1 họ tên rỗng, dòng2 họ tên ba dấu cách; mã KH001 lặp ở dòng1/2; dòng3 hợp lệ. Dùng lại chi nhánh sẵn có của QA, không thêm danh mục ngoài yêu cầu. Phân loại TEST; không bật workflow hoặc cấu hình khóa.
+
+ID lỗi trong bảng là `quality_violations.id`. OPEN là trạng thái ngầm “Chưa xử lý”, chưa tạo `data_issues` trước khi bấm Nhận xử lý, đúng UI-4. Lỗi17 của A được dùng cho T14, hiện IN_PROGRESS do ui4_owner nhận; chỉ có1 bản ghi xử lý/1 sự kiện nhận. Giữ lịch sử thử thật này; các lỗi còn lại đủ cho QA thao tác độc lập.
+
+URL: [A / lỗi run10](http://localhost:5178/#/datasets/4/batches/7?tab=results&run_id=10), [B / lỗi run11](http://localhost:5178/#/datasets/5/batches/8?tab=results&run_id=11), [danh sách bộ dữ liệu](http://localhost:5178/#/datasets). A/B chỉ được gán Owner như trên; QA-1 không sửa chính sách quyền. Đọc mã hiện tại cho thấy nhận lỗi kiểm theo vai trò, báo sửa kiểm theo người đã nhận, chưa có chặn theo `datasets.owner_user_id`; không đánh dấu kiểm soát phạm vi Owner A/B đã đạt.
+
+### T14 — hai người cùng nhận một lỗi
+
+Token đăng nhập **không nằm trong localStorage**: backend đặt cookie `datalens_session`, `HttpOnly`, `SameSite=Lax`, `Path=/api`; frontend fetch với `credentials: same-origin`. Đã xác minh thuộc tính cookie từ đăng nhập HTTP thật. Hai tab cùng profile vẫn dùng chung đăng nhập. Mở cửa sổ thường đăng nhập Owner và cửa sổ ẩn danh đăng nhập Steward, hoặc dùng hai profile trình duyệt riêng. Hai cửa sổ ẩn danh của cùng phiên có thể vẫn dùng chung cookie.
+
+Chỉ dùng **localhost:5178** cho QA. Cookie phân theo hostname/path, không phân theo cổng; tránh mở QA bằng hostname đang dùng cho môi trường chính. Nên dùng profile QA riêng để không lẫn đăng nhập.
+
+Chọn cùng một lỗi OPEN của A hoặc B trên hai cửa sổ; cùng bấm Nhận xử lý. Một người nhận thành công, người còn lại phải thấy thông báo lỗi đã được người khác nhận. Tải lại để kiểm tra người nhận và lịch sử.
+
+Test API mới `backend/tests/test_qa1.py::test_two_sessions_claim_same_qa_error`: đăng nhập thật hai tài khoản, assert token khác nhau (không ghi token/hash vào log), dùng Barrier để gửi hai POST cùng endpoint. Kết quả đã chạy:
+
+```text
+POST /api/datasets/4/runs/10/violations/17/handling/claim
+ui4_owner   -> 201 IN_PROGRESS
+ui4_steward -> 409 ALREADY_CLAIMED
+Chỉ1 data_issue và1 MANUAL_CLAIM; còn3/4 lỗi chưa nhận ở A/B.
+1 passed,1 warning in7.03s
+```
+
+Khoảng gửi đo được0ms ở độ phân giải clock Windows; không suy đây là hai transaction bắt đầu tuyệt đối đồng thời. Hai yêu cầu dùng hai HTTP client/session thật và chỉ một lần nhận được ghi. [Request/response và assertion DB](../.runtime/qa1/T14-api.json), [pytest](../.runtime/qa1/T14-pytest-final.log), [JUnit](../.runtime/qa1/T14-api.xml).
+
+### T15 — ép phiên không còn hiệu lực
+
+Không đổi TTL8 giờ của ứng dụng. Trong cửa sổ QA, đăng nhập rồi mở tab Kết quả. Từ root repo chạy:
+
+```powershell
+backend/.venv/Scripts/python.exe -X utf8 scripts/qa_round2.py revoke --username ui4_owner
+```
+
+Lệnh chỉ thu hồi các session chưa thu hồi của tài khoản được chọn trong **DB QA cố định**, không vô hiệu hóa tài khoản/mật khẩu. Có thể thay username bằng một trong ba tài khoản thử đã cấp. Quay lại QA bấm hành động hoặc tải lại: API trả401; UI phải về đăng nhập/báo phiên hết hiệu lực. Đăng nhập lại bằng tệp riêng để tiếp tục.
+
+Test API mới `test_revoke_qa_account_session_only` đã gọi đúng lệnh trên: trước thu hồi Owner/Viewer đều200; thu hồi3 session Owner; sau đó Owner401 `UNAUTHENTICATED`, Viewer200, Owner đăng nhập lại200. Cookie HttpOnly/path được assert trong test. **1 passed,1 deselected,1 warning in25.16s**. [Bằng chứng](../.runtime/qa1/T15-api.json), [log](../.runtime/qa1/T15-pytest.log), [JUnit](../.runtime/qa1/T15-api.xml). QA-1 chưa chạy browser riêng cho T15; hành vi UI khi401 đã có test Chromium UI-5, không tính lại thành lượt browser QA-1.
+
+### Chạy lại và dọn sau nghiệm thu
+
+```powershell
+# Kiểm tra trạng thái hoặc khởi động lại đúng QA khi cả hai cổng đã dừng.
+backend/.venv/Scripts/python.exe -X utf8 scripts/qa_round2.py status
+backend/.venv/Scripts/python.exe -X utf8 scripts/qa_round2.py start
+
+# Test HTTP thật, opt-in để suite khác không tự nhận lỗi trong QA.
+$env:PYTHONPATH=(Resolve-Path backend).Path
+$env:QA1_API='1'
+backend/.venv/Scripts/python.exe -X utf8 -m pytest backend/tests/test_qa1.py -q --tb=short
+Remove-Item Env:QA1_API
+```
+
+T14 nhận một lỗi thử thật và giữ lịch sử; chỉ chạy khi A còn ít nhất3 lỗi chưa nhận để bàn giao vẫn còn tối thiểu2. Hiện đã chạy1 lượt, có thể chạy lại thêm1 lượt; khi không đủ lỗi, test dừng rõ ràng, không tạo thêm fixture. T15 chỉ thu hồi phiên, không đổi lỗi. Cảnh báo pytest hiện hữu: Starlette/httpx deprecation. Lượt đầu thiếu PYTHONPATH dừng tại import; lượt kế tiếp phát hiện lỗi đóng/mở HTTP client trong script mới, đã sửa rồi chạy đạt; không sửa assertion test cũ để làm xanh.
+
+**Chỉ sau nghiệm thu**, xem phạm vi rồi dọn trọn bộ hai NT vòng này và ba tài khoản thử:
+
+```powershell
+# Chỉ xem kế hoạch, không xóa.
+backend/.venv/Scripts/python.exe -X utf8 scripts/qa_round2.py cleanup --delete-accounts
+
+# Thực hiện trong transaction trên DB QA; không xóa database hoặc thư mục upload.
+backend/.venv/Scripts/python.exe -X utf8 scripts/qa_round2.py cleanup --delete-accounts --execute
+```
+
+Lệnh xác thực ID/tên/phân loại từ manifest, lần FK để xóa phiên bản/dòng nguồn/quy tắc/run/vi phạm/lịch sử phụ thuộc và audit của đúng hai bộ; không suy từ tiền tố NT, không xóa QA khác hoặc chi nhánh dùng chung. Ba tài khoản đã tồn tại trước vòng này nên còn tham chiếu trong QA cũ: khi xóa tài khoản, lệnh bỏ các FK nullable Owner/người thao tác tới ba tài khoản đó, giữ bản ghi QA cũ và nhãn người trong lịch sử, xóa các session của chúng. Giữ tài khoản admin và Owner khác của B. Tệp mật khẩu vòng2 được xóa sau commit thành công.
+
+Đã thử **`cleanup --delete-accounts --verify-rollback`**: thực sự xóa trong transaction, kiểm tra không còn hai bộ/ba tài khoản, rollback, rồi so hash **toàn bộ bảng QA trước/sau bằng nhau**. [Kết quả](../.runtime/qa1/cleanup-rollback.json), [log](../.runtime/qa1/cleanup-check.log). **Chưa commit xóa; dữ liệu/tài khoản vẫn sẵn sàng nghiệm thu.**
+
+Backup trước cấp lại mật khẩu/tạo NT: `.backups/qa1-20261115-105010/qa.dump`, có SHA256, `pg_restore --list` đọc được và chứa users/datasets. Hướng dẫn khôi phục chỉ QA tại `.backups/qa1-20261115-105010/RESTORE.md`. Nội dung CSV ở database, không tạo file upload vật lý. Chưa thử restore bản dump vào database khác vì tác vụ giới hạn đúng database QA hiện có.
+
+File sửa: `scripts/qa_round2.py`, `backend/tests/test_qa1.py`, tài liệu này. Nhánh làm việc `feat/qa1-round2`, nhánh bàn giao một commit `review/qa1-round2` nối tiếp UI-5; giữ index/thay đổi cũ của workspace bằng index riêng. Script kiểm tra cú pháp đạt. Không thay frontend/schema nên không chạy lại build/typecheck hoặc toàn bộ pytest ở QA-1. Mật khẩu32 ký tự là mật khẩu tạm cấp riêng vòng này, không tái sử dụng mật khẩu cũ; cơ chế hiện có **không cưỡng chế vô hiệu hóa mật khẩu sau lần đăng nhập đầu** (không bổ sung OTP trong tác vụ chuẩn bị QA). [Manifest không có mật khẩu](../.runtime/qa1/manifest.json); [kiểm tra sẵn sàng, mật khẩu không lọt vào source/tài liệu/log](../.runtime/qa1/ready.json). Mật khẩu chỉ nằm trong tệp riêng được nêu đường dẫn ở trên.
+
+---
+
 ## UI-5 — ma trận API, phiên hết hạn và kiểm kê test, 15/11/2026
 
 Chỉ thêm bộ kiểm tra và báo cáo; không đổi mã sản phẩm, schema, quyền hay dữ liệu nghiệp vụ. Nhánh làm việc `feat/ui5-api-audit`, nhánh bàn giao một commit `review/ui5-api-audit` (nối tiếp `review/ui4-mvp`). Dùng index riêng để giữ nguyên các thay đổi/chỉ mục đang có của workspace. Ma trận quyền được gọi bằng **HTTP thật qua httpx tới uvicorn**, không dùng UI hoặc mock quyền. Chỉ kiểm tra phản hồi hết phiên bằng Playwright/Chromium. PostgreSQL riêng từ migration sạch 0017; database/server thử được gỡ sau chạy. So sánh dữ liệu ứng dụng trước/sau giữ nguyên.
