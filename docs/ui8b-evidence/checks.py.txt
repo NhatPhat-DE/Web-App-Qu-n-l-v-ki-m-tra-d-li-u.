@@ -1,0 +1,9 @@
+﻿from pathlib import Path
+import subprocess,concurrent.futures
+R=Path.cwd();W=R/'.runtime/ui8';O=W/'docs/ui8b-evidence'
+def run(item):
+ name,args=item
+ with (O/(name+'.txt')).open('w',encoding='utf-8') as f:
+  f.write('$ '+subprocess.list2cmdline(args)+'\n');f.flush();q=subprocess.run(args,cwd=W/'frontend',stdout=f,stderr=subprocess.STDOUT,shell=True)
+ print(name,'exit='+str(q.returncode),flush=True);assert q.returncode==0
+with concurrent.futures.ThreadPoolExecutor(max_workers=3) as p:list(p.map(run,[('frontend-tests',['npm.cmd','test']),('frontend-typecheck',['npm.cmd','run','typecheck']),('frontend-build',['npm.cmd','run','build'])]))

@@ -1,0 +1,5 @@
+$ npm.cmd run typecheck
+
+> data-catalog-frontend@0.1.0 typecheck
+> tsc --noEmit
+

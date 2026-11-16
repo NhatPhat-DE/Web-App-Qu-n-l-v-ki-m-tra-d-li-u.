@@ -1,0 +1,10 @@
+{
+  "classes": "sidebar is-open",
+  "visible": "visible",
+  "links": [
+    "Tổng quan",
+    "Bộ dữ liệu",
+    "Chi nhánh",
+    "Tài khoản"
+  ]
+}

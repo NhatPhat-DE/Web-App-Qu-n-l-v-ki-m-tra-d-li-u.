@@ -1,0 +1,412 @@
+{
+  "checks": [
+    {
+      "pageWidth": 1366,
+      "viewport": 1366,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Tạo bộ dữ liệu"
+      ],
+      "page": "overview",
+      "width": 1366
+    },
+    {
+      "pageWidth": 1366,
+      "viewport": 1366,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Tạo bộ dữ liệu"
+      ],
+      "page": "overview-equal",
+      "width": 1366
+    },
+    {
+      "pageWidth": 1366,
+      "viewport": 1366,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Tạo bộ dữ liệu"
+      ],
+      "page": "datasets",
+      "width": 1366
+    },
+    {
+      "pageWidth": 1366,
+      "viewport": 1366,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Tạo đợt dữ liệu"
+      ],
+      "page": "dataset-detail",
+      "width": 1366
+    },
+    {
+      "pageWidth": 1366,
+      "viewport": 1366,
+      "smallText": [],
+      "overflow": [],
+      "primary": [],
+      "page": "dataset-fields",
+      "width": 1366
+    },
+    {
+      "pageWidth": 1366,
+      "viewport": 1366,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Tải bản đã sửa"
+      ],
+      "page": "batch-versions",
+      "width": 1366
+    },
+    {
+      "pageWidth": 1366,
+      "viewport": 1366,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Thêm quy tắc"
+      ],
+      "page": "batch-rules",
+      "width": 1366
+    },
+    {
+      "pageWidth": 1366,
+      "viewport": 1366,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Thêm quy tắc"
+      ],
+      "page": "batch-rules-many",
+      "width": 1366
+    },
+    {
+      "pageWidth": 1366,
+      "viewport": 1366,
+      "smallText": [],
+      "overflow": [],
+      "primary": [],
+      "page": "batch-results-errors",
+      "width": 1366
+    },
+    {
+      "pageWidth": 1366,
+      "viewport": 1366,
+      "smallText": [],
+      "overflow": [],
+      "primary": [],
+      "page": "batch-results-clean",
+      "width": 1366
+    },
+    {
+      "pageWidth": 1366,
+      "viewport": 1366,
+      "smallText": [],
+      "overflow": [],
+      "primary": [],
+      "page": "batch-compare",
+      "width": 1366
+    },
+    {
+      "pageWidth": 1366,
+      "viewport": 1366,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Thêm chi nhánh"
+      ],
+      "page": "branches",
+      "width": 1366
+    },
+    {
+      "pageWidth": 1366,
+      "viewport": 1366,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Tạo tài khoản"
+      ],
+      "page": "accounts",
+      "width": 1366
+    },
+    {
+      "pageWidth": 1920,
+      "viewport": 1920,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Tạo bộ dữ liệu"
+      ],
+      "page": "overview",
+      "width": 1920
+    },
+    {
+      "pageWidth": 1920,
+      "viewport": 1920,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Tạo bộ dữ liệu"
+      ],
+      "page": "overview-equal",
+      "width": 1920
+    },
+    {
+      "pageWidth": 1920,
+      "viewport": 1920,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Tạo bộ dữ liệu"
+      ],
+      "page": "datasets",
+      "width": 1920
+    },
+    {
+      "pageWidth": 1920,
+      "viewport": 1920,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Tạo đợt dữ liệu"
+      ],
+      "page": "dataset-detail",
+      "width": 1920
+    },
+    {
+      "pageWidth": 1920,
+      "viewport": 1920,
+      "smallText": [],
+      "overflow": [],
+      "primary": [],
+      "page": "dataset-fields",
+      "width": 1920
+    },
+    {
+      "pageWidth": 1920,
+      "viewport": 1920,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Tải bản đã sửa"
+      ],
+      "page": "batch-versions",
+      "width": 1920
+    },
+    {
+      "pageWidth": 1920,
+      "viewport": 1920,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Thêm quy tắc"
+      ],
+      "page": "batch-rules",
+      "width": 1920
+    },
+    {
+      "pageWidth": 1920,
+      "viewport": 1920,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Thêm quy tắc"
+      ],
+      "page": "batch-rules-many",
+      "width": 1920
+    },
+    {
+      "pageWidth": 1920,
+      "viewport": 1920,
+      "smallText": [],
+      "overflow": [],
+      "primary": [],
+      "page": "batch-results-errors",
+      "width": 1920
+    },
+    {
+      "pageWidth": 1920,
+      "viewport": 1920,
+      "smallText": [],
+      "overflow": [],
+      "primary": [],
+      "page": "batch-results-clean",
+      "width": 1920
+    },
+    {
+      "pageWidth": 1920,
+      "viewport": 1920,
+      "smallText": [],
+      "overflow": [],
+      "primary": [],
+      "page": "batch-compare",
+      "width": 1920
+    },
+    {
+      "pageWidth": 1920,
+      "viewport": 1920,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Thêm chi nhánh"
+      ],
+      "page": "branches",
+      "width": 1920
+    },
+    {
+      "pageWidth": 1920,
+      "viewport": 1920,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Tạo tài khoản"
+      ],
+      "page": "accounts",
+      "width": 1920
+    },
+    {
+      "pageWidth": 768,
+      "viewport": 768,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Tạo bộ dữ liệu"
+      ],
+      "page": "overview",
+      "width": 768
+    },
+    {
+      "pageWidth": 768,
+      "viewport": 768,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Tạo bộ dữ liệu"
+      ],
+      "page": "overview-equal",
+      "width": 768
+    },
+    {
+      "pageWidth": 768,
+      "viewport": 768,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Tạo bộ dữ liệu"
+      ],
+      "page": "datasets",
+      "width": 768
+    },
+    {
+      "pageWidth": 768,
+      "viewport": 768,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Tạo đợt dữ liệu"
+      ],
+      "page": "dataset-detail",
+      "width": 768
+    },
+    {
+      "pageWidth": 768,
+      "viewport": 768,
+      "smallText": [],
+      "overflow": [],
+      "primary": [],
+      "page": "dataset-fields",
+      "width": 768
+    },
+    {
+      "pageWidth": 768,
+      "viewport": 768,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Tải bản đã sửa"
+      ],
+      "page": "batch-versions",
+      "width": 768
+    },
+    {
+      "pageWidth": 768,
+      "viewport": 768,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Thêm quy tắc"
+      ],
+      "page": "batch-rules",
+      "width": 768
+    },
+    {
+      "pageWidth": 768,
+      "viewport": 768,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Thêm quy tắc"
+      ],
+      "page": "batch-rules-many",
+      "width": 768
+    },
+    {
+      "pageWidth": 768,
+      "viewport": 768,
+      "smallText": [],
+      "overflow": [],
+      "primary": [],
+      "page": "batch-results-errors",
+      "width": 768
+    },
+    {
+      "pageWidth": 768,
+      "viewport": 768,
+      "smallText": [],
+      "overflow": [],
+      "primary": [],
+      "page": "batch-results-clean",
+      "width": 768
+    },
+    {
+      "pageWidth": 768,
+      "viewport": 768,
+      "smallText": [],
+      "overflow": [],
+      "primary": [],
+      "page": "batch-compare",
+      "width": 768
+    },
+    {
+      "pageWidth": 768,
+      "viewport": 768,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Thêm chi nhánh"
+      ],
+      "page": "branches",
+      "width": 768
+    },
+    {
+      "pageWidth": 768,
+      "viewport": 768,
+      "smallText": [],
+      "overflow": [],
+      "primary": [
+        "Tạo tài khoản"
+      ],
+      "page": "accounts",
+      "width": 768
+    }
+  ],
+  "pageerrors": [],
+  "console_errors": [],
+  "mutating_requests": []
+}

@@ -1,0 +1,17 @@
+from pathlib import Path
+import os,sys,json,subprocess
+R=Path.cwd();sys.path[:0]=[str(R/'backend'),str(R/'scripts')]
+from qa_round2 import context
+from app.models import User
+from app.services.auth_sessions import create_session,revoke_session
+from sqlalchemy import select
+engine,env=context()
+with engine.begin() as c:
+ uid=c.execute(select(User.id).where(User.username=='ui4_admin')).scalar_one();session=create_session(c,uid)
+try:
+ cfg=dict(phase=sys.argv[1],origin='http://127.0.0.1:'+('5181' if sys.argv[1]=='before' else '5180'),qa='http://127.0.0.1:8018',token=session['token'],out=str(R/'.runtime/ui8/docs/ui8-evidence'),cache=str(R/('.runtime/ui8-qa/responses-'+sys.argv[1]+'.private.json')))
+ p=subprocess.run([r'D:\GeminiRunner\.venv\Scripts\python.exe','-X','utf8',str(R/('.runtime/ui8-qa/interaction.py' if sys.argv[1]=='extra' else '.runtime/ui8-qa/browser.py'))],input=json.dumps(cfg),capture_output=True,text=True,encoding='utf-8')
+ out=Path(cfg['out']);out.mkdir(parents=True,exist_ok=True);(out/(sys.argv[1]+'-browser.txt')).write_text(p.stdout+p.stderr,encoding='utf-8');print(p.stdout);print('browser exit='+str(p.returncode));assert p.returncode==0,p.stderr
+finally:
+ with engine.begin() as c:revoke_session(c,session['token'])
+ engine.dispose()

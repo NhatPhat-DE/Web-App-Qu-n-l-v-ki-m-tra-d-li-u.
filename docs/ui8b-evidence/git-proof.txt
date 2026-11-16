@@ -1,0 +1,7 @@
+$ git merge-base feat/ui8-interface review/ui6-navigation-behavior
+819003ef6d31ab656fed374e456f6d9012d2ea92
+exit=0
+$ git merge-base --is-ancestor review/ui6-navigation-behavior feat/ui8-interface
+exit=0
+$ git diff --exit-code -- backend frontend/src/api frontend/tests frontend/src/workspace/api.ts frontend/src/workspace/ownership.ts
+exit=0

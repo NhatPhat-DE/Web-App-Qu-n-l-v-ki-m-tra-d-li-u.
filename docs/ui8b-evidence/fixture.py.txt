@@ -1,0 +1,48 @@
+﻿from pathlib import Path
+import subprocess,os,json,hashlib,time,sys,collections
+R=Path.cwd();W=R/'.runtime/ui8';OUT=W/'docs/ui8b-evidence';TMP=R/'.runtime/ui8b-qa';sys.path[:0]=[str(R/'backend'),str(R/'scripts')]
+from qa_round2 import context
+from app.models import User,Store,Brand,Dataset,DataIssue,QualityViolation
+from app.services.auth_sessions import create_session,revoke_session
+from sqlalchemy import select,text
+import httpx
+engine,env=context()
+assert not (OUT/'fixture.json').exists(),'Fixture already exists: verify it instead of creating another.'
+def snapshot():
+ result={}
+ with engine.connect() as c:
+  for table in ['data_issues','issue_events','quality_violations','quality_runs']:
+   rows=c.execute(text(f'SELECT id,row_to_json(t)::text FROM "{table}" t ORDER BY id')).all();result[table]=dict(max_id=max((row[0] for row in rows),default=0),count=len(rows),sha256=hashlib.sha256('\n'.join(row[1] for row in rows).encode()).hexdigest())
+ return result
+before=snapshot();(OUT/'existing-state-before.json').write_text(json.dumps(before,indent=2),encoding='utf-8')
+with engine.begin() as c:
+ uid=c.execute(select(User.id).where(User.username=='ui4_admin')).scalar_one();owner=c.execute(select(User.id).where(User.username=='ui4_owner')).scalar_one();store=c.execute(select(Store.id).join(Brand).where(Store.is_active,Brand.is_active).order_by(Store.id)).scalars().first();session=create_session(c,uid)
+rows=[]
+try:
+ with httpx.Client(base_url='http://127.0.0.1:5178',cookies={'datalens_session':session['token']},headers={'Origin':'http://localhost:5178'},timeout=45) as client:
+  me=client.get('/api/auth/me');assert me.status_code==200 and me.json()['user']['role']=='admin';client.headers['X-CSRF-Token']=me.json()['csrf_token']
+  def call(method,path,expected,**kw):
+   response=client.request(method,path,**kw);assert response.status_code==expected,(method,path,response.status_code,response.text);rows.append(dict(method=method,path=path,http_status=response.status_code,response=response.json()));return response.json()
+  name='NT-UI8-A3 — Nghiệm thu giao diện '+time.strftime('%Y%m%d-%H%M%S')
+  ds=call('POST','/api/datasets',201,json=dict(name=name,description='Bộ QA riêng cho UI-8b; không sửa lỗi sẵn có.',owner_user_id=owner,data_classification='TEST',columns=[dict(name='ma_khach_hang',data_type='text'),dict(name='ho_ten',data_type='text')]))['id']
+  (TMP/'created-dataset.json').write_text(json.dumps(dict(dataset_id=ds,name=name)),encoding='utf-8')
+  batch=call('POST',f'/api/datasets/{ds}/batches',201,json=dict(name='NT-UI8-A3 — CSV có lỗi chưa nhận',store_id=store,copy_template_rules=False))['id'];base=f'/api/datasets/{ds}/batches/{batch}'
+  raw='ma_khach_hang,ho_ten\nKH001,\nKH002,\nKH003,\nKH004,\nKH005,Khách hàng năm\nKH006,Khách hàng sáu\n'.encode('utf-8')
+  version=call('POST',base+'/versions/import',201,files={'file':('NT-UI8-A3.csv',raw,'text/csv')})['version_id']
+  rule=call('POST',base+'/rules',201,json=dict(name='Họ tên không được thiếu',rule_type='required',columns=['ho_ten'],config={},is_active=True))['id']
+  runs=[]
+  for _ in range(2):runs.append(call('POST',f'/api/datasets/{ds}/versions/{version}/runs',201)['run_id'])
+  violations=call('GET',f'/api/datasets/{ds}/runs/{runs[-1]}/violations?page=1&page_size=100',200)['items'];handling=call('GET',f'/api/datasets/{ds}/runs/{runs[-1]}/handling',200)
+  assert len(violations)==4 and not handling['items']
+  with engine.connect() as c:assert c.execute(select(DataIssue.id).where(DataIssue.dataset_id==ds)).first() is None
+  after={}
+  with engine.connect() as c:
+   for table,proof in before.items():
+    original=c.execute(text(f'SELECT row_to_json(t)::text FROM "{table}" t WHERE id<=:max ORDER BY id'),{'max':proof['max_id']}).scalars().all();after[table]=dict(max_id=proof['max_id'],count=len(original),sha256=hashlib.sha256('\n'.join(original).encode()).hexdigest())
+  assert after==before,'Existing issue/event/violation/run content changed'
+  fixture=dict(database='webb_demo_ui4_try_233710',name=name,dataset_id=ds,batch_id=batch,version_id=version,rule_id=rule,run_ids=runs,current_run_id=runs[-1],row_count=6,error_row_count=4,violation_count=4,unclaimed_current_run=4,handling_items=0,owner='ui4_owner',classification='TEST',existing_issue_event_violation_run_unchanged=True,results_url=f'http://localhost:5179/#/datasets/{ds}/batches/{batch}?tab=results&run_id={runs[-1]}',compare_url=f'http://localhost:5179/#/datasets/{ds}/batches/{batch}?tab=compare&a={runs[0]}&b={runs[1]}')
+  (OUT/'fixture.json').write_text(json.dumps(fixture,ensure_ascii=False,indent=2),encoding='utf-8');(OUT/'existing-state-after.json').write_text(json.dumps(after,indent=2),encoding='utf-8');(OUT/'fixture-api.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding='utf-8');(OUT/'NT-UI8-A3.csv').write_bytes(raw)
+  print(json.dumps(fixture,ensure_ascii=False,indent=2))
+finally:
+ with engine.begin() as c:revoke_session(c,session['token'])
+ engine.dispose()

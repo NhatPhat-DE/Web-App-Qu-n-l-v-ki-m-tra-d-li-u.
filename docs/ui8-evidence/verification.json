@@ -1,0 +1,35 @@
+{
+  "branch": "feat/ui8-interface",
+  "base": "819003e",
+  "before_screenshots": 40,
+  "after_screenshots": 40,
+  "viewports": [
+    1366,
+    1920,
+    768
+  ],
+  "page_cases_per_phase": 39,
+  "common_replayed_business_responses": 30,
+  "different_replayed_business_responses": 0,
+  "after_page_overflow_cases": 0,
+  "after_text_below_14px_cases": 0,
+  "pageerrors": [],
+  "console_errors": [],
+  "mutating_requests": [],
+  "existing_tests_backend_api_permission_diff_exit": 0,
+  "total_screenshots": 94,
+  "extra_checks": 51,
+  "buttons_hit_tested": 516,
+  "links": "all resolve",
+  "source_sha256": {
+    "MvpApp.tsx": "dbfa00f5ee071c6a947d0f03719060af9fc2cbc2325acd8b5bafd8b9428834f5",
+    "RuleList.tsx": "3fd1f007182bcfdea191ecf99500e5c29502f65b8e5ff7a0967972f64524e878",
+    "Violations.tsx": "1737c588150a973813e21d976969ff906e67d7706ce99e92eb5b66d7b935d780",
+    "mvp.css": "69886c7df951dee61af8979db0973f1a5e8f33ee251fe0d3baf0d3a71288ffb7"
+  },
+  "menu_open_after_screenshot": true,
+  "owned_previews_stopped": [
+    5180,
+    5181
+  ]
+}

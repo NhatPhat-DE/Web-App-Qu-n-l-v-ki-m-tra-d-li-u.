@@ -1,0 +1,7 @@
+﻿from pathlib import Path
+import subprocess,concurrent.futures
+r=Path.cwd();py=str(r/'backend/.venv/Scripts/python.exe')
+jobs=[('before',[py,'-X','utf8',str(r/'.runtime/ui8-qa/capture.py'),'before']),('after',[py,'-X','utf8',str(r/'.runtime/ui8-qa/capture.py'),'after']),('extra',[py,'-X','utf8',str(r/'.runtime/ui8-qa/capture_extra.py'),'extra']),('checks',[py,'-X','utf8',str(r/'.runtime/ui8-qa/checks.py')])]
+def run(job):
+ name,args=job;p=subprocess.run(args,cwd=r,capture_output=True,text=True,encoding='utf-8');print(name,p.stdout,p.stderr,flush=True);assert p.returncode==0,(name,p.stderr)
+with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(run,jobs))

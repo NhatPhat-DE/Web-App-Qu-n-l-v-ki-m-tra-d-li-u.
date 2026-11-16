@@ -1,0 +1,519 @@
+{
+  "checks": [
+    {
+      "page": "overview",
+      "width": 1366,
+      "buttons_checked": 24,
+      "layout": {
+        "width": 1366,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "overview-equal",
+      "width": 1366,
+      "buttons_checked": 24,
+      "layout": {
+        "width": 1366,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "datasets",
+      "width": 1366,
+      "buttons_checked": 11,
+      "layout": {
+        "width": 1366,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "dataset-detail",
+      "width": 1366,
+      "buttons_checked": 8,
+      "layout": {
+        "width": 1366,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "dataset-fields",
+      "width": 1366,
+      "buttons_checked": 8,
+      "layout": {
+        "width": 1366,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "batch-versions",
+      "width": 1366,
+      "buttons_checked": 10,
+      "layout": {
+        "width": 1366,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "batch-rules",
+      "width": 1366,
+      "buttons_checked": 10,
+      "layout": {
+        "width": 1366,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "batch-rules-many",
+      "width": 1366,
+      "buttons_checked": 19,
+      "layout": {
+        "width": 1366,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "batch-results-errors",
+      "width": 1366,
+      "buttons_checked": 17,
+      "layout": {
+        "width": 1366,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "batch-results-clean",
+      "width": 1366,
+      "buttons_checked": 7,
+      "layout": {
+        "width": 1366,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "batch-compare",
+      "width": 1366,
+      "buttons_checked": 7,
+      "layout": {
+        "width": 1366,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "branches",
+      "width": 1366,
+      "buttons_checked": 3,
+      "layout": {
+        "width": 1366,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "accounts",
+      "width": 1366,
+      "buttons_checked": 8,
+      "layout": {
+        "width": 1366,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "create-dataset",
+      "width": 1366,
+      "buttons_checked": 2,
+      "layout": {
+        "width": 1366,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "create-batch",
+      "width": 1366,
+      "buttons_checked": 2,
+      "layout": {
+        "width": 1366,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "upload",
+      "width": 1366,
+      "buttons_checked": 3,
+      "layout": {
+        "width": 1366,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "create-rule",
+      "width": 1366,
+      "buttons_checked": 3,
+      "layout": {
+        "width": 1366,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "overview",
+      "width": 1920,
+      "buttons_checked": 24,
+      "layout": {
+        "width": 1920,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "overview-equal",
+      "width": 1920,
+      "buttons_checked": 24,
+      "layout": {
+        "width": 1920,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "datasets",
+      "width": 1920,
+      "buttons_checked": 11,
+      "layout": {
+        "width": 1920,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "dataset-detail",
+      "width": 1920,
+      "buttons_checked": 8,
+      "layout": {
+        "width": 1920,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "dataset-fields",
+      "width": 1920,
+      "buttons_checked": 8,
+      "layout": {
+        "width": 1920,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "batch-versions",
+      "width": 1920,
+      "buttons_checked": 10,
+      "layout": {
+        "width": 1920,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "batch-rules",
+      "width": 1920,
+      "buttons_checked": 10,
+      "layout": {
+        "width": 1920,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "batch-rules-many",
+      "width": 1920,
+      "buttons_checked": 19,
+      "layout": {
+        "width": 1920,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "batch-results-errors",
+      "width": 1920,
+      "buttons_checked": 17,
+      "layout": {
+        "width": 1920,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "batch-results-clean",
+      "width": 1920,
+      "buttons_checked": 7,
+      "layout": {
+        "width": 1920,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "batch-compare",
+      "width": 1920,
+      "buttons_checked": 7,
+      "layout": {
+        "width": 1920,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "branches",
+      "width": 1920,
+      "buttons_checked": 3,
+      "layout": {
+        "width": 1920,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "accounts",
+      "width": 1920,
+      "buttons_checked": 8,
+      "layout": {
+        "width": 1920,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "create-dataset",
+      "width": 1920,
+      "buttons_checked": 2,
+      "layout": {
+        "width": 1920,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "create-batch",
+      "width": 1920,
+      "buttons_checked": 2,
+      "layout": {
+        "width": 1920,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "upload",
+      "width": 1920,
+      "buttons_checked": 3,
+      "layout": {
+        "width": 1920,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "create-rule",
+      "width": 1920,
+      "buttons_checked": 3,
+      "layout": {
+        "width": 1920,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "overview",
+      "width": 768,
+      "buttons_checked": 25,
+      "layout": {
+        "width": 768,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "overview-equal",
+      "width": 768,
+      "buttons_checked": 25,
+      "layout": {
+        "width": 768,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "datasets",
+      "width": 768,
+      "buttons_checked": 12,
+      "layout": {
+        "width": 768,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "dataset-detail",
+      "width": 768,
+      "buttons_checked": 9,
+      "layout": {
+        "width": 768,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "dataset-fields",
+      "width": 768,
+      "buttons_checked": 9,
+      "layout": {
+        "width": 768,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "batch-versions",
+      "width": 768,
+      "buttons_checked": 11,
+      "layout": {
+        "width": 768,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "batch-rules",
+      "width": 768,
+      "buttons_checked": 11,
+      "layout": {
+        "width": 768,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "batch-rules-many",
+      "width": 768,
+      "buttons_checked": 20,
+      "layout": {
+        "width": 768,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "batch-results-errors",
+      "width": 768,
+      "buttons_checked": 18,
+      "layout": {
+        "width": 768,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "batch-results-clean",
+      "width": 768,
+      "buttons_checked": 8,
+      "layout": {
+        "width": 768,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "batch-compare",
+      "width": 768,
+      "buttons_checked": 8,
+      "layout": {
+        "width": 768,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "branches",
+      "width": 768,
+      "buttons_checked": 4,
+      "layout": {
+        "width": 768,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "accounts",
+      "width": 768,
+      "buttons_checked": 9,
+      "layout": {
+        "width": 768,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "create-dataset",
+      "width": 768,
+      "buttons_checked": 2,
+      "layout": {
+        "width": 768,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "create-batch",
+      "width": 768,
+      "buttons_checked": 2,
+      "layout": {
+        "width": 768,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "upload",
+      "width": 768,
+      "buttons_checked": 3,
+      "layout": {
+        "width": 768,
+        "small": [],
+        "clipped": []
+      }
+    },
+    {
+      "page": "create-rule",
+      "width": 768,
+      "buttons_checked": 3,
+      "layout": {
+        "width": 768,
+        "small": [],
+        "clipped": []
+      }
+    }
+  ],
+  "buttons_checked": 516,
+  "screenshots": 12,
+  "pageerrors": [],
+  "console_errors": [],
+  "mutating_requests": []
+}

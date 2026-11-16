@@ -1,0 +1,19 @@
+$ npm.cmd run build
+
+> data-catalog-frontend@0.1.0 build
+> npm run typecheck && vite build
+
+
+> data-catalog-frontend@0.1.0 typecheck
+> tsc --noEmit
+
+vite v8.3.4 building client environment for production...
+transforming...
+✓ 1964 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   1.27 kB │ gzip:   0.64 kB
+dist/assets/index-D-DqTE4b.css   95.27 kB │ gzip:  17.50 kB
+dist/assets/index-B8W6K3Gq.js   414.13 kB │ gzip: 125.01 kB
+
+✓ built in 938ms

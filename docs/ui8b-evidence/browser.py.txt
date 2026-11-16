@@ -1,0 +1,35 @@
+from pathlib import Path
+import json,sys,re
+from playwright.sync_api import sync_playwright
+cfg=json.load(sys.stdin);O=Path(cfg['out']);f=cfg['fixture'];checks=[];errors=[];responses=[]
+with sync_playwright() as p:
+ browser=p.chromium.launch(headless=True);context=browser.new_context(viewport={'width':1366,'height':900});page=context.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.on('response',lambda r:responses.append(dict(method=r.request.method,path=r.url.split(cfg['origin'],1)[-1],status=r.status)) if r.url.startswith(cfg['origin']+'/api/') else None)
+ page.goto(cfg['origin'],wait_until='networkidle');page.get_by_label('Tên đăng nhập',exact=True).fill(cfg['username']);page.get_by_label('Mật khẩu',exact=True).fill(cfg['password']);page.get_by_role('button',name='Đăng nhập',exact=True).click();page.locator('.mvp-shell').wait_for();page.wait_for_load_state('networkidle')
+ assert any(r['path']=='/api/auth/login' and r['status']==200 for r in responses),'Browser login/CSRF did not pass through preview'
+ for width in [1366,1920,768]:
+  page.set_viewport_size({'width':width,'height':900});page.goto(f['results_url'],wait_until='networkidle');page.locator('.batch-result-summary').get_by_text(re.compile(r'6 bản ghi · 4 dòng vi phạm · 4 lượt vi phạm')).wait_for();page.get_by_role('heading',name='Các lỗi cần kiểm tra lại').wait_for();page.wait_for_timeout(300)
+  assert 'dòng lỗi' not in page.locator('.batch-result-summary').inner_text().lower()
+  actions=page.get_by_role('button',name=re.compile(r'^Xem bản ghi [1-9]'))
+  assert actions.count()==4
+  rowproof=[]
+  for btn in actions.all():
+   btn.scroll_into_view_if_needed();fact=btn.evaluate('''el=>{const r=el.getBoundingClientRect(),s=el.closest('.table-scroll').getBoundingClientRect();const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);const range=document.createRange();range.selectNodeContents(el);const text=range.getBoundingClientRect();return {label:el.textContent.trim(),left:r.left,right:r.right,containerRight:s.right,viewport:innerWidth,fullLabelFits:text.right<=r.right+1,hit:!!hit&&(hit===el||el.contains(hit))}}''');assert fact['label']=='Xem bản ghi' and fact['right']<=min(fact['viewport'],fact['containerRight'])+1 and fact['fullLabelFits'] and fact['hit'],fact;rowproof.append(fact)
+  assert page.locator('html').evaluate('(e)=>e.scrollWidth')<=width+1
+  page.evaluate("window.scrollTo(0,0)");page.screenshot(path=str(O/f'results-{width}.png'),full_page=True)
+  if width==768:
+   page.locator('.violation-list .table-scroll').evaluate('(e)=>e.scrollLeft=0');assert actions.first.is_visible();page.screenshot(path=str(O/'results-768-left.png'),full_page=True)
+   page.locator('.violation-list .table-scroll').evaluate('(e)=>e.scrollLeft=e.scrollWidth');page.screenshot(path=str(O/'results-768-right.png'),full_page=True)
+   for button in actions.all():
+    fact=button.evaluate('(e)=>({right:e.getBoundingClientRect().right,width:innerWidth})');assert fact['right']<=fact['width']+1
+  checks.append(dict(page='results',width=width,record_buttons=rowproof,terminology='dòng vi phạm',current_unclaimed=4))
+  page.goto(f['compare_url'],wait_until='networkidle');page.get_by_role('cell',name='Dòng vi phạm',exact=True).wait_for();assert page.locator('.page-title').get_by_role('button',name='So sánh chất lượng',exact=True).count()==0;page.screenshot(path=str(O/f'compare-{width}.png'),full_page=True);checks.append(dict(page='compare',width=width,top_compare_button=0,metric_label='Dòng vi phạm'))
+ # CSV export is read-only; verify the existing source-row column has no aggregate metric name to rename.
+ page.goto(f['results_url'],wait_until='networkidle');page.get_by_role('button',name='Xuất CSV lỗi').wait_for()
+ with page.expect_download() as download:page.get_by_role('button',name='Xuất CSV lỗi').click()
+ file=O/'NT-UI8-A3-errors.csv';download.value.save_as(file);content=file.read_text('utf-8-sig');assert content.splitlines()[0].startswith('Bản ghi,Trường,Giá trị');assert 'dòng lỗi' not in content.lower()
+ # Do not claim/report/resolve any violation; logout only the newly opened browser session.
+ page.get_by_role('button',name='Đăng xuất',exact=True).click();page.get_by_role('button',name='Đăng nhập',exact=True).wait_for();browser.close()
+assert not errors,errors
+writes=[r for r in responses if r['method'] not in ['GET','HEAD']];assert all(r['path'] in ['/api/auth/login','/api/auth/logout'] for r in writes),writes
+result=dict(login_http=200,logout_http=204,checks=checks,pageerrors=errors,business_mutating_requests=0,auth_requests=writes,api_responses=responses,csv_header=content.splitlines()[0],mocked_responses=False)
+(O/'browser.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps(dict(login_http=200,logout_http=204,widths=[1366,1920,768],pages_checked=len(checks),record_buttons_checked=12,record_labels_not_clipped=True,compare_top_button_hidden=True,pageerrors=0,business_mutating_requests=0,csv_downloaded=True,mocked_responses=False)))

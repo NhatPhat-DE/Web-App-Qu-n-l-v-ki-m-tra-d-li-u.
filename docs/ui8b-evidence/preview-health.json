@@ -1,0 +1,8 @@
+{
+  "index_http": 200,
+  "qa_health_http": 200,
+  "unauthenticated_me_http": 401,
+  "csrf_challenge_available": true,
+  "foreign_origin_rejected": 403,
+  "backend": "8018 via unchanged QA5178"
+}

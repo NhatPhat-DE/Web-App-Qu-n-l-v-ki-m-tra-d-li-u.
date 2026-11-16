@@ -1,0 +1,22 @@
+{
+  "data_issues": {
+    "max_id": 45,
+    "count": 42,
+    "sha256": "a25ee25c3f9872d6e4757955afed43c24b4aaf3f4f3e99040f1d0296db995db6"
+  },
+  "issue_events": {
+    "max_id": 93,
+    "count": 90,
+    "sha256": "a2f3535bcc593ffb5ff6c3646e09389ab13eda85911e61a37f035f1d71bf2313"
+  },
+  "quality_violations": {
+    "max_id": 73,
+    "count": 69,
+    "sha256": "4602246f83cc97556c428d1df1b74d03b7a49a03a3872b884399fe62233f39b1"
+  },
+  "quality_runs": {
+    "max_id": 27,
+    "count": 26,
+    "sha256": "ea8d3779402d52b9c6c71ce641dbc6cbf964fd818b8c17c3223c45bf6a05dcd1"
+  }
+}
