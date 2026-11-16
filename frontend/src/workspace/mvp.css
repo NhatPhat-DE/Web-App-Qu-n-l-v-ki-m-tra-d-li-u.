@@ -19,3 +19,63 @@
 .mvp-content small,.mvp-content th,.mvp-content td,.mvp-content .field>span,.mvp-content .helper-text,.mvp-content .notice,.dialog small,.dialog .field>span,.dialog .helper-text{font-size:14px}.dialog{font-size:14px}
 
 .dialog [data-confirm-cancel]:focus{outline:2px solid var(--primary,#2563eb);outline-offset:2px}
+
+/* UI-8: readable content and containment; tables keep their own scroll area. */
+.mvp-shell .mvp-admin-nav{margin-top:24px}
+.mvp-shell .mvp-content .demo-kpis{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.mvp-shell .button,.mvp-shell .badge,.mvp-shell .helper-text,.mvp-shell .panel-heading p,
+.mvp-shell .batch-tabs a,.mvp-shell .theme-trigger,.mvp-shell .record-field-marker,
+.mvp-shell code,.mvp-shell summary,.mvp-shell .page-number{font-size:14px}
+.mvp-shell .page-title,.mvp-shell .panel-heading{flex-wrap:wrap;gap:16px;align-items:flex-start}
+.mvp-shell .page-title>div,.mvp-shell .panel-heading>div{min-width:0}
+.mvp-shell .page-title .page-actions{flex-shrink:0}
+.mvp-shell .button{white-space:normal;height:auto;padding-top:10px;padding-bottom:10px;text-align:center}
+.mvp-shell .button svg{flex-shrink:0}
+.mvp-shell .button-row{flex-wrap:wrap}
+.mvp-shell .batch-tabs{max-width:100%;flex-wrap:wrap}
+.mvp-shell .table-scroll{min-width:0}
+.mvp-shell .table-scroll>table{width:100%}
+.mvp-shell td,.mvp-shell th{white-space:normal;overflow-wrap:anywhere}
+.mvp-shell td time{display:inline-block;min-width:110px;font-variant-numeric:tabular-nums}
+.mvp-error-count{font-weight:700;font-variant-numeric:tabular-nums}
+.mvp-version-list summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
+.mvp-version-list ul{padding-left:18px;margin:8px 0;min-width:180px}
+.mvp-datasets td:first-child{min-width:150px;font-weight:600}
+.mvp-shell .mvp-page-note{margin-top:4px}
+.mvp-shell .filter-bar:empty{display:none}
+.dialog :is(small,.helper-text,.badge,code,summary,.button,.field>span){font-size:14px}
+@media(max-width:1000px){
+ .mvp-shell .sidebar-brand{position:relative;padding-right:36px}
+ .mvp-shell .mobile-close{position:absolute;right:0;top:0;flex-shrink:0}
+}
+@media(max-width:768px){
+ .mvp-shell .mvp-content{padding:20px 16px}
+ .mvp-shell .topbar{padding:12px 16px}
+ .mvp-shell .page-actions{max-width:100%}
+ .mvp-shell .demo-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .mvp-shell .page-title h1{font-size:22px}
+}
+/* Override the reference sheet's more specific table and theme captions. */
+.mvp-shell .mvp-content :is(th,td,small,.field>span,.helper-text,.notice){font-size:14px}
+.mvp-shell .topbar .theme-trigger small{font-size:14px}
+.mvp-shell .mvp-content td strong,.mvp-shell .pagination,.mvp-shell .pagination span{font-size:14px}
+.mvp-shell .mvp-content .cell-value,.mvp-shell .mvp-content .cell-value span{font-size:14px}
+
+.mvp-shell .mvp-datasets{min-width:900px}
+.mvp-shell .mvp-datasets td:nth-child(3){min-width:140px;white-space:nowrap}
+.mvp-shell .dialog :is(.field>span,.field>span>span,small,.helper-text,.badge,code,summary,.button){font-size:14px}
+.mvp-shell .dialog :is(p,li,span,legend,label,th,td){font-size:14px}
+.mvp-shell .dialog .rule-example strong{font-size:14px}
+@media(max-width:768px){
+ .mvp-shell .mvp-content .demo-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .mvp-shell .mvp-content .demo-kpi:last-child:nth-child(odd){grid-column:1 / -1}
+}
+.mvp-shell .mobile-close{background:#173956;border:1px solid #42607e;border-radius:6px;color:#fff}
+
+/* UI-8b: preserve the complete row action at the narrow table edge. */
+.mvp-shell .violation-list .view-record{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-width:132px;box-sizing:border-box}
+.mvp-shell .violation-list th:last-child,.mvp-shell .violation-list td:last-child{min-width:152px}
+@media(max-width:768px){
+ .mvp-shell .violation-list .table-scroll>table{min-width:980px}
+ .mvp-shell .violation-list th:last-child,.mvp-shell .violation-list td:last-child{position:sticky;right:0;background:var(--bg-surface);z-index:1;border-left:1px solid var(--border-default)}
+}

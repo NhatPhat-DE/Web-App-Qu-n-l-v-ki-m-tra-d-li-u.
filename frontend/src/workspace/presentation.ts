@@ -9,9 +9,9 @@ export function percent(value: string | number | null | undefined): string {
 export function amount(value: string | number): string {
   return Number(value).toLocaleString('vi-VN', { maximumFractionDigits: 2 })
 }
-export function resultText(total: number, errors: number, violations: number): string {
+export function resultText(total: number, errors: number, violations: number, rowLabel: 'dòng lỗi' | 'dòng vi phạm' = 'dòng lỗi'): string {
   const n = (value: number) => value.toLocaleString('vi-VN')
-  return `${n(total)} bản ghi · ${n(errors)} dòng lỗi · ${n(violations)} lượt vi phạm`
+  return `${n(total)} bản ghi · ${n(errors)} ${rowLabel} · ${n(violations)} lượt vi phạm`
 }
 export function batchText(batch?: Pick<DataBatchItem, 'name' | 'period_label'> | null): string {
   return batch ? `${batch.name}${batch.period_label && !batch.name.includes(batch.period_label) ? ` · ${batch.period_label}` : ''}` : 'Đang tải tên đợt…'
