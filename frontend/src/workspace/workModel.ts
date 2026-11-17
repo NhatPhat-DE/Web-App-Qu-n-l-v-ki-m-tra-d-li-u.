@@ -101,3 +101,9 @@ export function requestedTab(query:URLSearchParams):BatchTab|undefined {
   if(query.has('issue')||query.has('issues'))return 'issues'
   if(query.get('rules')==='1')return 'rules'
 }
+/** Lọc các đợt cần xử lý và xếp giảm dần theo số dòng vi phạm (chưa kiểm tra xếp sau 0). */
+export function selectOverviewWork<T extends BatchMetric>(items:T[]):T[] {
+  return items
+    .filter(i=>!i.current_version||!i.run||i.rules_changed||['FAILED','RUNNING'].includes(i.status)||i.run.error_row_count>0)
+    .sort((a,b)=>(b.run?.error_row_count??-1)-(a.run?.error_row_count??-1)||a.batch_id-b.batch_id)
+}

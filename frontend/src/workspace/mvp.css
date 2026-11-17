@@ -72,10 +72,17 @@
 }
 .mvp-shell .mobile-close{background:#173956;border:1px solid #42607e;border-radius:6px;color:#fff}
 
-/* UI-8b: preserve the complete row action at the narrow table edge. */
-.mvp-shell .violation-list .view-record{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-width:132px;box-sizing:border-box}
-.mvp-shell .violation-list th:last-child,.mvp-shell .violation-list td:last-child{min-width:152px}
-@media(max-width:768px){
- .mvp-shell .violation-list .table-scroll>table{min-width:980px}
- .mvp-shell .violation-list th:last-child,.mvp-shell .violation-list td:last-child{position:sticky;right:0;background:var(--bg-surface);z-index:1;border-left:1px solid var(--border-default)}
+/* UI-8c: tránh đè cột ở màn hình <= 1024px bằng bố cục thẻ xếp dọc, bỏ ghim sticky. */
+.mvp-shell .violation-list .view-record{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;width:fit-content;box-sizing:border-box}
+@media(min-width:1025px){
+ .mvp-shell .violation-list th:last-child,.mvp-shell .violation-list td:last-child{min-width:152px}
+}
+@media(max-width:1024px){
+ .mvp-shell .violation-list .table-scroll{overflow-x:visible}
+ .mvp-shell .violation-list .table-scroll>table{min-width:0;width:100%}
+ .mvp-shell .violation-list thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ .mvp-shell .violation-list tbody tr{display:block;padding:14px 16px;border-bottom:1px solid var(--border-default)}
+ .mvp-shell .violation-list tbody td{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:6px 0;border:0;width:100%;min-width:0;position:static;background:transparent}
+ .mvp-shell .violation-list tbody td[data-label]::before{content:attr(data-label);font-size:12px;font-weight:600;color:var(--text-muted,#52606d)}
+ .mvp-shell .violation-list tbody td:last-child{padding-top:10px}
 }
