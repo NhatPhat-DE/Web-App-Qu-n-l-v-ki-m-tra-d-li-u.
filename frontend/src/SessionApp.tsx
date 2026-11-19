@@ -33,15 +33,19 @@ export default function SessionApp() {
   const sequence = useRef(0)
   const alive = useRef(false)
   const lock = useRef(false)
-  async function check(keepBusiness = false) {
-    const preserve = keepBusiness && state?.authenticated
+  async function check(keepBusiness = false, manualRefresh = false) {
+    const preserve = (keepBusiness && state?.authenticated) || (manualRefresh && !!state && !state.authenticated)
     const id = ++sequence.current
     current.current?.abort(); const controller = new AbortController(); current.current = controller
     if (!preserve) setChecking(true)
     setError('')
     try {
       const data = await fetchMe(controller.signal)
-      if (alive.current && id === sequence.current) { setState(data); setChecking(false); if (preserve) setMessage('Đã làm mới trạng thái phiên. Hãy thử lại thao tác thủ công; hệ thống không tự gửi lại.') }
+      if (alive.current && id === sequence.current) {
+        setState(data); setChecking(false)
+        if (keepBusiness && state?.authenticated) setMessage('Đã làm mới trạng thái phiên. Hãy thử lại thao tác thủ công; hệ thống không tự gửi lại.')
+        else if (manualRefresh && !data.authenticated) setMessage('Chưa có phiên đăng nhập hợp lệ. Vui lòng đăng nhập.')
+      }
     } catch (cause) {
       if (alive.current && id === sequence.current) {
         const message = cause instanceof Error ? cause.message : 'Không thể kiểm tra phiên.'
@@ -92,6 +96,6 @@ export default function SessionApp() {
     } finally { lock.current = false; if (alive.current) setBusy(false) }
   }
   if (checking || error || !state) return <div className="session-check"><section className="login-card"><span className="auth-glyph"><Database size={26} /></span><h1>Chất lượng dữ liệu</h1>{checking ? <p role="status">Đang kiểm tra phiên đăng nhập…</p> : <><Notice kind="error">{error || 'Chưa xác nhận được phiên.'}</Notice><Button onClick={() => void check()}>Thử lại</Button></>}</section></div>
-  if (!state.authenticated) return <LoginForm csrf={state.csrf_token} busy={busy} message={message} submit={(name, pass) => mutate('login', name, pass)} refresh={() => void check()} />
+  if (!state.authenticated) return <LoginForm csrf={state.csrf_token} busy={busy} message={message} submit={(name, pass) => mutate('login', name, pass)} refresh={() => void check(false, true)} />
   return <App key={state.user.id + ':' + state.user.role} user={state.user} logoutBusy={busy} logoutMessage={message} onLogout={() => void mutate('logout')} onCheckSession={() => void check(true)} />
 }

@@ -118,29 +118,29 @@
 .mvp-shell .mvp-kpi-bar-teal{background:linear-gradient(90deg,#14b8a6,#0d9488)}
 .mvp-shell .mvp-kpi-caption{font-size:12px;color:var(--text-muted,#64748b)}
 
-/* Khu vực Trực quan hóa chất lượng (Donut Chart & Horizontal Bar Chart) */
-.mvp-shell .mvp-charts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-.mvp-shell .mvp-chart-card{border-radius:14px;transition:transform 180ms ease,box-shadow 180ms ease}
-.mvp-shell .mvp-chart-header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-.mvp-shell .mvp-chart-header h2{font-size:16px;margin:0}
+/* Khu vực Trực quan hóa chất lượng (Donut Chart & Horizontal Bar Chart) - thu gọn chiều cao */
+.mvp-shell .mvp-charts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.mvp-shell .mvp-chart-card{border-radius:14px;padding:14px 18px;transition:transform 180ms ease,box-shadow 180ms ease}
+.mvp-shell .mvp-chart-header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.mvp-shell .mvp-chart-header h2{font-size:15px;margin:0}
 .mvp-shell .mvp-chart-sub{font-size:13px;color:var(--text-muted,#64748b)}
-.mvp-shell .mvp-donut-layout{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
-.mvp-shell .mvp-donut-wrap{position:relative;width:124px;height:124px;flex:0 0 124px}
+.mvp-shell .mvp-donut-layout{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.mvp-shell .mvp-donut-wrap{position:relative;width:100px;height:100px;flex:0 0 100px}
 .mvp-shell .mvp-donut-svg{width:100%;height:100%;transform:rotate(-90deg)}
-.mvp-shell .mvp-donut-track{fill:none;stroke:var(--border-subtle,#e2e8f0);stroke-width:13}
-.mvp-shell .mvp-donut-seg{fill:none;stroke-width:13;stroke-linecap:butt;transition:stroke-dasharray 320ms ease}
+.mvp-shell .mvp-donut-track{fill:none;stroke:var(--border-subtle,#e2e8f0);stroke-width:11}
+.mvp-shell .mvp-donut-seg{fill:none;stroke-width:11;stroke-linecap:butt;transition:stroke-dasharray 320ms ease}
 .mvp-shell .mvp-donut-passed{stroke:#10b981}
 .mvp-shell .mvp-donut-error{stroke:#ef4444}
 .mvp-shell .mvp-donut-pending{stroke:#f59e0b}
 .mvp-shell .mvp-donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
-.mvp-shell .mvp-donut-center strong{font-size:19px;line-height:1.1}
+.mvp-shell .mvp-donut-center strong{font-size:17px;line-height:1.1}
 .mvp-shell .mvp-donut-center small{font-size:12px;color:var(--text-muted,#64748b)}
-.mvp-shell .mvp-donut-legend{flex:1;min-width:210px;display:flex;flex-direction:column;gap:12px}
-.mvp-shell .mvp-stack-bar{display:flex;height:8px;border-radius:999px;overflow:hidden;background:var(--border-subtle,#e2e8f0);gap:2px}
+.mvp-shell .mvp-donut-legend{flex:1;min-width:210px;display:flex;flex-direction:column;gap:9px}
+.mvp-shell .mvp-stack-bar{display:flex;height:7px;border-radius:999px;overflow:hidden;background:var(--border-subtle,#e2e8f0);gap:2px}
 .mvp-shell .mvp-stack-passed{background:#10b981}
 .mvp-shell .mvp-stack-error{background:#ef4444}
 .mvp-shell .mvp-stack-pending{background:#f59e0b}
-.mvp-shell .mvp-legend-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.mvp-shell .mvp-legend-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .mvp-shell .mvp-legend-list li{display:flex;align-items:center;gap:8px;font-size:14px}
 .mvp-shell .mvp-legend-list li strong{margin-left:auto;font-variant-numeric:tabular-nums}
 .mvp-shell .mvp-legend-dot{width:10px;height:10px;flex:0 0 10px;border-radius:999px}
@@ -149,14 +149,14 @@
 .mvp-shell .mvp-dot-pending{background:#f59e0b}
 
 /* Horizontal Bar Chart */
-.mvp-shell .mvp-hbar-list{display:flex;flex-direction:column;gap:12px}
-.mvp-shell .mvp-hbar-item{display:flex;flex-direction:column;gap:5px}
+.mvp-shell .mvp-hbar-list{display:flex;flex-direction:column;gap:8px}
+.mvp-shell .mvp-hbar-item{display:flex;flex-direction:column;gap:4px}
 .mvp-shell .mvp-hbar-meta{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:14px}
 .mvp-shell .mvp-hbar-title{min-width:0;overflow-wrap:anywhere;font-weight:500}
 .mvp-shell .mvp-hbar-title small{display:inline;color:var(--text-muted,#64748b);font-weight:400}
 .mvp-shell .mvp-hbar-val{flex-shrink:0;font-variant-numeric:tabular-nums;font-size:13px;color:var(--text-muted,#64748b)}
 .mvp-shell .mvp-hbar-val.has-err{color:#dc2626}
-.mvp-shell .mvp-hbar-track{height:8px;width:100%;border-radius:999px;background:var(--border-subtle,#e2e8f0);overflow:hidden}
+.mvp-shell .mvp-hbar-track{height:6px;width:100%;border-radius:999px;background:var(--border-subtle,#e2e8f0);overflow:hidden}
 .mvp-shell .mvp-hbar-fill{display:block;height:100%;border-radius:999px;transition:width 320ms ease}
 .mvp-shell .mvp-hbar-fill.is-error{background:linear-gradient(90deg,#f97316,#ef4444)}
 .mvp-shell .mvp-hbar-fill.is-clean{background:linear-gradient(90deg,#34d399,#10b981)}
@@ -201,6 +201,52 @@
 @media(max-width:1024px){
  .mvp-shell .mvp-charts-grid{grid-template-columns:1fr}
 }
+
+/* UI-11: Context Summary, tìm kiếm/lọc danh mục, line-clamp mô tả, Warning Callout So sánh và tương phản Dark Mode */
+.mvp-shell .mvp-context-summary{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px 28px;padding:14px 20px}
+.mvp-shell .mvp-context-item{display:flex;flex-direction:column;gap:2px}
+.mvp-shell .mvp-context-item small{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted,#64748b)}
+.mvp-shell .mvp-context-item p{margin:0;font-size:14px}
+.mvp-shell .mvp-context-action{margin-left:auto}
+
+.mvp-shell .mvp-catalog-filters{padding:12px 20px;border-bottom:1px solid var(--border-subtle,#e2e8f0);align-items:flex-end}
+.mvp-shell .mvp-filter-count{font-size:13px;font-weight:600;color:var(--text-muted,#64748b)}
+.mvp-shell .mvp-datasets td:first-child{min-width:210px;font-weight:600}
+.mvp-shell .mvp-line-clamp-2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:340px;line-height:1.45}
+
+.mvp-shell .mvp-warning-callout{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;margin:10px 0 14px;border-radius:10px;background:rgba(245,158,11,.13);border:1px solid rgba(217,119,6,.42);border-left:4px solid #d97706;color:#92400e}
+.mvp-shell .mvp-warning-callout svg{flex-shrink:0;margin-top:2px;color:#d97706}
+.mvp-shell .mvp-warning-callout strong{display:block;font-size:14px;margin-bottom:2px}
+.mvp-shell .mvp-warning-callout p{margin:0;font-size:14px}
+.mvp-shell .mvp-comparable-ok{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:8px;background:rgba(16,185,129,.12);color:#047857;font-weight:600;margin:8px 0 12px}
+
+[data-theme="dark"] .mvp-shell .mvp-warning-callout{background:rgba(245,158,11,.16);border-color:rgba(251,191,36,.45);border-left-color:#fbbf24;color:#fde68a}
+[data-theme="dark"] .mvp-shell .mvp-warning-callout svg{color:#fbbf24}
+[data-theme="dark"] .mvp-shell .mvp-comparable-ok{background:rgba(16,185,129,.18);color:#6ee7b7}
+
+/* UX-06: Tăng tương phản chế độ Tối cho topbar, chữ phụ và màn hình Login */
+[data-theme="dark"] .mvp-shell .topbar>a{color:#f8fafc;font-weight:700}
+[data-theme="dark"] .mvp-shell .helper-text,
+[data-theme="dark"] .mvp-shell .page-title p,
+[data-theme="dark"] .mvp-shell .panel-heading p,
+[data-theme="dark"] .mvp-shell .mvp-kpi-caption,
+[data-theme="dark"] .mvp-shell .mvp-chart-sub,
+[data-theme="dark"] .mvp-shell .mvp-filter-count,
+[data-theme="dark"] .mvp-shell .mvp-context-item small,
+[data-theme="dark"] .mvp-shell td>small{color:#cbd5e1}
+
+[data-theme="dark"] .auth-shell .auth-story .brand,
+[data-theme="dark"] .auth-shell .auth-story h2,
+[data-theme="dark"] .auth-shell .auth-story strong{color:#f8fafc}
+[data-theme="dark"] .auth-shell .auth-story .eyebrow{color:#93c5fd;font-weight:700}
+[data-theme="dark"] .auth-shell .auth-story p,
+[data-theme="dark"] .auth-shell .auth-story li,
+[data-theme="dark"] .auth-shell .auth-story small,
+[data-theme="dark"] .auth-shell .auth-story span,
+[data-theme="dark"] .auth-shell .auth-footer{color:#e2e8f0}
+[data-theme="dark"] .login-card .button-ghost{color:#f1f5f9;border:1px solid rgba(148,163,184,.42);background:rgba(255,255,255,.05)}
+[data-theme="dark"] .login-card .button-ghost:hover{background:rgba(255,255,255,.11);border-color:rgba(148,163,184,.65)}
+
 @media(prefers-reduced-motion:reduce){
  .mvp-shell .mvp-page-transition,.mvp-shell .mvp-tab-transition,.mvp-skeleton-line{animation:none !important}
  .mvp-shell .mvp-kpi-card,.mvp-shell .mvp-chart-card,.mvp-shell .button,.mvp-shell tbody tr,.mvp-shell .mvp-kpi-bar-fill,.mvp-shell .mvp-hbar-fill,.mvp-shell .mvp-donut-seg{transition:none !important;transform:none !important}

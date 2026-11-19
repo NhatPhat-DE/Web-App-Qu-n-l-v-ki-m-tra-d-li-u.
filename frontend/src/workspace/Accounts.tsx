@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Pencil, Plus, Users } from 'lucide-react'
+import { Check, Pencil, Plus, RefreshCw, Search, Users } from 'lucide-react'
 import { createUser, fetchUsers, patchUser, roleLabel, userChanges, validateCreate } from '../api/admin'
 import type { AdminUser, UserRole } from '../api/admin'
 import type { AuthUser } from '../api/auth'
-import { Badge, Button, Dialog, Empty, Field, LoadState, Notice, PageTitle, Pager, date, useLoad, useFormGuard } from './ui'
+import { Badge, Button, Dialog, Empty, Field, LoadState, Notice, PageTitle, Pager, date, number, useLoad, useFormGuard } from './ui'
 
 export default function Accounts({ user }: { user: AuthUser }) {
   if (user.role !== 'admin') return <Notice kind="error">Bạn không đủ quyền quản lý tài khoản. Chỉ quản trị viên được truy cập chức năng này. <a href="#/dashboard">Về tổng quan</a></Notice>
@@ -13,10 +13,28 @@ function AccountList({ user }: { user: AuthUser }) {
   const [page, setPage] = useState(1)
   const [dialog, setDialog] = useState<AdminUser | 'create' | null>(null)
   const [message, setMessage] = useState('')
+  const [search, setSearch] = useState('')
+  const [roleFilter, setRoleFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
   const list = useLoad(signal => fetchUsers(page, signal), [page])
-  return <><PageTitle eyebrow="QUẢN TRỊ HỆ THỐNG" title="Quản lý tài khoản" description="Cấp tài khoản và quản lý hai vai trò hiện có của hệ thống." action={<Button tone="primary" onClick={() => setDialog('create')}><Plus size={17} />Tạo tài khoản</Button>} />
+  const items = list.data?.items ?? []
+  const q = search.trim().toLocaleLowerCase('vi')
+  const filtered = items.filter(item =>
+    (!q || item.username.toLocaleLowerCase('vi').includes(q)) &&
+    (!roleFilter || item.role === roleFilter) &&
+    (!statusFilter || (statusFilter === 'active' ? item.is_active : !item.is_active))
+  )
+  const hasFilter = !!q || !!roleFilter || !!statusFilter
+  return <><PageTitle eyebrow="QUẢN TRỊ HỆ THỐNG" title="Quản lý tài khoản" description="Cấp tài khoản và quản lý các vai trò hiện có của hệ thống." action={<Button tone="primary" onClick={() => setDialog('create')}><Plus size={17} />Tạo tài khoản</Button>} />
     {message && <Notice kind="success">{message}</Notice>}<Notice>Thay đổi vai trò hoặc vô hiệu hóa tài khoản sẽ thu hồi các phiên đăng nhập hiện có của tài khoản đó. Không thể tự hạ quyền hoặc tự vô hiệu hóa.</Notice>
-    <section className="panel"><div className="panel-heading"><h2><Users size={18} />Danh sách tài khoản</h2></div><LoadState loading={list.loading} error={list.error} retry={list.reload} />{list.data && (list.data.items.length ? <><div className="table-scroll"><table><thead><tr><th>Tên đăng nhập</th><th>Vai trò</th><th>Trạng thái</th><th>Ngày tạo</th><th>Cập nhật</th><th></th></tr></thead><tbody>{list.data.items.map(item => <tr key={item.id}><td><strong>{item.username}</strong>{item.id === user.id && <small>Tài khoản của bạn</small>}</td><td>{roleLabel(item.role)}</td><td><Badge tone={item.is_active ? 'success' : 'neutral'}>{item.is_active ? 'Đang hoạt động' : 'Đã vô hiệu hóa'}</Badge></td><td>{date(item.created_at)}</td><td>{date(item.updated_at)}</td><td><Button tone="ghost" disabled={item.id === user.id} title={item.id === user.id ? 'Không thể tự đổi vai trò hoặc trạng thái.' : undefined} aria-label={`Sửa tài khoản ${item.username}`} onClick={() => setDialog(item)}><Pencil size={16} />Chỉnh sửa</Button></td></tr>)}</tbody></table></div><Pager page={page} total={list.data.total} size={20} change={setPage} /></> : <Empty text="Không có tài khoản trong trang này." action={page > 1 && <Button onClick={() => setPage(1)}>Về trang đầu</Button>} />)}</section>
+    <section className="panel"><div className="panel-heading"><h2><Users size={18} />Danh sách tài khoản</h2>{list.data && <span className="mvp-filter-count">Hiển thị {number(filtered.length)} / {number(items.length)} tài khoản</span>}</div>
+    <div className="filter-bar mvp-catalog-filters">
+      <Field label="Tìm tài khoản"><div className="search-input"><Search size={17} /><input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Tìm theo tên đăng nhập…" /></div></Field>
+      <Field label="Vai trò"><select value={roleFilter} onChange={e => setRoleFilter(e.target.value)}><option value="">Tất cả vai trò</option><option value="admin">Quản trị viên</option><option value="data_steward">Người phụ trách dữ liệu</option><option value="data_owner">Data Owner</option><option value="viewer">Viewer · chỉ xem</option><option value="data_manager">Data Manager · chỉ tổng hợp</option></select></Field>
+      <Field label="Trạng thái"><select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}><option value="">Tất cả trạng thái</option><option value="active">Đang hoạt động</option><option value="inactive">Đã vô hiệu hóa</option></select></Field>
+      {hasFilter && <Button tone="ghost" onClick={() => { setSearch(''); setRoleFilter(''); setStatusFilter('') }}><RefreshCw size={15} />Xóa bộ lọc</Button>}
+    </div>
+    <LoadState loading={list.loading} error={list.error} retry={list.reload} />{list.data && (filtered.length ? <><div className="table-scroll"><table><thead><tr><th>Tên đăng nhập</th><th>Vai trò</th><th>Trạng thái</th><th>Ngày tạo</th><th>Cập nhật</th><th></th></tr></thead><tbody>{filtered.map(item => <tr key={item.id}><td><strong>{item.username}</strong>{item.id === user.id && <small>Tài khoản của bạn</small>}</td><td>{roleLabel(item.role)}</td><td><Badge tone={item.is_active ? 'success' : 'neutral'}>{item.is_active ? 'Đang hoạt động' : 'Đã vô hiệu hóa'}</Badge></td><td>{date(item.created_at)}</td><td>{date(item.updated_at)}</td><td><Button tone="ghost" disabled={item.id === user.id} title={item.id === user.id ? 'Không thể tự đổi vai trò hoặc trạng thái.' : undefined} aria-label={`Sửa tài khoản ${item.username}`} onClick={() => setDialog(item)}><Pencil size={16} />Chỉnh sửa</Button></td></tr>)}</tbody></table></div><Pager page={page} total={list.data.total} size={20} change={setPage} /></> : <Empty text={hasFilter ? 'Không có tài khoản khớp điều kiện lọc.' : 'Không có tài khoản trong trang này.'} action={hasFilter ? <Button onClick={() => { setSearch(''); setRoleFilter(''); setStatusFilter('') }}>Xóa bộ lọc</Button> : page > 1 && <Button onClick={() => setPage(1)}>Về trang đầu</Button>} />)}</section>
     {dialog && <AccountDialog item={dialog === 'create' ? undefined : dialog} close={() => setDialog(null)} saved={() => { setDialog(null); setMessage(dialog === 'create' ? 'Đã tạo tài khoản.' : 'Đã cập nhật tài khoản. Các phiên bị ảnh hưởng đã được thu hồi.'); list.reload() }} />}
   </>
 }
