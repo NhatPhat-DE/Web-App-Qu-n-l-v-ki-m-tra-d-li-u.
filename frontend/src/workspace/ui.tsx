@@ -68,7 +68,7 @@ export function Notice({ children, kind = 'info', action }: { children: ReactNod
   return <div className={`notice notice-${kind}`} role={kind === 'error' ? 'alert' : 'status'}>{kind === 'success' ? <CheckCircle2 size={19} /> : <AlertCircle size={19} />}<div>{children}</div>{action}</div>
 }
 export function LoadState({ loading, error, retry }: { loading: boolean; error?: string; retry?: () => void }) {
-  if (loading) return <div className="loading-state" role="status"><LoaderCircle className="spin" size={24} /><span>Đang tải dữ liệu…</span></div>
+  if (loading) return <div className="loading-state mvp-skeleton-state" role="status"><div className="mvp-loading-header"><LoaderCircle className="spin" size={20} /><span>Đang tải dữ liệu…</span></div><div className="mvp-skeleton-rows" aria-hidden="true"><span className="mvp-skeleton-line mvp-skeleton-w85" /><span className="mvp-skeleton-line mvp-skeleton-w65" /><span className="mvp-skeleton-line mvp-skeleton-w75" /></div></div>
   if (error) return <Notice kind="error" action={retry && <Button onClick={retry}>Thử lại</Button>}>{error}</Notice>
   return null
 }

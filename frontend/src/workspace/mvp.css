@@ -86,3 +86,122 @@
  .mvp-shell .violation-list tbody td[data-label]::before{content:attr(data-label);font-size:12px;font-weight:600;color:var(--text-muted,#52606d)}
  .mvp-shell .violation-list tbody td:last-child{padding-top:10px}
 }
+
+/* UI-10: Nâng cấp thẩm mỹ, KPI progress, biểu đồ SVG, sidebar profile, pill badge và micro-interactions. */
+.mvp-shell .sidebar{display:flex;flex-direction:column;justify-content:space-between;border-right:1px solid rgba(255,255,255,.08);box-shadow:4px 0 20px rgba(10,24,40,.08)}
+.mvp-shell .mvp-sidebar-navs{flex:1;display:flex;flex-direction:column;gap:4px;min-height:0;overflow-y:auto}
+.mvp-shell .mvp-nav-group-title{display:block;padding:10px 12px 6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(219,234,254,.6)}
+.mvp-shell .sidebar .nav-item{border-radius:10px;transition:background-color 150ms ease,color 150ms ease,transform 150ms ease}
+.mvp-shell .sidebar .nav-item:hover{background:rgba(255,255,255,.08)}
+.mvp-shell .sidebar .nav-item.active{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.32)}
+.mvp-shell .mvp-sidebar-user{display:flex;align-items:center;gap:10px;margin-top:16px;padding:12px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+.mvp-shell .mvp-user-avatar{width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;font-weight:700;font-size:15px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(29,78,216,.35)}
+.mvp-shell .mvp-user-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mvp-shell .mvp-user-meta strong{font-size:14px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mvp-shell .mvp-role-tag{display:inline-flex;align-items:center;width:fit-content;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(147,197,253,.18);color:#bfdbfe}
+
+/* Thẻ KPI nâng cấp có icon và mini progress bar */
+.mvp-shell .mvp-kpi-card{position:relative;display:flex;flex-direction:column;gap:10px;padding:18px 20px;border-radius:14px;transition:transform 180ms ease,box-shadow 180ms ease,border-color 180ms ease}
+.mvp-shell .mvp-kpi-card:hover,.mvp-shell .mvp-chart-card:hover{transform:translateY(-2px);box-shadow:0 12px 26px -8px rgba(15,23,42,.12)}
+.mvp-shell .mvp-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mvp-shell .mvp-kpi-icon{width:38px;height:38px;flex:0 0 38px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center}
+.mvp-shell .mvp-kpi-icon-blue{background:rgba(37,99,235,.12);color:#2563eb}
+.mvp-shell .mvp-kpi-icon-danger{background:rgba(220,38,38,.12);color:#dc2626}
+.mvp-shell .mvp-kpi-icon-amber{background:rgba(217,119,6,.14);color:#d97706}
+.mvp-shell .mvp-kpi-icon-teal{background:rgba(13,148,136,.12);color:#0d9488}
+.mvp-shell .mvp-kpi-progress{display:flex;flex-direction:column;gap:6px;margin-top:auto}
+.mvp-shell .mvp-kpi-bar{height:6px;width:100%;border-radius:999px;background:var(--border-subtle,#e2e8f0);overflow:hidden}
+.mvp-shell .mvp-kpi-bar-fill{display:block;height:100%;border-radius:999px;transition:width 320ms ease}
+.mvp-shell .mvp-kpi-bar-blue{background:linear-gradient(90deg,#3b82f6,#2563eb)}
+.mvp-shell .mvp-kpi-bar-danger{background:linear-gradient(90deg,#f97316,#ef4444)}
+.mvp-shell .mvp-kpi-bar-amber{background:linear-gradient(90deg,#fbbf24,#d97706)}
+.mvp-shell .mvp-kpi-bar-teal{background:linear-gradient(90deg,#14b8a6,#0d9488)}
+.mvp-shell .mvp-kpi-caption{font-size:12px;color:var(--text-muted,#64748b)}
+
+/* Khu vực Trực quan hóa chất lượng (Donut Chart & Horizontal Bar Chart) */
+.mvp-shell .mvp-charts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.mvp-shell .mvp-chart-card{border-radius:14px;transition:transform 180ms ease,box-shadow 180ms ease}
+.mvp-shell .mvp-chart-header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.mvp-shell .mvp-chart-header h2{font-size:16px;margin:0}
+.mvp-shell .mvp-chart-sub{font-size:13px;color:var(--text-muted,#64748b)}
+.mvp-shell .mvp-donut-layout{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.mvp-shell .mvp-donut-wrap{position:relative;width:124px;height:124px;flex:0 0 124px}
+.mvp-shell .mvp-donut-svg{width:100%;height:100%;transform:rotate(-90deg)}
+.mvp-shell .mvp-donut-track{fill:none;stroke:var(--border-subtle,#e2e8f0);stroke-width:13}
+.mvp-shell .mvp-donut-seg{fill:none;stroke-width:13;stroke-linecap:butt;transition:stroke-dasharray 320ms ease}
+.mvp-shell .mvp-donut-passed{stroke:#10b981}
+.mvp-shell .mvp-donut-error{stroke:#ef4444}
+.mvp-shell .mvp-donut-pending{stroke:#f59e0b}
+.mvp-shell .mvp-donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+.mvp-shell .mvp-donut-center strong{font-size:19px;line-height:1.1}
+.mvp-shell .mvp-donut-center small{font-size:12px;color:var(--text-muted,#64748b)}
+.mvp-shell .mvp-donut-legend{flex:1;min-width:210px;display:flex;flex-direction:column;gap:12px}
+.mvp-shell .mvp-stack-bar{display:flex;height:8px;border-radius:999px;overflow:hidden;background:var(--border-subtle,#e2e8f0);gap:2px}
+.mvp-shell .mvp-stack-passed{background:#10b981}
+.mvp-shell .mvp-stack-error{background:#ef4444}
+.mvp-shell .mvp-stack-pending{background:#f59e0b}
+.mvp-shell .mvp-legend-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.mvp-shell .mvp-legend-list li{display:flex;align-items:center;gap:8px;font-size:14px}
+.mvp-shell .mvp-legend-list li strong{margin-left:auto;font-variant-numeric:tabular-nums}
+.mvp-shell .mvp-legend-dot{width:10px;height:10px;flex:0 0 10px;border-radius:999px}
+.mvp-shell .mvp-dot-passed{background:#10b981}
+.mvp-shell .mvp-dot-error{background:#ef4444}
+.mvp-shell .mvp-dot-pending{background:#f59e0b}
+
+/* Horizontal Bar Chart */
+.mvp-shell .mvp-hbar-list{display:flex;flex-direction:column;gap:12px}
+.mvp-shell .mvp-hbar-item{display:flex;flex-direction:column;gap:5px}
+.mvp-shell .mvp-hbar-meta{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:14px}
+.mvp-shell .mvp-hbar-title{min-width:0;overflow-wrap:anywhere;font-weight:500}
+.mvp-shell .mvp-hbar-title small{display:inline;color:var(--text-muted,#64748b);font-weight:400}
+.mvp-shell .mvp-hbar-val{flex-shrink:0;font-variant-numeric:tabular-nums;font-size:13px;color:var(--text-muted,#64748b)}
+.mvp-shell .mvp-hbar-val.has-err{color:#dc2626}
+.mvp-shell .mvp-hbar-track{height:8px;width:100%;border-radius:999px;background:var(--border-subtle,#e2e8f0);overflow:hidden}
+.mvp-shell .mvp-hbar-fill{display:block;height:100%;border-radius:999px;transition:width 320ms ease}
+.mvp-shell .mvp-hbar-fill.is-error{background:linear-gradient(90deg,#f97316,#ef4444)}
+.mvp-shell .mvp-hbar-fill.is-clean{background:linear-gradient(90deg,#34d399,#10b981)}
+.mvp-shell .mvp-hbar-fill.is-pending{background:linear-gradient(90deg,#fbbf24,#f59e0b)}
+
+/* Pill Badges có status dot và màu pastel tương phản rõ */
+.mvp-shell .mvp-status-pill{display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border-radius:999px;font-size:13px;font-weight:600;line-height:1.35;width:fit-content}
+.mvp-shell .mvp-status-dot{width:7px;height:7px;flex:0 0 7px;border-radius:999px;background:currentColor}
+.mvp-shell .mvp-status-pill-success{background:rgba(16,185,129,.14);color:#047857;border:1px solid rgba(16,185,129,.28)}
+.mvp-shell .mvp-status-pill-danger{background:rgba(239,68,68,.14);color:#b91c1c;border:1px solid rgba(239,68,68,.28)}
+.mvp-shell .mvp-status-pill-warning{background:rgba(245,158,11,.15);color:#b45309;border:1px solid rgba(245,158,11,.3)}
+.mvp-shell .mvp-status-pill-primary{background:rgba(37,99,235,.14);color:#1d4ed8;border:1px solid rgba(37,99,235,.28)}
+.mvp-shell .mvp-status-pill-neutral{background:rgba(100,116,139,.14);color:#334155;border:1px solid rgba(100,116,139,.25)}
+
+[data-theme="dark"] .mvp-shell .mvp-status-pill-success{background:rgba(16,185,129,.18);color:#6ee7b7;border-color:rgba(16,185,129,.35)}
+[data-theme="dark"] .mvp-shell .mvp-status-pill-danger{background:rgba(239,68,68,.2);color:#fca5a5;border-color:rgba(239,68,68,.38)}
+[data-theme="dark"] .mvp-shell .mvp-status-pill-warning{background:rgba(245,158,11,.2);color:#fcd34d;border-color:rgba(245,158,11,.38)}
+[data-theme="dark"] .mvp-shell .mvp-status-pill-primary{background:rgba(59,130,246,.22);color:#93c5fd;border-color:rgba(59,130,246,.38)}
+[data-theme="dark"] .mvp-shell .mvp-status-pill-neutral{background:rgba(148,163,184,.18);color:#cbd5e1;border-color:rgba(148,163,184,.3)}
+[data-theme="dark"] .mvp-shell .mvp-kpi-icon-blue{background:rgba(59,130,246,.2);color:#93c5fd}
+[data-theme="dark"] .mvp-shell .mvp-kpi-icon-danger{background:rgba(239,68,68,.2);color:#fca5a5}
+[data-theme="dark"] .mvp-shell .mvp-kpi-icon-amber{background:rgba(245,158,11,.2);color:#fcd34d}
+[data-theme="dark"] .mvp-shell .mvp-kpi-icon-teal{background:rgba(20,184,166,.2);color:#5eead4}
+[data-theme="dark"] .mvp-shell .mvp-hbar-val.has-err{color:#fca5a5}
+
+/* Micro-interactions: chuyển trang/tab, nút bấm, dòng bảng và Skeleton Shimmer */
+@keyframes mvpFadeSlideIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.mvp-shell .mvp-page-transition,.mvp-shell .mvp-tab-transition{animation:mvpFadeSlideIn 180ms ease-out}
+.mvp-shell .button{transition:background-color 150ms ease,border-color 150ms ease,color 150ms ease,transform 120ms ease,box-shadow 150ms ease}
+.mvp-shell .button:not(:disabled):active{transform:scale(0.97)}
+.mvp-shell tbody tr{transition:background-color 140ms ease}
+.mvp-shell tbody tr:hover{background-color:rgba(37,99,235,.045)}
+[data-theme="dark"] .mvp-shell tbody tr:hover{background-color:rgba(96,165,250,.08)}
+
+@keyframes mvpShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.mvp-skeleton-state{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:18px 20px}
+.mvp-loading-header{display:inline-flex;align-items:center;gap:8px;font-weight:500}
+.mvp-skeleton-rows{display:flex;flex-direction:column;gap:10px;width:100%}
+.mvp-skeleton-line{display:block;height:12px;border-radius:999px;background:linear-gradient(90deg,rgba(148,163,184,.16) 25%,rgba(148,163,184,.32) 50%,rgba(148,163,184,.16) 75%);background-size:200% 100%;animation:mvpShimmer 1.4s ease-in-out infinite}
+.mvp-skeleton-w85{width:85%}.mvp-skeleton-w65{width:65%}.mvp-skeleton-w75{width:75%}
+
+@media(max-width:1024px){
+ .mvp-shell .mvp-charts-grid{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+ .mvp-shell .mvp-page-transition,.mvp-shell .mvp-tab-transition,.mvp-skeleton-line{animation:none !important}
+ .mvp-shell .mvp-kpi-card,.mvp-shell .mvp-chart-card,.mvp-shell .button,.mvp-shell tbody tr,.mvp-shell .mvp-kpi-bar-fill,.mvp-shell .mvp-hbar-fill,.mvp-shell .mvp-donut-seg{transition:none !important;transform:none !important}
+}
