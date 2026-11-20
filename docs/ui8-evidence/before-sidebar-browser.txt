@@ -1,1 +1,0 @@
-{"phase": "before", "viewport": [768, 900], "menu_open_during_screenshot": true, "pageerrors": 0, "mutating_requests": 0}

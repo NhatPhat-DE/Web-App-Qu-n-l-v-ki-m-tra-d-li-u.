@@ -1,3 +1,0 @@
-cwd=D:\UserFile\DNCN\Webb\.runtime\ui9\review
-D:\UserFile\DNCN\Webb\backend\.venv\Scripts\python.exe -X utf8 -m pytest backend/tests/test_pattern_engine.py::test_timeout_crash_cleanup_and_retry[crashing-PATTERN_WORKER_FAILED] backend/tests/test_pattern_engine.py::test_large_ipc_and_adversarial -q --tb=long --junitxml=D:\UserFile\DNCN\Webb\.runtime\ui9\review\docs\ui9-evidence\review-pattern-rerun.xml
-Sequential rerun after both full suites finished; no deadline/test edits.

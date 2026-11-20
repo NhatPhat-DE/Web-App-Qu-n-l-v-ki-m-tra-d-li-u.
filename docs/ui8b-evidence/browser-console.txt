@@ -1,1 +1,0 @@
-{"login_http": 200, "logout_http": 204, "widths": [1366, 1920, 768], "pages_checked": 6, "record_buttons_checked": 12, "record_labels_not_clipped": true, "compare_top_button_hidden": true, "pageerrors": 0, "business_mutating_requests": 0, "csv_downloaded": true, "mocked_responses": false}

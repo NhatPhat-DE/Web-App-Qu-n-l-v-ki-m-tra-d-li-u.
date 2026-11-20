@@ -1,7 +1,0 @@
-{
-  "purpose": "Nghiệm thu độc lập thông tin khách hàng, chỉ dùng database riêng",
-  "v1": {"records": 3, "error_rows": 1, "violations": 4, "record_1": {"ho_ten": ["REQUIRED_MISSING"], "email": ["PATTERN_MISMATCH"], "diem_hai_long": ["PATTERN_MISMATCH", "NUMERIC_OUT_OF_RANGE"]}},
-  "v2": {"records": 3, "error_rows": 0, "violations": 0},
-  "runs": [{"number": 1, "version": 1}, {"number": 2, "version": 2}, {"number": 3, "version": 2}],
-  "independent_batch_first_run": 1
-}

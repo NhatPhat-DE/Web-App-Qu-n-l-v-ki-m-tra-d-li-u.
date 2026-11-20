@@ -1,7 +1,0 @@
-{
-  "stopped_ports": [
-    5180,
-    5181
-  ],
-  "other_services_untouched": true
-}

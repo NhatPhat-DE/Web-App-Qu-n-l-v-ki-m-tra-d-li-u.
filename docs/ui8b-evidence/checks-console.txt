@@ -1,3 +1,0 @@
-frontend-tests exit=0
-frontend-typecheck exit=0
-frontend-build exit=0

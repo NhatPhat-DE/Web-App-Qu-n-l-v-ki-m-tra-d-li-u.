@@ -1,1 +1,0 @@
-{"pages": 2, "api_get_responses": 47, "all_api_http_200": true, "pageerrors": 0, "mutating_requests": 0, "mocked_business_responses": false}

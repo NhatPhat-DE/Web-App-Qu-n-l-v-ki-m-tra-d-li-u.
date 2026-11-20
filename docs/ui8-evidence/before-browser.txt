@@ -1,1 +1,0 @@
-{"phase": "before", "screenshots": 40, "viewports": [1366, 1920, 768], "pageerrors": 0, "mutating_requests": 0}

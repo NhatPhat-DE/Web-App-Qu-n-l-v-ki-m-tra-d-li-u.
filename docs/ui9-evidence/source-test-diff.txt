@@ -1,2 +1,0 @@
-$ git diff --exit-code c0dfb23 -- backend frontend scripts
-exit=0

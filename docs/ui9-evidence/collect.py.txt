@@ -1,7 +1,0 @@
-﻿from pathlib import Path
-import os,json,subprocess,concurrent.futures
-r=Path.cwd();out=r/'.runtime/ui9/review/docs/ui9-evidence';qa=json.loads((r/'.runtime/ui4/private-env.json').read_text('utf-8'))
-def run(label):
- repo=r/'.runtime/ui9'/('review' if label=='review' else 'baseline');env=os.environ.copy();env.update(qa);env.update(RUN_POSTGRES_TESTS='1',QA1_API='1',UI6_QA_API='1',PYTHONPATH=os.pathsep.join(str(repo/p) for p in ['backend','backend/tests','scripts']),PYTHONIOENCODING='utf-8')
- a=[str(r/'backend/.venv/Scripts/python.exe'),'-X','utf8','-m','pytest','backend/tests','--collect-only','-q'];q=subprocess.run(a,cwd=repo,env=env,capture_output=True,text=True,encoding='utf-8');(out/(label+'-collection.txt')).write_text(q.stdout+q.stderr,encoding='utf-8');print(label,q.stdout.splitlines()[-1],flush=True)
-with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(run,['baseline','review']))
