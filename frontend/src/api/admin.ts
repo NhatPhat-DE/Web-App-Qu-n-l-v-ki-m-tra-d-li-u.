@@ -1,10 +1,10 @@
 import { businessFetch } from './business'
-export type UserRole = 'admin' | 'data_steward' | 'data_owner' | 'data_manager'
+export type UserRole = 'admin' | 'data_steward' | 'data_owner' | 'data_manager' | 'viewer'
 export interface AdminUser { id: number; username: string; role: UserRole; is_active: boolean; created_at: string; updated_at: string }
 export interface UserPage { items: AdminUser[]; total: number; page: number; page_size: number }
 export interface UserCreate { username: string; password: string; role: UserRole }
 export type UserChanges = Partial<Pick<AdminUser, 'role' | 'is_active'>>
-export const roleLabel = (role: UserRole) => role === 'data_manager' ? 'Data Manager' : role === 'admin' ? 'Quản trị viên' : role === 'data_owner' ? 'Data Owner' : 'Người phụ trách dữ liệu'
+export const roleLabel = (role: UserRole) => role === 'data_manager' ? 'Data Manager' : role === 'admin' ? 'Quản trị viên' : role === 'data_owner' ? 'Data Owner' : role === 'viewer' ? 'Viewer · chỉ xem' : 'Người phụ trách dữ liệu'
 export class AdminError extends Error {
   status: number
   constructor(message: string, status = 0) { super(message); this.status = status }
@@ -13,7 +13,7 @@ export function validateCreate(data: UserCreate, confirmation: string) {
   if (!/^[\x00-\x7F]*$/.test(data.username) || !/^[a-z0-9][a-z0-9_.-]{2,63}$/.test(data.username.trim().toLowerCase())) return 'Tên đăng nhập gồm 3–64 ký tự ASCII: chữ, số, dấu chấm, gạch dưới hoặc gạch ngang.'
   if (Array.from(data.password).length < 12 || Array.from(data.password).length > 128) return 'Mật khẩu phải có 12–128 ký tự.'
   if (data.password !== confirmation) return 'Xác nhận mật khẩu không khớp.'
-  if (!['admin', 'data_steward', 'data_owner','data_manager'].includes(data.role)) return 'Vai trò không hợp lệ.'
+  if (!['admin', 'data_steward', 'data_owner', 'data_manager', 'viewer'].includes(data.role)) return 'Vai trò không hợp lệ.'
   return ''
 }
 export function userChanges(user: AdminUser, role: UserRole, active: boolean): UserChanges {
@@ -51,6 +51,6 @@ export function createUser(data: UserCreate, confirmation: string, signal: Abort
 }
 export function patchUser(id: number, changes: UserChanges, signal: AbortSignal) {
   if (!Object.keys(changes).length || Object.keys(changes).some(key => !['role', 'is_active'].includes(key)) ||
-      ('role' in changes && !['admin', 'data_steward', 'data_owner','data_manager'].includes(changes.role!)) || ('is_active' in changes && typeof changes.is_active !== 'boolean')) return Promise.reject(new AdminError('Cần ít nhất một thay đổi hợp lệ.', 422))
+      ('role' in changes && !['admin', 'data_steward', 'data_owner', 'data_manager', 'viewer'].includes(changes.role!)) || ('is_active' in changes && typeof changes.is_active !== 'boolean')) return Promise.reject(new AdminError('Cần ít nhất một thay đổi hợp lệ.', 422))
   return send<AdminUser>(`/${id}`, { method: 'PATCH', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(changes) }, true)
 }

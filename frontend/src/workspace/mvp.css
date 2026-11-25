@@ -163,7 +163,8 @@
 .mvp-shell .mvp-hbar-fill.is-pending{background:linear-gradient(90deg,#fbbf24,#f59e0b)}
 
 /* Pill Badges có status dot và màu pastel tương phản rõ */
-.mvp-shell .mvp-status-pill{display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border-radius:999px;font-size:13px;font-weight:600;line-height:1.35;width:fit-content}
+.mvp-shell .mvp-status-pill{display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border-radius:999px;font-size:13px;font-weight:600;line-height:1.35;width:fit-content;white-space:nowrap;flex-shrink:0}
+.mvp-shell .badge{white-space:nowrap;flex-shrink:0}
 .mvp-shell .mvp-status-dot{width:7px;height:7px;flex:0 0 7px;border-radius:999px;background:currentColor}
 .mvp-shell .mvp-status-pill-success{background:rgba(16,185,129,.14);color:#047857;border:1px solid rgba(16,185,129,.28)}
 .mvp-shell .mvp-status-pill-danger{background:rgba(239,68,68,.14);color:#b91c1c;border:1px solid rgba(239,68,68,.28)}
@@ -250,4 +251,145 @@
 @media(prefers-reduced-motion:reduce){
  .mvp-shell .mvp-page-transition,.mvp-shell .mvp-tab-transition,.mvp-skeleton-line{animation:none !important}
  .mvp-shell .mvp-kpi-card,.mvp-shell .mvp-chart-card,.mvp-shell .button,.mvp-shell tbody tr,.mvp-shell .mvp-kpi-bar-fill,.mvp-shell .mvp-hbar-fill,.mvp-shell .mvp-donut-seg{transition:none !important;transform:none !important}
+}
+
+/* UI-12: Điều hướng ngang (Top Nav), Không gian làm việc theo ngữ cảnh, In-place Slide-over Drawer & Vá UX25-01..06 */
+.mvp-shell.mvp-topnav-layout{display:block;min-height:100vh;overflow-x:hidden}
+.mvp-shell.mvp-topnav-layout .workspace-main{display:flex;flex-direction:column;min-height:100vh;width:100%;max-width:100%}
+.mvp-shell .mvp-top-header{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 24px;min-height:58px;background:#102a46;color:#fff;border-bottom:1px solid rgba(255,255,255,.1);box-shadow:0 4px 16px rgba(10,24,40,.14);flex-wrap:nowrap}
+[data-theme="dark"] .mvp-shell .mvp-top-header{background:#0b1727;border-bottom-color:rgba(148,163,184,.18)}
+[data-theme="soft"] .mvp-shell .mvp-top-header{background:#183632;border-bottom-color:rgba(255,255,255,.12)}
+
+.mvp-shell .mvp-header-left{display:flex;align-items:center;gap:18px;min-width:0;flex:1}
+.mvp-shell .mvp-brand{display:inline-flex;align-items:center;gap:10px;color:#fff !important;text-decoration:none;font-size:15px;font-weight:700;white-space:nowrap;flex-shrink:0}
+.mvp-shell .mvp-brand-icon{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(37,99,235,.4)}
+
+.mvp-shell .mvp-header-nav-wrap{display:flex;align-items:center;gap:6px;min-width:0}
+.mvp-shell .mvp-top-nav{display:flex;align-items:center;gap:6px}
+.mvp-shell .mvp-top-header .nav-item{display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:9px;color:rgba(241,245,249,.88);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap;background:transparent;border:0;cursor:pointer;transition:background-color 140ms ease,color 140ms ease}
+.mvp-shell .mvp-top-header .nav-item:hover{background:rgba(255,255,255,.1);color:#fff}
+.mvp-shell .mvp-top-header .nav-item.active{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;box-shadow:0 3px 10px rgba(37,99,235,.35)}
+
+.mvp-shell .mvp-admin-group{position:relative;margin-top:0}
+.mvp-shell .mvp-admin-dropdown{position:absolute;top:calc(100% + 8px);left:0;min-width:190px;padding:6px;border-radius:12px;background:#132f4c;border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 28px rgba(10,24,40,.35);display:none;flex-direction:column;gap:4px;z-index:70;margin-top:0}
+.mvp-shell .mvp-admin-group.is-open .mvp-admin-dropdown,
+.mvp-shell .mvp-admin-group:focus-within .mvp-admin-dropdown{display:flex}
+.mvp-shell .mvp-admin-dropdown .nav-item{width:100%;justify-content:flex-start;padding:9px 12px}
+
+.mvp-shell .mvp-header-right{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.mvp-shell .mvp-top-header .theme-trigger{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);color:#f8fafc;padding:6px 11px;border-radius:9px}
+.mvp-shell .mvp-top-header .theme-trigger:hover{background:rgba(255,255,255,.16)}
+.mvp-shell .mvp-top-header .theme-trigger small{color:#bfdbfe;font-weight:600}
+
+.mvp-shell .mvp-header-user{display:inline-flex;align-items:center;gap:9px;padding:5px 11px 5px 6px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.13)}
+.mvp-shell .mvp-header-user .mvp-user-avatar{width:30px;height:30px;flex:0 0 30px;border-radius:8px;font-size:13px}
+.mvp-shell .mvp-header-user .mvp-user-meta{display:flex;align-items:center;gap:7px;flex-direction:row}
+.mvp-shell .mvp-header-user .mvp-user-meta strong{font-size:13px;color:#fff;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mvp-shell .mvp-logout-btn{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);color:#fff;padding:7px 12px;border-radius:9px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.mvp-shell .mvp-logout-btn:hover:not(:disabled){background:rgba(239,68,68,.25);border-color:rgba(248,113,113,.45);color:#fff}
+
+/* Tối ưu mật độ Dashboard để bảng Đợt cần xử lý hiển thị sớm ở 1366x900 */
+.mvp-shell.mvp-topnav-layout .mvp-content{max-width:1440px;width:100%;box-sizing:border-box;margin:0 auto;padding:14px 24px 24px;gap:10px}
+.mvp-shell.mvp-topnav-layout .mvp-page-transition{gap:10px}
+.mvp-shell.mvp-topnav-layout .page-title{margin-bottom:0;padding:0;align-items:center}
+.mvp-shell.mvp-topnav-layout .page-title h1{font-size:21px;line-height:1.25;margin:0}
+.mvp-shell.mvp-topnav-layout .page-title p{margin:2px 0 0;font-size:13px}
+.mvp-shell.mvp-topnav-layout .mvp-kpi-card{padding:11px 14px;gap:5px;border-radius:12px}
+.mvp-shell.mvp-topnav-layout .mvp-kpi-card strong{font-size:21px;line-height:1.15}
+.mvp-shell.mvp-topnav-layout .mvp-kpi-icon{width:30px;height:30px;flex:0 0 30px;border-radius:8px}
+.mvp-shell.mvp-topnav-layout .mvp-kpi-note{margin:0;font-size:12.5px;line-height:1.35}
+.mvp-shell.mvp-topnav-layout .mvp-charts-grid{gap:12px}
+.mvp-shell.mvp-topnav-layout .mvp-chart-card{padding:10px 14px;border-radius:12px}
+.mvp-shell.mvp-topnav-layout .mvp-chart-header{margin-bottom:6px}
+.mvp-shell.mvp-topnav-layout .mvp-chart-header h2{font-size:14px}
+.mvp-shell.mvp-topnav-layout .mvp-donut-layout{gap:14px}
+.mvp-shell.mvp-topnav-layout .mvp-donut-wrap{width:76px;height:76px;flex:0 0 76px}
+.mvp-shell.mvp-topnav-layout .mvp-donut-center strong{font-size:14px}
+.mvp-shell.mvp-topnav-layout .mvp-donut-center small{font-size:11px}
+.mvp-shell.mvp-topnav-layout .mvp-donut-legend{gap:6px}
+.mvp-shell.mvp-topnav-layout .mvp-legend-list{gap:3px}
+.mvp-shell.mvp-topnav-layout .mvp-legend-list li{font-size:13px}
+.mvp-shell.mvp-topnav-layout .mvp-hbar-list{gap:4px}
+.mvp-shell.mvp-topnav-layout .mvp-hbar-item{gap:2px}
+.mvp-shell.mvp-topnav-layout .mvp-hbar-meta{font-size:13px}
+.mvp-shell.mvp-topnav-layout .mvp-hbar-track{height:5px}
+
+/* Breadcrumb đầy đủ & Compact Context Strip cho Đợt dữ liệu */
+.mvp-shell .mvp-breadcrumb{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13.5px;color:var(--text-muted,#64748b);margin:0}
+.mvp-shell .mvp-breadcrumb a{color:var(--primary,#2563eb);text-decoration:none;font-weight:600}
+.mvp-shell .mvp-breadcrumb a:hover{text-decoration:underline}
+.mvp-shell .mvp-breadcrumb strong{color:var(--text-primary,#0f172a);font-weight:700}
+[data-theme="dark"] .mvp-shell .mvp-breadcrumb a{color:#93c5fd}
+[data-theme="dark"] .mvp-shell .mvp-breadcrumb strong{color:#f8fafc}
+
+.mvp-shell .mvp-batch-strip{padding:12px 18px;display:flex;flex-direction:column;gap:10px;border-radius:12px}
+.mvp-shell .mvp-strip-main{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 24px}
+.mvp-shell .mvp-strip-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mvp-shell .mvp-strip-heading h1{font-size:20px;margin:0;line-height:1.25}
+.mvp-shell .mvp-strip-items{display:flex;align-items:center;flex-wrap:wrap;gap:10px 24px}
+.mvp-shell .mvp-strip-item{display:flex;flex-direction:column;gap:1px}
+.mvp-shell .mvp-strip-item small{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted,#64748b)}
+.mvp-shell .mvp-strip-item strong{font-size:13.5px;color:var(--text-primary,#0f172a)}
+[data-theme="dark"] .mvp-shell .mvp-strip-item small{color:#cbd5e1}
+[data-theme="dark"] .mvp-shell .mvp-strip-item strong{color:#f8fafc}
+
+.mvp-shell .mvp-batch-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:4px 0}
+.mvp-shell .mvp-batch-toolbar .batch-tabs{margin:0}
+.mvp-shell .mvp-toolbar-action{margin-left:auto}
+
+/* UX25-06: Tách rõ ngữ cảnh xem lịch sử kết quả */
+.mvp-shell .mvp-result-context-bar{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:8px}
+.mvp-shell .mvp-result-context-title h2{margin:0 0 4px;font-size:17px}
+.mvp-shell .mvp-result-context-title p{margin:0;color:var(--text-muted,#64748b)}
+.mvp-shell .mvp-result-context-badges{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.mvp-shell .mvp-current-version-pill{display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;font-size:13px;font-weight:700;background:rgba(37,99,235,.12);color:#1d4ed8;border:1px solid rgba(37,99,235,.28);white-space:nowrap}
+[data-theme="dark"] .mvp-shell .mvp-current-version-pill{background:rgba(59,130,246,.22);color:#93c5fd;border-color:rgba(59,130,246,.4)}
+
+/* In-place Slide-over Drawer tại tab Kết quả (~440px) */
+.mvp-shell .mvp-results-split{display:flex;align-items:flex-start;gap:16px;width:100%;min-width:0}
+.mvp-shell .mvp-results-table-pane{flex:1 1 auto;min-width:0;width:100%}
+.mvp-shell .mvp-violation-drawer{flex:0 0 440px;width:440px;max-width:100%;position:sticky;top:70px;max-height:calc(100vh - 86px);display:flex;flex-direction:column;border-radius:12px;box-shadow:0 12px 32px -8px rgba(15,23,42,.18);border:1px solid var(--border-default,#cbd5e1);overflow:hidden;animation:mvpDrawerSlideIn 160ms ease-out}
+@keyframes mvpDrawerSlideIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
+.mvp-shell .mvp-drawer-header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border-subtle,#e2e8f0);background:var(--bg-surface-muted,rgba(241,245,249,.6))}
+.mvp-shell .mvp-drawer-title{min-width:0;flex:1}
+.mvp-shell .mvp-drawer-title h2{margin:0;font-size:16px}
+.mvp-shell .mvp-drawer-title p{margin:2px 0 0;font-size:12.5px;color:var(--text-muted,#64748b)}
+.mvp-shell .mvp-drawer-back{display:none}
+.mvp-shell .mvp-drawer-body{padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
+.mvp-shell .mvp-drawer-section{padding-bottom:14px;border-bottom:1px solid var(--border-subtle,#e2e8f0)}
+.mvp-shell .mvp-drawer-section h3,.mvp-shell .mvp-drawer-section h4{margin:0 0 8px;font-size:14.5px}
+.mvp-shell .mvp-drawer-reason-form{padding:12px;border-radius:10px;background:var(--bg-surface-muted,rgba(241,245,249,.7));border:1px solid var(--border-subtle,#cbd5e1)}
+
+.mvp-shell .violation-list tbody tr{cursor:pointer}
+.mvp-shell .violation-list tbody tr.mvp-row-active{background-color:rgba(37,99,235,.12) !important;outline:2px solid var(--primary,#2563eb);outline-offset:-2px}
+.mvp-shell .violation-list tbody tr.mvp-row-highlighted{background-color:rgba(245,158,11,.12) !important;box-shadow:inset 4px 0 0 #f59e0b}
+[data-theme="dark"] .mvp-shell .violation-list tbody tr.mvp-row-active{background-color:rgba(59,130,246,.22) !important}
+[data-theme="dark"] .mvp-shell .violation-list tbody tr.mvp-row-highlighted{background-color:rgba(245,158,11,.18) !important}
+
+/* Tablet & Mobile (<= 768px): Menu thả gọn trên header, Drawer phủ toàn vùng làm việc, Bảng Các đợt dạng thẻ 2 tầng gọn gàng (UX25-02) */
+@media(max-width:768px){
+ .mvp-shell .mvp-top-header{padding:8px 14px;gap:8px}
+ .mvp-shell .mvp-top-header .mobile-menu{display:inline-flex;color:#fff;border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.08);padding:7px 9px}
+ .mvp-shell .mvp-header-nav-wrap{display:none;position:fixed;top:56px;left:0;right:0;z-index:65;background:#102a46;padding:12px 16px 16px;flex-direction:column;align-items:stretch;gap:8px;border-bottom:1px solid rgba(255,255,255,.15);box-shadow:0 12px 24px rgba(10,24,40,.35)}
+ .mvp-shell .mvp-header-nav-wrap.is-open{display:flex}
+ .mvp-shell .mvp-top-nav{flex-direction:column;align-items:stretch;width:100%}
+ .mvp-shell .mvp-top-header .nav-item{width:100%;justify-content:flex-start;padding:10px 12px}
+ .mvp-shell .mvp-admin-group{width:100%}
+ .mvp-shell .mvp-admin-dropdown{position:static;display:flex;background:rgba(255,255,255,.05);border:0;box-shadow:none;padding:4px 0 0 12px;min-width:0}
+ .mvp-shell .mvp-header-user .mvp-user-meta strong,.mvp-shell .mvp-logout-label{display:none}
+ .mvp-shell .mvp-header-right{gap:6px}
+ .mvp-shell.mvp-topnav-layout .mvp-content{padding:12px 14px 20px}
+
+ /* Drawer phủ toàn chiều ngang vùng làm việc kèm nút ← Quay lại danh sách */
+ .mvp-shell .mvp-results-split.has-drawer .mvp-results-table-pane{display:none}
+ .mvp-shell .mvp-violation-drawer{flex:1 1 100%;width:100%;position:static;max-height:none}
+ .mvp-shell .mvp-drawer-back{display:inline-flex;align-items:center;gap:4px;font-weight:600}
+
+ /* UX25-02: Bảng Các đợt ở <= 768px hiển thị dạng thẻ 2 tầng gọn gàng, badge không vỡ chữ dọc, nút hành động nằm trọn trong màn hình */
+ .mvp-shell .mvp-batches-table,.mvp-shell .mvp-work-table{min-width:0 !important;width:100% !important}
+ .mvp-shell .mvp-batches-table thead,.mvp-shell .mvp-work-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ .mvp-shell .mvp-batches-table tbody tr,.mvp-shell .mvp-work-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:12px 14px;border-bottom:1px solid var(--border-default,#cbd5e1);align-items:center}
+ .mvp-shell .mvp-batches-table tbody td,.mvp-shell .mvp-work-table tbody td{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:0;border:0;min-width:0}
+ .mvp-shell .mvp-batches-table tbody td[data-label]::before,.mvp-shell .mvp-work-table tbody td[data-label]::before{content:attr(data-label);font-size:11px;font-weight:600;text-transform:uppercase;color:var(--text-muted,#64748b)}
+ .mvp-shell .mvp-batches-table tbody td:last-child,.mvp-shell .mvp-work-table tbody td:last-child{grid-column:1 / -1;flex-direction:row;justify-content:flex-end;padding-top:4px}
 }

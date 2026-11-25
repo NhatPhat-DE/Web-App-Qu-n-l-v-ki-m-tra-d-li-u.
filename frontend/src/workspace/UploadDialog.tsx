@@ -113,23 +113,19 @@ export default function UploadDialog({
   const steps = dataset ? ['Chọn file CSV', 'Xem trước & lưu', 'Hoàn tất'] : ['Thông tin bộ dữ liệu', 'Chọn file CSV', 'Xem trước & lưu', 'Hoàn tất']
   const displayedStep = dataset ? step - 1 : step
 
-  const dialogTitle = result ? `Phiên bản v${result.version} đã sẵn sàng` : pending ? 'Kiểm tra kết quả tải CSV' : targetBatch
+  const dialogTitle = result ? `Phiên bản v${result.version} đã sẵn sàng` : pending ? 'Kiểm tra kết quả nộp CSV' : targetBatch || dataset
     ? isFirstVersion
-      ? `Tải file đầu tiên cho đợt "${targetBatch!.name}" (v1)`
-      : `Tải bản đã sửa cho đợt "${targetBatch!.name}" (v${targetBatch!.version_count + 1})`
-    : dataset
-    ? isFirstVersion
-      ? 'Tải file CSV đầu tiên'
-      : 'Tải phiên bản mới'
+      ? 'Nộp CSV đầu tiên'
+      : 'Nộp bản đã sửa'
     : 'Tạo bộ dữ liệu'
 
-  const dialogDesc = result ? `Phiên bản v${result.version} đã lưu gồm ${number(result.rowCount)} bản ghi. Chọn bước tiếp theo.` : pending ? 'Phản hồi tải file chưa được xác nhận. Kiểm tra phiên bản trên máy chủ trước khi quyết định gửi yêu cầu mới.' : targetBatch
+  const dialogDesc = result ? `Phiên bản v${result.version} đã lưu gồm ${number(result.rowCount)} bản ghi. Chọn bước tiếp theo.` : pending ? 'Phản hồi nộp file chưa được xác nhận. Kiểm tra phiên bản trên máy chủ trước khi quyết định gửi yêu cầu mới.' : targetBatch
     ? isFirstVersion
-      ? `Đợt: ${targetBatch!.name}. File đầu tiên sẽ tạo phiên bản v1 và nhận diện cột dữ liệu.`
-      : `Đợt: ${targetBatch!.name}. Tải file đã sửa bên ngoài để tạo phiên bản tiếp theo trong đợt này.`
+      ? `Đợt: ${targetBatch!.name} (v1). File đầu tiên sẽ tạo phiên bản v1 và nhận diện cột dữ liệu.`
+      : `Đợt: ${targetBatch!.name} (v${targetBatch!.version_count + 1}). Nộp file đã sửa bên ngoài để tạo phiên bản tiếp theo trong đợt này.`
     : dataset
     ? isFirstVersion
-      ? `Bộ dữ liệu: ${dataset.name}. Tải file CSV đầu tiên để tạo phiên bản v1 và nhận diện cột.`
+      ? `Bộ dữ liệu: ${dataset.name}. Nộp file CSV đầu tiên để tạo phiên bản v1 và nhận diện cột.`
       : `Bộ dữ liệu: ${dataset.name}. Phiên bản cũ luôn được giữ lại.`
     : 'Bắt đầu với thông tin mô tả và file CSV đầu tiên.'
 
