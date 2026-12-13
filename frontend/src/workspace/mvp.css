@@ -349,16 +349,45 @@
 .mvp-shell .mvp-version-pill,.mvp-shell .mvp-current-version-pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:600;background:rgba(100,116,139,.12);color:#334155;border:1px solid rgba(100,116,139,.24);white-space:nowrap}
 [data-theme="dark"] .mvp-shell .mvp-version-pill,[data-theme="dark"] .mvp-shell .mvp-current-version-pill{background:rgba(148,163,184,.18);color:#e2e8f0;border-color:rgba(148,163,184,.32)}
 
-/* UI-Final: Compact Results tab, Export dropdown, Overlay Drawer, Compare */
-.mvp-shell .mvp-result-compact-bar{padding:12px 16px;border-radius:12px;display:flex;flex-direction:column;gap:10px;overflow:visible;position:relative;z-index:20}
-.mvp-shell .mvp-result-compact-main{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px}
-.mvp-shell .mvp-result-compact-title{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
-.mvp-shell .mvp-result-compact-title h2{margin:0;font-size:16px;font-weight:700;color:var(--text-primary,#0f172a)}
-.mvp-shell .mvp-pf-run-select{height:32px;padding:0 10px;font-size:12.5px;border-radius:8px;max-width:240px}
-.mvp-shell .mvp-result-metrics-strip{display:flex;align-items:center;flex-wrap:wrap;gap:8px 22px;font-size:13.5px;color:var(--text-muted,#475569)}
-.mvp-shell .mvp-result-metrics-strip strong{color:var(--text-primary,#0f172a)}
-.mvp-shell .mvp-result-metrics-strip strong.is-err{color:#b91c1c}
-.mvp-shell .mvp-result-metrics-strip strong.is-ok{color:#047857}
+/* UI-Final: Compact Results tab with Donut + 4 large KPIs, Export dropdown, Overlay Drawer, Compare */
+.mvp-shell .mvp-result-compact-bar{padding:14px 18px;border-radius:12px;display:flex;flex-direction:column;gap:10px;overflow:visible;position:relative;z-index:20}
+.mvp-shell .mvp-result-summary-layout{display:grid;grid-template-columns:minmax(290px,1.25fr) minmax(380px,1.75fr) auto;gap:14px 22px;align-items:center}
+.mvp-shell .mvp-result-donut-col{display:flex;align-items:center;gap:14px;min-width:0}
+.mvp-shell .mvp-result-donut-box{position:relative;width:76px;height:76px;flex:0 0 76px;display:inline-flex;align-items:center;justify-content:center}
+.mvp-shell .mvp-result-donut-svg{transform:rotate(-90deg);display:block}
+.mvp-shell .mvp-result-donut-track{fill:none;stroke:var(--border-subtle,#e2e8f0);stroke-width:8}
+.mvp-shell .mvp-result-donut-arc{fill:none;stroke-width:8;stroke-linecap:butt;transition:stroke-dasharray 260ms ease}
+.mvp-shell .mvp-result-donut-arc.is-pass{stroke:#10b981}
+.mvp-shell .mvp-result-donut-arc.is-fail{stroke:#ef4444}
+.mvp-shell .mvp-result-donut-center{position:absolute;font-size:15px;font-weight:800;color:var(--text-primary,#0f172a);letter-spacing:-.02em}
+.mvp-shell .mvp-result-donut-center.is-ok{color:#047857}
+.mvp-shell .mvp-result-donut-info{display:flex;flex-direction:column;gap:5px;min-width:0}
+.mvp-shell .mvp-result-compact-title{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.mvp-shell .mvp-result-compact-title h2{margin:0;font-size:15px;font-weight:700;color:var(--text-primary,#0f172a);line-height:1.25}
+.mvp-shell .mvp-pf-run-select{height:30px;padding:0 8px;font-size:12px;border-radius:7px;max-width:220px}
+.mvp-shell .mvp-result-donut-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--text-muted,#475569)}
+.mvp-shell .mvp-result-donut-legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.mvp-shell .mvp-result-donut-legend strong{color:var(--text-primary,#0f172a)}
+.mvp-shell .mvp-result-donut-legend .mvp-legend-dot{width:8px;height:8px;border-radius:999px;display:inline-block}
+.mvp-shell .mvp-result-donut-legend .mvp-legend-dot.is-pass{background:#10b981}
+.mvp-shell .mvp-result-donut-legend .mvp-legend-dot.is-fail{background:#ef4444}
+.mvp-shell .mvp-result-hist-inline{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.mvp-shell .mvp-result-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px;padding-left:18px;border-left:1px solid var(--border-subtle,#e2e8f0)}
+.mvp-shell .mvp-result-kpi-item{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mvp-shell .mvp-result-kpi-item small{font-size:12px;font-weight:600;color:var(--text-muted,#64748b);white-space:nowrap}
+.mvp-shell .mvp-result-kpi-item strong{font-size:24px;font-weight:800;line-height:1.15;letter-spacing:-.02em;color:var(--text-primary,#0f172a)}
+.mvp-shell .mvp-result-kpi-item strong.is-err{color:#dc2626}
+.mvp-shell .mvp-result-kpi-item strong.is-warn{color:#d97706}
+.mvp-shell .mvp-result-kpi-item strong.is-ok{color:#047857}
+.mvp-shell .mvp-result-export-col{display:flex;align-items:center;justify-content:flex-end}
+[data-theme="dark"] .mvp-shell .mvp-result-donut-track{stroke:rgba(148,163,184,.24)}
+[data-theme="dark"] .mvp-shell .mvp-result-donut-center,[data-theme="dark"] .mvp-shell .mvp-result-donut-legend strong,[data-theme="dark"] .mvp-shell .mvp-result-kpi-item strong{color:#f8fafc}
+[data-theme="dark"] .mvp-shell .mvp-result-donut-center.is-ok,[data-theme="dark"] .mvp-shell .mvp-result-kpi-item strong.is-ok{color:#6ee7b7}
+[data-theme="dark"] .mvp-shell .mvp-result-kpi-item strong.is-err{color:#fca5a5}
+[data-theme="dark"] .mvp-shell .mvp-result-kpi-item strong.is-warn{color:#fcd34d}
+[data-theme="dark"] .mvp-shell .mvp-result-kpi-grid{border-left-color:rgba(148,163,184,.22)}
+@media(max-width:1100px){.mvp-shell .mvp-result-summary-layout{grid-template-columns:1fr auto}.mvp-shell .mvp-result-kpi-grid{grid-column:1 / -1;padding-left:0;border-left:0;padding-top:10px;border-top:1px solid var(--border-subtle,#e2e8f0)}}
+@media(max-width:768px){.mvp-shell .mvp-result-summary-layout{grid-template-columns:1fr}.mvp-shell .mvp-result-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mvp-shell .mvp-result-export-col{justify-content:flex-start}}
 .mvp-shell .mvp-export-dropdown{position:relative;display:inline-block;z-index:30}
 .mvp-shell .mvp-export-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:205px;padding:6px;border-radius:10px;background:var(--bg-surface,#ffffff);border:1px solid var(--border-default,#cbd5e1);box-shadow:0 12px 28px -6px rgba(15,23,42,.2);z-index:42;display:flex;flex-direction:column;gap:2px}
 .mvp-shell .mvp-export-menu button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 10px;border:0;border-radius:7px;background:transparent;color:var(--text-primary,#0f172a);font-size:13px;font-weight:500;cursor:pointer}

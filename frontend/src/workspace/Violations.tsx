@@ -227,10 +227,16 @@ export default function ViolationList({ dataset, run, userRole, userId, minimal=
     return null
   }, [minimal, clean, run.is_current, run.run_id, dataset.id, batchRuns.length])
   const fmtViPct = (value: number) => `${value.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`
+  const fmtDonutPct = (value: number) => `${value.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`
   const totalRowsCount = run.total_rows ?? 0
   const errorRowCount = run.error_row_count ?? 0
+  const cleanRowCount = Math.max(0, totalRowsCount - errorRowCount)
   const violationCount = run.violation_count ?? 0
-  const passRate = totalRowsCount > 0 ? Math.max(0, ((totalRowsCount - errorRowCount) / totalRowsCount) * 100) : 100
+  const errorRate = totalRowsCount > 0 ? (errorRowCount / totalRowsCount) * 100 : 0
+  const passRate = totalRowsCount > 0 ? Math.max(0, 100 - errorRate) : 100
+  const donutCirc = 2 * Math.PI * 31
+  const passArc = (passRate / 100) * donutCirc
+  const failArc = (errorRate / 100) * donutCirc
   const extraFilterCount = [type, column, rule, row, search.trim()].filter(Boolean).length
   const statusPillMeta = (st?: string) => {
     if (st === 'RESOLVED') return { tone: 'success', label: 'Đã đóng' }
@@ -265,32 +271,78 @@ export default function ViolationList({ dataset, run, userRole, userId, minimal=
   if (minimal) {
     return <div className="mvp-results-minimal form-stack">
       <section className="panel mvp-result-compact-bar" aria-label="Tóm tắt kết quả kiểm tra">
-        <div className="mvp-result-compact-main">
-          <div className="mvp-result-compact-title">
-            <h2>{runLabel(run)} · Phiên bản v{run.version_number}</h2>
-            {batchRuns.length > 1 && onSelectRun && (
-              <select className="mvp-pf-run-select" aria-label="Chọn nhanh lần kiểm tra" value={run.run_id} onChange={e => onSelectRun(Number(e.target.value))}>
-                {batchRuns.map(r => (
-                  <option key={r.run_id} value={r.run_id}>
-                    {runLabel(r)} · v{r.version_number}{currentVersionNumber === r.version_number ? ' (Hiện hành)' : ''}
-                  </option>
-                ))}
-              </select>
-            )}
-            {!run.is_current && currentVersionNumber != null && (
-              <span className="mvp-version-pill">Bản lịch sử v{run.version_number} (hiện hành: v{currentVersionNumber})</span>
-            )}
-            {onViewLatest && currentVersionNumber != null && (
-              <Button tone="ghost" onClick={onViewLatest}>Xem v{currentVersionNumber}</Button>
-            )}
+        <div className="mvp-result-summary-layout">
+          <div className="mvp-result-donut-col">
+            <div className="mvp-result-donut-box">
+              <svg viewBox="0 0 80 80" width="76" height="76" className="mvp-result-donut-svg" role="img" aria-label={`Đạt chuẩn ${fmtViPct(passRate)}, Vi phạm ${fmtViPct(errorRate)}`}>
+                <circle cx="40" cy="40" r="31" className="mvp-result-donut-track" />
+                {passRate > 0 && (
+                  <circle
+                    cx="40" cy="40" r="31"
+                    className="mvp-result-donut-arc is-pass"
+                    strokeDasharray={`${passArc} ${donutCirc}`}
+                    strokeDashoffset="0"
+                  />
+                )}
+                {errorRate > 0 && (
+                  <circle
+                    cx="40" cy="40" r="31"
+                    className="mvp-result-donut-arc is-fail"
+                    strokeDasharray={`${failArc} ${donutCirc}`}
+                    strokeDashoffset={-passArc}
+                  />
+                )}
+              </svg>
+              <span className={`mvp-result-donut-center ${clean ? 'is-ok' : ''}`}>{fmtDonutPct(passRate)}</span>
+            </div>
+            <div className="mvp-result-donut-info">
+              <div className="mvp-result-compact-title">
+                <h2>{runLabel(run)} · Phiên bản v{run.version_number}</h2>
+                {batchRuns.length > 1 && onSelectRun && (
+                  <select className="mvp-pf-run-select" aria-label="Chọn nhanh lần kiểm tra" value={run.run_id} onChange={e => onSelectRun(Number(e.target.value))}>
+                    {batchRuns.map(r => (
+                      <option key={r.run_id} value={r.run_id}>
+                        {runLabel(r)} · v{r.version_number}{currentVersionNumber === r.version_number ? ' (Hiện hành)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+              <div className="mvp-result-donut-legend">
+                <span><i className="mvp-legend-dot is-pass" aria-hidden="true" />Đạt: <strong>{number(cleanRowCount)}</strong> dòng ({fmtViPct(passRate)})</span>
+                <span><i className="mvp-legend-dot is-fail" aria-hidden="true" />Vi phạm: <strong>{number(errorRowCount)}</strong> dòng ({fmtViPct(errorRate)})</span>
+              </div>
+              {!run.is_current && currentVersionNumber != null && (
+                <div className="mvp-result-hist-inline">
+                  <span className="mvp-version-pill">Bản lịch sử v{run.version_number} (hiện hành: v{currentVersionNumber})</span>
+                  {onViewLatest && <Button tone="ghost" onClick={onViewLatest}>Xem v{currentVersionNumber}</Button>}
+                </div>
+              )}
+            </div>
           </div>
-          {exportDropdown}
-        </div>
-        <div className="mvp-result-metrics-strip">
-          <span>Bản ghi: <strong>{number(totalRowsCount)}</strong></span>
-          <span>Dòng vi phạm: <strong className={errorRowCount > 0 ? 'is-err' : ''}>{number(errorRowCount)}</strong></span>
-          <span>Lượt vi phạm: <strong>{number(violationCount)}</strong></span>
-          <span>Tỷ lệ đạt: <strong className={clean ? 'is-ok' : ''}>{fmtViPct(passRate)}</strong></span>
+
+          <div className="mvp-result-kpi-grid" aria-label="Chỉ số kết quả kiểm tra">
+            <div className="mvp-result-kpi-item">
+              <small>Tổng bản ghi</small>
+              <strong>{number(totalRowsCount)}</strong>
+            </div>
+            <div className="mvp-result-kpi-item">
+              <small>Dòng vi phạm</small>
+              <strong className={errorRowCount > 0 ? 'is-err' : 'is-ok'}>{number(errorRowCount)}</strong>
+            </div>
+            <div className="mvp-result-kpi-item">
+              <small>Lượt vi phạm</small>
+              <strong className={violationCount > 0 ? 'is-warn' : ''}>{number(violationCount)}</strong>
+            </div>
+            <div className="mvp-result-kpi-item">
+              <small>Tỷ lệ đạt chuẩn</small>
+              <strong className={passRate === 100 ? 'is-ok' : passRate >= 80 ? 'is-warn' : 'is-err'}>{fmtViPct(passRate)}</strong>
+            </div>
+          </div>
+
+          <div className="mvp-result-export-col">
+            {exportDropdown}
+          </div>
         </div>
         {run.rules_changed && <Notice kind="warning">Kết quả dùng bộ quy tắc cũ; không đưa vào KPI hiện tại.</Notice>}
         {exportError && <Notice kind="error">{exportError}</Notice>}
