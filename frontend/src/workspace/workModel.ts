@@ -16,7 +16,7 @@ export interface BatchDashboardData {
   total_rows:number;violated_rows_count:number;total_violations_count:number;violation_rate:string|null
 }
 export const businessLabels:Record<string,string>={RECEIVING:'Đang tiếp nhận',PROCESSING:'Đang xử lý',COMPLETED:'Đã chốt đợt',UNKNOWN:'Chưa có trạng thái'}
-export const qualityLabels:Record<string,string>={NO_FILE:'Chưa có file',UNCHECKED:'Chưa kiểm tra',STALE:'Cấu hình đã đổi — cần kiểm tra lại',HAS_ERRORS:'Có dòng vi phạm',PASSED:'Đạt quy tắc hiện tại',RUNNING:'Đang kiểm tra',FAILED:'Lỗi kỹ thuật'}
+export const qualityLabels:Record<string,string>={NO_FILE:'Chưa có tệp',UNCHECKED:'Chưa kiểm tra',STALE:'Cấu hình đã đổi — cần kiểm tra lại',HAS_ERRORS:'Có vi phạm',PASSED:'Đạt chuẩn',RUNNING:'Đang kiểm tra',FAILED:'Lỗi kỹ thuật'}
 export const boards=[
   {id:'intake',label:'Tiếp nhận',tab:'intake',hint:'File đầu tiên hoặc bản sửa cần tiếp nhận'},
   {id:'setup',label:'Thiết lập kiểm tra',tab:'rules',hint:'Quy tắc, khóa nhận diện và phạm vi xử lý'},
