@@ -63,8 +63,8 @@ def test_populated_downgrade_preserves_metadata_logs_and_viewer(isolated_databas
     with isolated_database.begin() as c:c.execute(text("INSERT INTO users(username,password_hash,role) VALUES('retained_viewer','not-a-login','viewer')"))
     before=snapshot(isolated_database)
     cfg=Config(str(ROOT/'backend/alembic.ini'))
-    command.downgrade(cfg,'-1')
-    assert snapshot(isolated_database)==before
+    command.downgrade(cfg,'0016')
+    assert snapshot(isolated_database,before)==before
     with isolated_database.connect() as c:assert c.execute(text('SELECT version_num FROM alembic_version')).scalar_one()=='0016'
     command.upgrade(cfg,'head')
     assert snapshot(isolated_database)==before
@@ -102,19 +102,25 @@ def test_field_rule_crud_audit_and_status_history(isolated_database):
             for table in ['dataset_columns','quality_rules']:
                 assert {'CREATE','UPDATE','DELETE'}<={x['action'] for x in rows if x['object_type']==table}
             assert all(x['user_id'] is not None for x in rows)
-        # Kiểm tra audit trạng thái bằng service cũ, không mở lại router workflow.
+        # Kiểm tra lịch sử trạng thái qua luồng xử lý sự cố thủ công hiện hành (manual_handling).
         seeded=seed_inventory(make_url(get_database_url()).database)
-        from app.services import issue_workflow as work
-        from app.models import User,DataIssue
+        from app.models import User,QualityViolation,QualityRun,IssueEvent
         from sqlalchemy import select
         with isolated_database.connect() as db:
             uid=db.execute(select(User.id).where(User.username=='test_admin')).scalar_one()
-        actor=dict(user_id=uid,username='test_admin',role='admin');sid=seeded['dataset_id'];bid=seeded['batch_ids'][1]
-        work.configure_identity(sid,['ma_hang'],actor);work.activate(sid,bid,actor)
-        item=work.issue_list(sid,bid)['items'][0]
-        work.change_issue(sid,bid,item['id'],'IN_PROGRESS','Đang kiểm tra tệp nguồn',item['status_revision'],actor)
+            v=db.execute(select(QualityViolation.id,QualityViolation.run_id).join(QualityRun).where(QualityRun.batch_id==seeded['batch_ids'][1]).order_by(QualityViolation.id)).first()
+        sid=seeded['dataset_id']
+        h_url=f'/api/datasets/{sid}/runs/{v.run_id}/violations/{v.id}/handling'
+        claimed=c.post(h_url+'/claim')
+        assert claimed.status_code==201,claimed.text
+        item=claimed.json()
+        reported=c.patch(h_url+'/status',json=dict(status='PENDING_RECHECK',note='Đã sửa nguồn',expected_revision=item['revision']))
+        assert reported.status_code==200,reported.text
+        resolved=c.patch(h_url+'/status',json=dict(status='RESOLVED',note='Đã thẩm định đóng sự cố',expected_revision=reported.json()['revision']))
+        assert resolved.status_code==200,resolved.text
         with isolated_database.connect() as db:
-            assert db.execute(text("SELECT count(*) FROM audit_logs WHERE object_type='data_issues' AND action='STATUS_CHANGE' AND object_id=:i AND user_id=:u"),dict(i=item['id'],u=uid)).scalar_one()>=1
+            actions=set(db.execute(select(IssueEvent.action).where(IssueEvent.issue_id==item['id'],IssueEvent.actor_id==uid)).scalars().all())
+            assert {'MANUAL_CLAIM','MANUAL_REPORTED','MANUAL_RESOLVED'}<=actions
 
 
 def test_real_viewer_owner_steward_permissions_and_audit_rollback(isolated_database):

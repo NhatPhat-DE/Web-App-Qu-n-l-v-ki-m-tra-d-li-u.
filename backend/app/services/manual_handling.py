@@ -3,11 +3,18 @@ from sqlalchemy import select,insert,update,func
 from app.models import DataIssue,IssueEvent,QualityViolation,QualityRun,DatasetVersion
 from app.services.quality_rules import rule_connection
 from app.services.quality_history import find_run
-from app.services.issue_workflow import reject,issue_event
+from app.services.csv_scope import reject
 from app.services.ownership import assert_dataset_owner
 
 PREFIX='manual-violation:'
 WRITERS={'admin','data_steward','data_owner'}
+
+
+def issue_event(c, issue_id, action, old, new, note, actor=None, run_id=None):
+    c.execute(insert(IssueEvent).values(
+        issue_id=issue_id, action=action, from_status=old, to_status=new, note=note, run_id=run_id,
+        actor_id=actor['user_id'] if actor else None, actor_label=actor['username'] if actor else 'SYSTEM',
+    ))
 
 
 def permission(actor):

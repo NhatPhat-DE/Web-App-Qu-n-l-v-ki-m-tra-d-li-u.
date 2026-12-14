@@ -12,7 +12,7 @@ export default function CreateDatasetDialog({
   onClose: () => void
   onCreated: (id: number) => void
 }) {
-  const [metadata, setMetadata] = useState({ name: '', description: '', source: '', owner: '' })
+  const [metadata, setMetadata] = useState({ name: '', description: '' })
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [apiError, setApiError] = useState('')
   const owners=useLoad(signal=>request<{id:number;username:string}[]>('/api/owners',signal),[])
@@ -39,12 +39,6 @@ export default function CreateDatasetDialog({
     if (metadata.description && metadata.description.length > 2000) {
       errors.description = 'Mô tả tối đa 2000 ký tự.'
     }
-    if (metadata.source && metadata.source.length > 200) {
-      errors.source = 'Nguồn / bộ phận tối đa 200 ký tự.'
-    }
-    if (metadata.owner && metadata.owner.length > 200) {
-      errors.owner = 'Người phụ trách tối đa 200 ký tự.'
-    }
 
     setFieldErrors(errors)
     return Object.keys(errors).length === 0
@@ -66,8 +60,6 @@ export default function CreateDatasetDialog({
         columns:schema.trim()?schema.split(/\r?\n/).map(name=>({name})):undefined,
         name: metadata.name.trim(),
         description: metadata.description.trim() || undefined,
-        source: metadata.source.trim() || undefined,
-        owner: metadata.owner.trim() || undefined,
       })
       guard.markSaved()
       onClose()

@@ -18,7 +18,7 @@ from test_dataset_import import isolated_database  # Reuse isolated PostgreSQL f
 def catalog_data(isolated_database):
     with isolated_database.begin() as connection:
         ids = [connection.execute(insert(Dataset).values(
-            name=f"dataset {index}", description="Mô tả", source="CSV", owner="Owner",
+            name=f"dataset {index}", description="Mô tả",
             created_at=datetime(2026, 1, 1, tzinfo=timezone.utc)).returning(Dataset.id)).scalar_one()
                for index in range(3)]
         dataset = ids[0]
@@ -47,7 +47,7 @@ def test_list_and_detail(catalog_data):
         first = client.get("/api/datasets?page_size=2").json()
         assert first["total"] == 3 and first["page"] == 1 and first["page_size"] == 2
         assert [item["id"] for item in first["items"]] == ids[:0:-1]
-        assert set(first["items"][0]) == {"id", "name", "description", "source", "owner", "owner_user_id", "owner_username", "data_classification", "created_at", "version_count", "batch_count"}
+        assert set(first["items"][0]) == {"id", "name", "description", "owner_user_id", "owner_username", "data_classification", "created_at", "version_count", "batch_count"}
         second = client.get("/api/datasets?page=2&page_size=2").json()
         assert [item["id"] for item in second["items"]] == [ids[0]]
         assert second["items"][0]["version_count"] == 2
@@ -57,7 +57,6 @@ def test_list_and_detail(catalog_data):
         assert response.status_code == 200
         detail = response.json()
         assert detail["name"] == "dataset 0" and detail["description"] == "Mô tả"
-        assert detail["source"] == "CSV" and detail["owner"] == "Owner"
         assert [column["name"] for column in detail["columns"]] == ["code", "note"]
         assert [column["position"] for column in detail["columns"]] == [1, 2]
         assert [version["id"] for version in detail["versions"]] == versions[::-1]
@@ -103,8 +102,7 @@ def test_read_database_unavailable(isolated_database, monkeypatch):
 def searchable_catalog(isolated_database):
     with isolated_database.begin() as c:
         for index, values in enumerate(SEARCH_FIXTURE, 1):
-            c.execute(insert(Dataset).values(id=index, **dict(zip(
-                ('name', 'description', 'source', 'owner'), values)),
+            c.execute(insert(Dataset).values(id=index, name=values[0], description=values[1],
                 created_at=datetime(2026, 1, 1, tzinfo=timezone.utc)))
             version = c.execute(insert(DatasetVersion).values(**current_version_values(c, dataset_id=index, version_number=1,
                 original_filename='FILE_NAME_ONLY.csv', file_size_bytes=10, row_count=1,
@@ -118,12 +116,12 @@ def searchable_catalog(isolated_database):
 def test_metadata_search_oracles(searchable_catalog):
     cases = [(None, list(range(24, 0, -1))), ('', list(range(24, 0, -1))),
         (dataset_catalog.SEARCH_WHITESPACE, list(range(24, 0, -1))),
-        ('kiểm kê', [1]), ('bán hàng', [21,8,7,6,3,2,1]), ('BÁN HÀNG', [21,8,7,6,3,2,1]),
-        ('  bán hàng  ', [21,8,7,6,3,2,1]), ('ban hang', [4]), ('hàng bán', [5]),
-        ('bán hàng POS', []), ('NGUYỄN AN', [19,3,1]), ('POS', [4,2]), ('100%', [9]),
+        ('kiểm kê', [1]), ('bán hàng', [21,6,3,2,1]), ('BÁN HÀNG', [21,6,3,2,1]),
+        ('  bán hàng  ', [21,6,3,2,1]), ('ban hang', [4]), ('hàng bán', [5]),
+        ('bán hàng POS', []), ('NGUYỄN AN', []), ('POS', []), ('100%', [9]),
         ('%', [22,9]), ('_', [23,10]), ('SKU_A', [10]), ("O'Brien", [11]), ("o'brien", [11]),
         ('đơn', [11]), ("' OR 1=1 --", []), ('!', [24]), ('!%', []), ('Giá + thuế', [20]),
-        ('NULL', [24,17]), ('null', [24,17]), ('café', [14,13]), ('Cafe\u0301', [14,13]),
+        ('NULL', [17]), ('null', [17]), ('café', [14,13]), ('Cafe\u0301', [14,13]),
         ('cafe', [12]), ('caf', [14,13,12]), ('Kho  A', [15]), ('Kho A', [16]),
         ('COLUMN_NAME_ONLY', []), ('COLUMN_DESC_ONLY', []), ('CELL_ONLY_TOKEN', []),
         ('FILE_NAME_ONLY', []), ('KHONG_CO_KET_QUA_987', []), ('X'*200, []), ('😀'*200, []),
@@ -149,7 +147,7 @@ def test_metadata_search_oracles(searchable_catalog):
 def test_search_pagination_and_literals(searchable_catalog):
     with TestClient(app) as client:
         for q,size,pages,total in [(None,20,[list(range(24,4,-1)),[4,3,2,1],[]],24),
-                ('bán hàng',3,[[21,8,7],[6,3,2],[1],[]],7), ('%',1,[[22],[9],[]],2)]:
+                ('bán hàng',3,[[21,6,3],[2,1],[]],5), ('%',1,[[22],[9],[]],2)]:
             for page,expected in enumerate(pages,1):
                 params={'page':page,'page_size':size}
                 if q is not None: params['q']=q
@@ -204,9 +202,9 @@ def test_search_repeatable_read_with_concurrent_writer(searchable_catalog,monkey
         return engine
     monkeypatch.setattr(dataset_catalog,'create_engine',instrumented)
     first=dataset_catalog.list_datasets(1,100,'bán hàng')
-    assert first['total']==7 and [r['id'] for r in first['items']]==[21,8,7,6,3,2,1]
+    assert first['total']==5 and [r['id'] for r in first['items']]==[21,6,3,2,1]
     second=dataset_catalog.list_datasets(1,100,'bán hàng')
-    assert second['total']==6 and [r['id'] for r in second['items']]==[21,8,7,6,3,1]
+    assert second['total']==4 and [r['id'] for r in second['items']]==[21,6,3,1]
 
 
 def test_search_access_and_safe_database_errors(isolated_database,monkeypatch):

@@ -6,7 +6,7 @@ from app.main import app
 
 
 def setup(c,classification='BUSINESS'):
-    ds=post(c,'/api/datasets',json={'name':'Reform fixture','data_classification':classification})['id']
+    ds=post(c,'/api/datasets',json={'name':f'Reform fixture {classification}','data_classification':classification})['id']
     batch=post(c,f'/api/datasets/{ds}/batches',json={'name':'Fixture batch'})['id']
     v=upload(c,ds,batch,b'code,amount\nA,1\nA,-1\nB,2')
     rule=post(c,f'/api/datasets/{ds}/batches/{batch}/rules',json=dict(name='Unique',rule_type='unique',columns=['code'],config={},is_active=True))

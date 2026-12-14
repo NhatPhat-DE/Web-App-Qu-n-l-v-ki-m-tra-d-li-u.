@@ -644,6 +644,24 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
                     </ul>
                   </div>
                 </div>
+                {kpiStats && (
+                  <div className="mvp-donut-footer" aria-label="Tóm tắt phạm vi đợt">
+                    <div className="mvp-donut-foot-item">
+                      <span>Tổng đợt</span>
+                      <strong>{number(donutTotal)} đợt</strong>
+                    </div>
+                    <div className="mvp-donut-foot-item">
+                      <span>Đã kiểm tra</span>
+                      <strong>{number(kpiStats.assessedBatches)} đợt</strong>
+                    </div>
+                    <div className="mvp-donut-foot-item">
+                      <span>Độ sạch dữ liệu</span>
+                      <strong className={kpiStats.rawErrorRate <= 5 ? 'is-good' : kpiStats.rawErrorRate <= 15 ? 'is-warn' : 'is-bad'}>
+                        {kpiStats.cleanRateText}
+                      </strong>
+                    </div>
+                  </div>
+                )}
               </article>
 
               {branchStats.length > 0 && (

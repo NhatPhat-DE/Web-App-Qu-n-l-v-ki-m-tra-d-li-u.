@@ -101,7 +101,7 @@ def export_report(dataset_id, run_id, *, limits=None):
         if run['status'] != 'completed':
             raise RunError(409, 'RUN_NOT_COMPLETED', 'Chỉ có thể xuất báo cáo khi lần chạy đã hoàn tất.')
         dataset = connection.execute(select(Dataset.id, Dataset.name, Dataset.description,
-            Dataset.source, Dataset.owner).where(Dataset.id == dataset_id)).mappings().one()
+            Dataset.owner_user_id).where(Dataset.id == dataset_id)).mappings().one()
         version = connection.execute(select(DatasetVersion.id, DatasetVersion.version_number, DatasetVersion.batch_id,
             DatasetVersion.original_filename, DatasetVersion.row_count, DatasetVersion.imported_at)
             .where(DatasetVersion.id == run['dataset_version_id'])).mappings().one()

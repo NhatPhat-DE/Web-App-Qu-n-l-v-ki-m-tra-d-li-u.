@@ -19,8 +19,6 @@ def test_dg101_create_dataset_metadata_only(isolated_database):
         body = {
             "name": "Danh sách khách hàng",
             "description": "Dữ liệu khách hàng từ phòng kinh doanh",
-            "source": "Phòng kinh doanh",
-            "owner": "Nhân viên phụ trách"
         }
         response = client.post(batch_rule_path(client, "/api/datasets"), json=body)
         assert response.status_code == 201
@@ -28,8 +26,6 @@ def test_dg101_create_dataset_metadata_only(isolated_database):
         assert "id" in data and isinstance(data["id"], int)
         assert data["name"] == body["name"]
         assert data["description"] == body["description"]
-        assert data["source"] == body["source"]
-        assert data["owner"] == body["owner"]
         assert "created_at" in data and "updated_at" in data
         assert datetime.fromisoformat(data["created_at"]) is not None
 
@@ -78,7 +74,7 @@ def test_dg101_access_control_and_csrf(isolated_database):
 def test_dg102_empty_dataset_state_across_apis(isolated_database):
     """5. Dataset mới không có phiên bản, cột hay lượt kiểm tra; các API phụ trợ trả lỗi an toàn."""
     with TestClient(app) as client:
-        create_res = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "Dataset Rỗng", "source": "Finance"}).json()
+        create_res = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "Dataset Rỗng"}).json()
         dataset_id = create_res["id"]
 
         # GET detail

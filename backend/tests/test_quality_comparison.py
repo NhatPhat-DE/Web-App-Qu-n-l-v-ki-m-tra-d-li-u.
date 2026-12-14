@@ -230,10 +230,15 @@ def test_decimal_precision_and_same_version(pair):
     engine,datasets,versions,a,b,other,user,token=pair
     with engine.begin() as c:
         c.execute(update(QualityRun).where(QualityRun.id==a).values(total_rows=3,error_row_count=1,violation_count=1,error_row_rate=Decimal('33.3333')))
-        c.execute(update(QualityRun).where(QualityRun.id==b).values(dataset_version_id=versions[0],total_rows=3,error_row_count=2,violation_count=2,error_row_rate=Decimal('66.6667')))
+        b_same=c.execute(insert(QualityRun).values(
+            dataset_version_id=versions[0],status='completed',
+            started_at=WHEN+timedelta(minutes=2),finished_at=WHEN+timedelta(minutes=2,seconds=1),
+            rule_snapshot=deepcopy(SNAP),engine_version='quality-v1',
+            total_rows=3,error_row_count=2,violation_count=2,error_row_rate=Decimal('66.6667'),
+        ).returning(QualityRun.id)).scalar_one()
     with localcontext() as ctx:
         ctx.prec=2
-        result=comparison.compare_runs(datasets[0],a,b)
+        result=comparison.compare_runs(datasets[0],a,b_same)
     assert result['a']['version']==result['b']['version']
     assert result['a']['pass_rate']=='66.6667' and result['b']['pass_rate']=='33.3333'
     assert result['delta']['error_row_rate']=='33.3334' and result['delta']['pass_rate']=='-33.3334'

@@ -55,3 +55,11 @@ app.include_router(admin_users_router, prefix='/api')
 
 from app.routers.manual_handling import router as manual_handling_router
 app.include_router(manual_handling_router,prefix='/api',dependencies=[Depends(audited_business_access)])
+
+from app.routers.audit_logs import router as audit_logs_router
+app.include_router(audit_logs_router,prefix='/api',dependencies=[Depends(audited_business_access)])
+
+from app.routers.ai_preview import router as ai_preview_router
+from app.routers.ai_dispatch import router as ai_dispatch_router
+app.include_router(ai_preview_router,prefix='/api',dependencies=[Depends(audited_business_access)])
+app.include_router(ai_dispatch_router,prefix='/api',dependencies=[Depends(audited_business_access)])

@@ -54,7 +54,7 @@ def counts(engine):
 def test_upload_persists_all_tables(isolated_database):
     content = 'code,label,note\r\n001,Tiếng Việt,"  dòng 1\r\ndòng 2  "\r\n002,NULL,  \r\n'.encode()
     with TestClient(app) as client:
-        response = client.post("/api/datasets/import", data={"name": "CSV test", "description": "Mô tả", "source": "test", "owner": "Người phụ trách"},
+        response = client.post("/api/datasets/import", data={"name": "CSV test", "description": "Mô tả"},
                                files={"file": ("../../sample.CSV", content, "application/octet-stream")})
     assert response.status_code == 201
     result = response.json()
@@ -63,7 +63,7 @@ def test_upload_persists_all_tables(isolated_database):
     assert counts(isolated_database) == [1, 3, 1, 2]
     with isolated_database.connect() as connection:
         dataset = connection.execute(select(Dataset)).mappings().one()
-        assert dataset["description"] == "Mô tả" and dataset["owner"] == "Người phụ trách" and dataset["source"] == "test"
+        assert dataset["description"] == "Mô tả"
         assert connection.execute(select(DatasetColumn.name, DatasetColumn.position).order_by(DatasetColumn.position)).all() == [("code", 1), ("label", 2), ("note", 3)]
         version = connection.execute(select(DatasetVersion)).mappings().one()
         assert version["dataset_id"] == result["dataset_id"]
@@ -130,6 +130,6 @@ def test_bounded_read_and_close():
             assert size == MAX_FILE_BYTES + 1
             return super().read(size)
     stream = TrackedFile(b'x' * (MAX_FILE_BYTES + 2))
-    response = upload_dataset(UploadFile(stream, filename="a.csv"), "name", None, None, None)
+    response = upload_dataset(UploadFile(stream, filename="a.csv"), "name", None)
     assert response.status_code == 413
     assert stream.closed

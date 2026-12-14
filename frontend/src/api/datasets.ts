@@ -7,16 +7,12 @@ export interface CreateDatasetInput {
   data_classification?:string
   name: string
   description?: string | null
-  source?: string | null
-  owner?: string | null
 }
 
 export interface CreatedDataset {
   id: number
   name: string
   description: string | null
-  source: string | null
-  owner: string | null
   created_at: string
   updated_at: string
 }
@@ -28,8 +24,6 @@ export async function createDataset(input: CreateDatasetInput, signal?: AbortSig
     columns:input.columns,
     name: input.name.trim(),
     description: input.description?.trim() || null,
-    source: input.source?.trim() || null,
-    owner: input.owner?.trim() || null,
   }
   let response: Response
   try {
@@ -69,8 +63,6 @@ export interface DatasetItem {
   id: number
   name: string
   description: string | null
-  source: string | null
-  owner: string | null
   created_at: string
   version_count: number
   batch_count?: number

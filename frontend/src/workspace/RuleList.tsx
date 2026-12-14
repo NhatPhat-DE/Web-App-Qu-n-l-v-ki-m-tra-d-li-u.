@@ -7,6 +7,7 @@ import type { CatalogEntry } from './api'
 import { getRulePage, getRules } from './api'
 import { ruleDescription } from './EditDialogs'
 import AISuggestions from './AISuggestions'
+import SmartRuleSuggestionsDialog from './SmartRuleSuggestionsDialog'
 import { Badge, Button, Dialog, Empty, Field, LoadState, Notice, PageTitle, Pager, ruleLabels, useDebounced, useLoad } from './ui'
 
 export default function RuleList({ datasets, embedded = false, batchId, changed, readOnly=false, hideActions=false, minimal=false }: { datasets: CatalogEntry[]; embedded?: boolean; batchId?: number; changed?: () => void;readOnly?:boolean;hideActions?:boolean;minimal?:boolean }) {
@@ -17,6 +18,7 @@ export default function RuleList({ datasets, embedded = false, batchId, changed,
   const q = useDebounced(search)
   const [edit, setEdit] = useState<{ dataset: CatalogEntry; intent: RuleEditorIntent } | null>(null)
   const [ai, setAI] = useState<CatalogEntry | null>(null)
+  const [smartSuggest, setSmartSuggest] = useState<CatalogEntry | null>(null)
   const [pick, setPick] = useState<'rule' | 'ai' | null>(null)
   const [pickId, setPickId] = useState(datasets[0]?.id ?? 0)
   const [message, setMessage] = useState('')
@@ -36,7 +38,7 @@ export default function RuleList({ datasets, embedded = false, batchId, changed,
   function open(dataset: CatalogEntry, mode: 'rule' | 'ai') { if (mode === 'ai') setAI(dataset); else setEdit({ dataset, intent:{mode:'create'} }) }
   function add(mode: 'rule' | 'ai') { const dataset = datasets.find(item => String(item.id) === selected); if (dataset) open(dataset, mode); else setPick(mode) }
   function saved() { setMessage('Đã lưu quy tắc.'); list.reload(); changed?.() }
-  const buttons = <>{!minimal&&<Button disabled={readOnly || !datasets.length || !hasColumns || !!batchId} title={batchId ? "AI hiện lưu vào mẫu; cấu hình đợt dùng form thủ công" : undefined} onClick={() => add('ai')}><Sparkles size={16} />AI gợi ý quy tắc</Button>}{!hideActions&&<Button tone="primary" disabled={readOnly || !datasets.length || !hasColumns} onClick={() => add('rule')}><Plus size={16} />{batchId?'Thêm quy tắc':'Thêm quy tắc mẫu'}</Button>}</>
+  const buttons = <>{!hideActions&&!readOnly&&!batchId&&<Button disabled={!datasets.length || !hasColumns || !(currentDataset?.versions?.length)} title={!(currentDataset?.versions?.length) ? 'Cần ít nhất 1 phiên bản CSV để AI xem thống kê cột' : 'Gợi ý quy tắc bằng Gemini AI (có bước xem trước nội dung gửi)'} onClick={() => add('ai')}><Sparkles size={16} />AI gợi ý quy tắc (Gemini)</Button>}{minimal&&!hideActions&&!readOnly&&currentDataset&&<Button disabled={!hasColumns} onClick={() => setSmartSuggest(currentDataset)}><Sparkles size={16} />Gợi ý nhanh</Button>}{!hideActions&&<Button tone="primary" disabled={readOnly || !datasets.length || !hasColumns} onClick={() => add('rule')}><Plus size={16} />{batchId?'Thêm quy tắc':'Thêm quy tắc mẫu'}</Button>}</>
   return <>{!embedded && <PageTitle eyebrow="CHẤT LƯỢNG DỮ LIỆU" title="Quy tắc mẫu" description="Chỉ dùng để sao chép khi tạo đợt dữ liệu mới. Sửa mẫu không thay đổi các đợt đã tạo." action={buttons} />}{message && <Notice kind="success">{message}</Notice>}<section className="panel"><div className="panel-heading"><div><h2>{batchId ? 'Quy tắc riêng của đợt' : 'Quy tắc mẫu của bộ dữ liệu'}</h2><p>{batchId?'Chỉ áp dụng trong đợt này. Thay đổi dành cho các lần kiểm tra tiếp theo, kết quả cũ giữ nguyên.':'Chỉ sao chép khi tạo đợt mới. Sửa mẫu không cập nhật quy tắc của các đợt đã tạo.'}</p></div>{embedded && <div className="button-row">{buttons}</div>}</div>
     {embedded && !hasColumns && <Notice kind="warning">Bộ dữ liệu chưa có file dữ liệu nào. Vui lòng tải file CSV đầu tiên để nhận diện các cột trước khi thiết lập quy tắc.</Notice>}
     <div className="filter-bar">{(!minimal||(list.data?.unfilteredTotal??0)>10)&&<Field label="Tìm quy tắc"><div className="search-input"><Search size={17} /><input type="search" value={search} onChange={event => { setSearch(event.target.value); setPage(1) }} placeholder="Tìm theo tên quy tắc…" /></div></Field>}{minimal&&!!search&&(list.data?.unfilteredTotal??0)<=10&&<Button onClick={()=>setSearch('')}>Xóa bộ lọc tên</Button>}{!embedded && <Field label="Bộ dữ liệu"><select value={selected} onChange={event => { setSelected(event.target.value); setPage(1) }}><option value="">Tất cả bộ dữ liệu</option>{datasets.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>}</div>
@@ -44,5 +46,6 @@ export default function RuleList({ datasets, embedded = false, batchId, changed,
     {pick && <Dialog title="Chọn bộ dữ liệu" onClose={() => setPick(null)}><div className="form-stack"><Field label="Áp dụng cho bộ dữ liệu"><select value={pickId} onChange={event => setPickId(Number(event.target.value))}>{datasets.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field><Button tone="primary" onClick={() => { const dataset = datasets.find(item => item.id === pickId); if (dataset) { open(dataset, pick); setPick(null) } }}>Tiếp tục</Button></div></Dialog>}
     {edit && <RuleEditorDialog minimal={minimal} batchId={batchId} dataset={edit.dataset} intent={edit.intent} saved={saved} onClose={() => setEdit(null)} />}
     {ai && <AISuggestions dataset={ai} close={() => setAI(null)} saved={saved} />}
+    {smartSuggest && <SmartRuleSuggestionsDialog dataset={smartSuggest} batchId={batchId} close={() => setSmartSuggest(null)} saved={saved} />}
   </>
 }

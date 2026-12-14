@@ -7,7 +7,7 @@ from sqlalchemy import select,insert,text
 from sqlalchemy.engine import make_url
 from authenticated_client import TestClient
 from app.main import app
-from app.models import User,QualityViolation,QualityRun,DataIssue,IssueEvent,DataBatch
+from app.models import User,QualityViolation,QualityRun,DataIssue,IssueEvent,DataBatch,Dataset
 from app.config import get_database_url
 from app.services.auth_sessions import create_session
 ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'scripts'))
@@ -19,9 +19,12 @@ def data(isolated_database):
     with isolated_database.begin() as c:
         v=c.execute(select(QualityViolation.id,QualityViolation.run_id).join(QualityRun).where(QualityRun.batch_id==seeded['batch_ids'][1]).order_by(QualityViolation.id)).first()
         sessions={}
+        owner_uid=None
         for role in ['admin','data_steward','data_owner','viewer','data_manager','other_owner']:
             uid=c.execute(insert(User).values(username='matrix_'+role,password_hash='not-a-login',role='data_owner' if role=='other_owner' else role).returning(User.id)).scalar_one()
+            if role=='data_owner':owner_uid=uid
             sessions[role]=create_session(c,uid)
+        c.execute(text('UPDATE datasets SET owner_user_id=:uid WHERE id=:ds'),{'uid':owner_uid,'ds':seeded['dataset_id']})
     return isolated_database,seeded,v,sessions
 
 def client(sessions,role):
@@ -41,8 +44,8 @@ def test_matrix_read_claim_and_lazy_registration(data,role,read,claim):
             body=response.json();assert body['status']=='IN_PROGRESS' and body['assignee_name']=='matrix_'+role and body['claimed_at']
             assert c.post(path(s,v)+'/claim').status_code==409
         with db.connect() as conn:
-            assert not conn.execute(select(DataBatch.id).where(DataBatch.workflow_enabled)).first()
-            assert conn.execute(text('SELECT count(*) FROM dataset_identity_configs')).scalar_one()==0
+            expected_issues=1 if claim==201 else 0
+            assert conn.execute(text("SELECT count(*) FROM data_issues WHERE issue_key LIKE 'manual-violation:%'")).scalar_one()==expected_issues
     finally:c.__exit__(None,None,None)
 
 @pytest.mark.parametrize('role,code',[('admin',200),('data_steward',200),('data_owner',403),('viewer',403),('data_manager',403)])
@@ -67,11 +70,13 @@ def test_two_owners_claim_one_error_and_other_owner_cannot_report(data):
         c=client(sessions,role)
         try:return role,c.post(path(s,v)+'/claim')
         finally:c.__exit__(None,None,None)
-    with ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(claim,['data_owner','other_owner']))
+    with ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(claim,['data_owner','data_steward']))
     assert sorted(r.status_code for _,r in results)==[201,409]
-    winner=next(role for role,r in results if r.status_code==201);loser=next(role for role,r in results if r.status_code==409);item=next(r.json() for _,r in results if r.status_code==201)
-    c=client(sessions,loser)
-    try:assert c.patch(path(s,v)+'/status',json=dict(status='PENDING_RECHECK',expected_revision=item['revision'])).status_code==403
+    winner=next(role for role,r in results if r.status_code==201);item=next(r.json() for _,r in results if r.status_code==201)
+    c=client(sessions,'other_owner')
+    try:
+        assert c.post(path(s,v)+'/claim').status_code==403
+        assert c.patch(path(s,v)+'/status',json=dict(status='PENDING_RECHECK',expected_revision=item['revision'])).status_code==403
     finally:c.__exit__(None,None,None)
     with db.connect() as conn:
         assert conn.execute(text("SELECT count(*) FROM data_issues WHERE issue_key LIKE 'manual-violation:%'")).scalar_one()==1

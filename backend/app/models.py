@@ -52,8 +52,6 @@ class Dataset(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(Text)
     description: Mapped[str | None] = mapped_column(Text)
-    source: Mapped[str | None] = mapped_column(Text)
-    owner: Mapped[str | None] = mapped_column(Text)
     data_classification: Mapped[str] = mapped_column(Text,server_default='UNCLASSIFIED')
     owner_user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'),index=True)
     is_deleted: Mapped[bool] = mapped_column(server_default='false')
@@ -132,7 +130,6 @@ class DataBatch(Base):
     rules_revision: Mapped[int] = mapped_column(server_default='1')
     business_state: Mapped[str] = mapped_column(Text, server_default='RECEIVING')
     next_run_number: Mapped[int] = mapped_column(server_default='1')
-    workflow_enabled: Mapped[bool] = mapped_column(server_default='false')
     store_id: Mapped[int | None] = mapped_column(ForeignKey('source_stores.id'), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=lambda: datetime.now(timezone.utc))
@@ -251,49 +248,15 @@ class QualityViolation(Base):
     message: Mapped[str] = mapped_column(Text)
 
 
-class DatasetIdentity(Base):
-    __tablename__ = 'dataset_identity_configs'
-    __table_args__ = (UniqueConstraint('dataset_id','revision',name='uq_identity_revision'),
-        Index('uq_identity_current','dataset_id',unique=True,postgresql_where=text('is_current')),
-        CheckConstraint("jsonb_typeof(columns)='array' AND jsonb_array_length(columns)>0",name='ck_identity_columns'))
-    id: Mapped[int] = mapped_column(primary_key=True)
-    dataset_id: Mapped[int] = mapped_column(ForeignKey('datasets.id'))
-    revision: Mapped[int]
-    columns: Mapped[list] = mapped_column(JSONB)
-    is_current: Mapped[bool] = mapped_column(server_default='true')
-    actor_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),server_default=func.now())
-
-
-class WorkflowReconciliation(Base):
-    __tablename__ = 'workflow_reconciliations'
-    __table_args__ = (UniqueConstraint('run_id','identity_revision',name='uq_reconciliation_run_identity'),)
-    id: Mapped[int] = mapped_column(primary_key=True)
-    batch_id: Mapped[int] = mapped_column(ForeignKey('data_batches.id'))
-    run_id: Mapped[int] = mapped_column(ForeignKey('quality_runs.id'))
-    identity_config_id: Mapped[int | None] = mapped_column(ForeignKey('dataset_identity_configs.id'))
-    identity_revision: Mapped[int] = mapped_column(server_default='0')
-    identity_columns: Mapped[list] = mapped_column(JSONB)
-    eligible: Mapped[bool]
-    result: Mapped[str] = mapped_column(Text)
-    reasons: Mapped[list] = mapped_column(JSONB)
-    actor_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),server_default=func.now())
-
-
 class DataIssue(Base):
     __tablename__ = 'data_issues'
     __table_args__ = (UniqueConstraint('batch_id','issue_key',name='uq_issue_batch_key'),
-        CheckConstraint("status IN ('OPEN','IN_PROGRESS','PENDING_RECHECK','RESOLVED','IGNORED')",name='ck_issue_status'),
-        CheckConstraint("status<>'IGNORED' OR (ignored_note IS NOT NULL AND ignored_note ~ '[^[:space:]]')",name='ck_issue_ignore_note'),
+        CheckConstraint("status IN ('OPEN','IN_PROGRESS','PENDING_RECHECK','RESOLVED')",name='ck_issue_status'),
         Index('ix_issue_batch_status','batch_id','status'))
     id: Mapped[int] = mapped_column(primary_key=True)
     dataset_id: Mapped[int] = mapped_column(ForeignKey('datasets.id'))
     batch_id: Mapped[int] = mapped_column(ForeignKey('data_batches.id'))
     issue_key: Mapped[str] = mapped_column(Text)
-    identity_config_id: Mapped[int | None] = mapped_column(ForeignKey('dataset_identity_configs.id'))
-    record_key: Mapped[str | None] = mapped_column(Text)
-    key_values: Mapped[list | None] = mapped_column(JSONB)
     context_key: Mapped[str] = mapped_column(Text)
     rule_id_snapshot: Mapped[int]
     rule_snapshot: Mapped[dict] = mapped_column(JSONB)
@@ -302,8 +265,6 @@ class DataIssue(Base):
     last_run_id: Mapped[int] = mapped_column(ForeignKey('quality_runs.id'))
     status: Mapped[str] = mapped_column(Text,server_default='OPEN')
     status_revision: Mapped[int] = mapped_column(server_default='1')
-    uncertain_reason: Mapped[str | None] = mapped_column(Text)
-    ignored_note: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),server_default=func.now())
 
@@ -321,40 +282,6 @@ class IssueEvent(Base):
     run_id: Mapped[int | None] = mapped_column(ForeignKey('quality_runs.id'))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),server_default=func.now())
 
-
-class IssueObservation(Base):
-    __tablename__ = 'issue_observations'
-    __table_args__ = (UniqueConstraint('issue_id','violation_id',name='uq_issue_violation'),)
-    id: Mapped[int] = mapped_column(primary_key=True)
-    issue_id: Mapped[int] = mapped_column(ForeignKey('data_issues.id'))
-    violation_id: Mapped[int] = mapped_column(ForeignKey('quality_violations.id'))
-    reconciliation_id: Mapped[int] = mapped_column(ForeignKey('workflow_reconciliations.id'))
-
-
-class ReconciliationItem(Base):
-    __tablename__ = 'reconciliation_items'
-    __table_args__ = (UniqueConstraint('reconciliation_id','issue_id',name='uq_reconciliation_issue'),
-        CheckConstraint("outcome IN ('NEW','PERSISTING','RESOLVED','UNKNOWN')",name='ck_reconciliation_outcome'))
-    id: Mapped[int] = mapped_column(primary_key=True)
-    reconciliation_id: Mapped[int] = mapped_column(ForeignKey('workflow_reconciliations.id'))
-    issue_id: Mapped[int] = mapped_column(ForeignKey('data_issues.id'))
-    outcome: Mapped[str] = mapped_column(Text)
-    reason: Mapped[str | None] = mapped_column(Text)
-    source_version_id: Mapped[int] = mapped_column(ForeignKey('dataset_versions.id'))
-
-
-class BatchEvent(Base):
-    __tablename__ = 'batch_events'
-    id: Mapped[int] = mapped_column(primary_key=True)
-    batch_id: Mapped[int] = mapped_column(ForeignKey('data_batches.id'))
-    action: Mapped[str] = mapped_column(Text)
-    from_state: Mapped[str] = mapped_column(Text)
-    to_state: Mapped[str] = mapped_column(Text)
-    note: Mapped[str] = mapped_column(Text)
-    actor_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'))
-    actor_label: Mapped[str] = mapped_column(Text)
-    evidence: Mapped[dict] = mapped_column(JSONB)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),server_default=func.now())
 
 class AuditLog(Base):
     __tablename__ = 'audit_logs'

@@ -54,7 +54,7 @@ def list_datasets(page: int, page_size: int, q: str | None = None):
     if q is not None:
         literal = q.replace('!', '!!').replace('%', '!%').replace('_', '!_')
         predicates.append(or_(*(func.normalize(column).ilike('%' + literal + '%', escape='!')
-                               for column in (Dataset.name, Dataset.description, Dataset.source, Dataset.owner))))
+                               for column in (Dataset.name, Dataset.description))))
     with catalog_connection() as connection:
         connection.execute(text('SET TRANSACTION READ ONLY'))
         total = connection.execute(select(func.count()).select_from(Dataset).where(*predicates)).scalar_one()
@@ -62,8 +62,8 @@ def list_datasets(page: int, page_size: int, q: str | None = None):
             DatasetVersion.dataset_id == Dataset.id).correlate(Dataset).scalar_subquery()
         batches = select(func.count()).select_from(DataBatch).where(
             DataBatch.dataset_id == Dataset.id).correlate(Dataset).scalar_subquery()
-        query = select(Dataset.id, Dataset.name, Dataset.description, Dataset.source,
-                       Dataset.owner, Dataset.owner_user_id,select(User.username).where(User.id==Dataset.owner_user_id).scalar_subquery().label('owner_username'), Dataset.data_classification, Dataset.created_at, versions.label("version_count"),
+        query = select(Dataset.id, Dataset.name, Dataset.description,
+                       Dataset.owner_user_id,select(User.username).where(User.id==Dataset.owner_user_id).scalar_subquery().label('owner_username'), Dataset.data_classification, Dataset.created_at, versions.label("version_count"),
                        batches.label("batch_count")).where(*predicates)
         items = connection.execute(query.order_by(Dataset.created_at.desc(), Dataset.id.desc())
                                    .offset((page - 1) * page_size).limit(page_size)).mappings().all()

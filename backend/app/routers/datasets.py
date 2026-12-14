@@ -25,8 +25,6 @@ class DatasetCreate(BaseModel):
     model_config = ConfigDict(extra='forbid')
     name: StrictStr
     description: StrictStr | None = None
-    source: StrictStr | None = None
-    owner: StrictStr | None = None
     data_classification:Literal['BUSINESS','TEST','UNCLASSIFIED']='BUSINESS'
     owner_user_id:int|None=Field(None,gt=0,strict=True)
     columns:list[ColumnDefinition]|None=Field(None,max_length=1000)
@@ -36,8 +34,6 @@ class DatasetPatch(BaseModel):
     model_config = ConfigDict(extra='forbid')
     name: StrictStr | None = None
     description: StrictStr | None = None
-    source: StrictStr | None = None
-    owner: StrictStr | None = None
     data_classification:Literal['BUSINESS','TEST','UNCLASSIFIED']|None=None
     owner_user_id:int|None=Field(None,gt=0,strict=True)
 
@@ -133,11 +129,10 @@ def error_response(status: int, code: str, message: str, row_number=None):
 @router.post("/datasets/import", status_code=201)
 def upload_dataset(
     file: UploadFile = File(...), name: str = Form(...),
-    description: str | None = Form(None), source: str | None = Form(None),
-    owner: str | None = Form(None),
+    description: str | None = Form(None),
 ):
     try:
-        metadata = {"name": name, "description": description, "source": source, "owner": owner}
+        metadata = {"name": name, "description": description}
         if not name.strip() or any(value is not None and "\x00" in value for value in metadata.values()):
             return error_response(422, "INVALID_METADATA", "Tên không được chỉ có khoảng trắng; metadata không được chứa NUL.")
         filename = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1]

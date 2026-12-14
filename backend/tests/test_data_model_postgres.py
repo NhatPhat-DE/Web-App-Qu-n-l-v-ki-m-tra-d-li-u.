@@ -40,9 +40,11 @@ def test_storage_and_constraints_rollback(isolated_database):
                 assert connection.execute(select(DatasetVersion.inferred_types).where(DatasetVersion.id == version)).scalar_one() == ["string"] * 3
                 created = connection.execute(select(Dataset.created_at).where(Dataset.id == dataset)).scalar_one()
                 assert created.utcoffset().total_seconds() == 0
-                # Dataset names need not be unique.
-                connection.execute(insert(Dataset).values(name="demo"))
+                # Active dataset names must be unique (case-insensitive); soft-deleted names may repeat.
+                connection.execute(insert(Dataset).values(name="demo", is_deleted=True))
                 invalid_statements = [
+                    insert(Dataset).values(name="demo"),
+                    insert(Dataset).values(name="DEMO"),
                     insert(Dataset).values(name=" \t\n"),
                     insert(Dataset).values(name=None),
                     insert(DatasetColumn).values(dataset_id=-1, name="orphan", position=1),

@@ -44,6 +44,7 @@ export default function UploadDialog({
   const [error, setError] = useState('')
   const [reading, setReading] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [dragging, setDragging] = useState(false)
   const [result, setResult] = useState<{ id: number; version: number; batchId?: number; versionId: number; rowCount:number } | null>(null)
   const sequence = useRef(0)
   const saveLock = useRef(false)
@@ -147,13 +148,24 @@ export default function UploadDialog({
       <Notice>Thông tin đang là bản nháp trong cửa sổ này. Bộ dữ liệu được tạo sau khi bạn xác nhận lưu file CSV ở bước tiếp theo.</Notice>
       <div className="dialog-footer"><Button onClick={cancel}>Hủy</Button><Button tone="primary" type="submit">Tiếp tục: chọn CSV <ArrowRight size={16} /></Button></div>
     </form>}
-    {!pending && step === 1 && <div className="form-stack"><div className="upload-zone" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); if (event.dataTransfer.files.length !== 1) { setError('Mỗi lần chỉ chọn một file CSV.'); return }; void choose(event.dataTransfer.files[0]) }}><div className="upload-icon"><Upload size={29} /></div><h3>Kéo thả file CSV vào đây</h3><p>hoặc chọn file từ máy tính của bạn</p><Button tone="primary" disabled={reading} onClick={() => input.current?.click()}>{reading ? <LoaderCircle className="spin" size={17} /> : <FolderOpen size={17} />} Chọn file CSV</Button><small>UTF-8 hoặc UTF-8 BOM · Tối đa 5 MiB · 10.000 bản ghi</small><input ref={input} type="file" accept=".csv,text/csv" aria-label="Chọn file CSV" hidden onChange={event => { void choose(event.target.files?.[0]); event.target.value = '' }} /></div>
+    {!pending && step === 1 && <div className="form-stack"><div className={`upload-zone ${dragging ? 'is-dragging' : ''}`} onDragEnter={event => { event.preventDefault(); setDragging(true) }} onDragOver={event => { event.preventDefault(); if (!dragging) setDragging(true) }} onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setDragging(false) }} onDrop={event => { event.preventDefault(); setDragging(false); if (event.dataTransfer.files.length !== 1) { setError('Mỗi lần chỉ chọn một file CSV.'); return }; void choose(event.dataTransfer.files[0]) }}><div className="upload-icon"><Upload size={29} /></div><h3>{dragging ? 'Thả file CSV để đọc xem trước' : 'Kéo thả file CSV vào đây'}</h3><p>hoặc chọn file từ máy tính của bạn</p><Button tone="primary" disabled={reading} onClick={() => input.current?.click()}>{reading ? <LoaderCircle className="spin" size={17} /> : <FolderOpen size={17} />} Chọn file CSV</Button><small>UTF-8 hoặc UTF-8 BOM · Tối đa 5 MiB · 10.000 bản ghi</small><input ref={input} type="file" accept=".csv,text/csv" aria-label="Chọn file CSV" hidden onChange={event => { void choose(event.target.files?.[0]); event.target.value = '' }} /></div>
       {file && !preview && <p className="muted">Đã chọn: {file.name}</p>}
       {!minimal&&<div className="sample-download"><FileSpreadsheet size={19} /><div><strong>Cần một file để thử?</strong><p>File mẫu chứa dữ liệu giả lập, có cả trường hợp lỗi.</p></div><Button onClick={() => download(new Blob(['\uFEFF', samples.customers.content], { type: 'text/csv;charset=utf-8' }), samples.customers.filename)}>Tải CSV mẫu</Button></div>}
       <div className="dialog-footer"><Button onClick={() => dataset ? cancel() : setStep(0)}><ArrowLeft size={16} />{dataset ? 'Hủy' : 'Quay lại'}</Button><span className="muted">Chọn file để tiếp tục</span></div>
     </div>}
     {!pending && step === 2 && preview && file && <div className="form-stack"><div className="file-summary"><FileSpreadsheet size={28} /><div><strong>{file.name}</strong><p>{number(file.size)} byte · {number(preview.rowCount)} bản ghi · {number(preview.header.length)} cột</p></div><Button disabled={saving} tone="ghost" onClick={() => { setStep(1); setError('') }}><X size={16} />Đổi file</Button></div>
       {mismatch ? <Notice kind="error"><strong>Cấu trúc khác các phiên bản đã lưu.</strong><p>{missing.length > 0 && `Cột thiếu: ${missing.join(', ')}. `}{added.length > 0 && `Cột mới: ${added.join(', ')}. `}{!missing.length && !added.length && 'Thứ tự cột đã thay đổi. '}Các phiên bản phải có cùng tên và thứ tự cột. Hãy chỉnh lại file hoặc tạo bộ dữ liệu khác; cột đang được quy tắc sử dụng không được bỏ qua.</p></Notice> : <Notice kind="success">Cấu trúc CSV hợp lệ{dataset && !isFirstVersion ? ' và khớp phiên bản trước' : ''}. Hãy xem lại dữ liệu trước khi lưu.</Notice>}
+      <div className="mvp-preview-col-pills" aria-label="Tóm tắt các cột phát hiện">
+        {preview.header.map((col, idx) => {
+          const emptyCount = preview.rows.filter(r => !r[idx] || !String(r[idx]).trim()).length
+          return (
+            <span key={col} className={`mvp-preview-col-pill ${emptyCount > 0 ? 'has-empty' : ''}`} title={emptyCount > 0 ? `${emptyCount}/${preview.rows.length} dòng xem trước đang trống` : 'Đầy đủ trong các dòng xem trước'}>
+              <code>{col}</code>
+              {emptyCount > 0 && <small>{emptyCount} trống</small>}
+            </span>
+          )
+        })}
+      </div>
       <div><div className="section-label"><h3>Xem trước dữ liệu</h3><span>Tối đa 10 bản ghi đầu</span></div><div className="table-scroll"><table><thead><tr><th>Bản ghi</th>{preview.header.map(name => <th key={name}>{name}</th>)}</tr></thead><tbody>{preview.rows.map((row, index) => <tr key={index}><td>{index + 1}</td>{row.map((value, cell) => <td key={cell}><CellValue value={value} /></td>)}</tr>)}</tbody></table></div></div>
       <Notice>Đây là kiểm tra cấu trúc file. Sau khi lưu, hãy thiết lập quy tắc và chạy kiểm tra để phát hiện lỗi nội dung.</Notice>
       <div className="dialog-footer"><Button disabled={saving} onClick={() => setStep(1)}><ArrowLeft size={16} />Quay lại</Button><Button tone="primary" disabled={mismatch || saving || (!!dataset && !targetBatch)} onClick={() => void save()}>{saving ? <LoaderCircle className="spin" size={17} /> : <Check size={17} />}{saving ? 'Đang lưu phiên bản…' : 'Xác nhận lưu phiên bản'}</Button></div>

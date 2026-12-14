@@ -145,7 +145,6 @@ def list_batches(dataset_id: int, page: int = 1, page_size: int = 20, q: str | N
                 DataBatch.store_id,
                 DataBatch.rules_revision,
                 DataBatch.business_state,
-                DataBatch.workflow_enabled,
                 DataBatch.created_at,
                 DataBatch.updated_at,
                 version_count_sub.label("version_count"),
@@ -285,7 +284,7 @@ def patch_batch(dataset_id: int, batch_id: int, changes: dict, actor=None) -> di
         raise ValueError("Cần ít nhất một trường để cập nhật.")
 
     with rule_connection() as connection:
-        from app.services.issue_workflow import lock_batch
+        from app.services.csv_scope import lock_batch
         batch=lock_batch(connection,dataset_id,batch_id)
         if 'store_id' in changes and changes['store_id']!=batch['store_id']:
             from app.services.suppliers import active_store,event,fail

@@ -296,21 +296,40 @@
 .mvp-shell.mvp-topnav-layout .page-title{margin-bottom:0;padding:0;align-items:center}
 .mvp-shell.mvp-topnav-layout .page-title h1{font-size:21px;line-height:1.25;margin:0}
 .mvp-shell.mvp-topnav-layout .page-title p{margin:2px 0 0;font-size:13px}
-.mvp-shell.mvp-topnav-layout .mvp-kpi-card{padding:11px 14px;gap:5px;border-radius:12px}
-.mvp-shell.mvp-topnav-layout .mvp-kpi-card strong{font-size:21px;line-height:1.15}
-.mvp-shell.mvp-topnav-layout .mvp-kpi-icon{width:30px;height:30px;flex:0 0 30px;border-radius:8px}
+.mvp-shell.mvp-topnav-layout .mvp-kpi-card{padding:14px 18px;gap:6px;border-radius:12px}
+.mvp-shell.mvp-topnav-layout .mvp-kpi-card small{font-size:13px;font-weight:600}
+.mvp-shell.mvp-topnav-layout .mvp-kpi-card strong{font-size:28px;line-height:1.15;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.mvp-shell.mvp-topnav-layout .mvp-kpi-caption{font-size:13px;line-height:1.35}
+.mvp-shell.mvp-topnav-layout .mvp-kpi-icon{width:36px;height:36px;flex:0 0 36px;border-radius:10px}
 .mvp-shell.mvp-topnav-layout .mvp-kpi-note{margin:0;font-size:12.5px;line-height:1.35}
-.mvp-shell.mvp-topnav-layout .mvp-charts-grid{gap:12px}
-.mvp-shell.mvp-topnav-layout .mvp-chart-card{padding:10px 14px;border-radius:12px}
-.mvp-shell.mvp-topnav-layout .mvp-chart-header{margin-bottom:6px}
-.mvp-shell.mvp-topnav-layout .mvp-chart-header h2{font-size:14px}
-.mvp-shell.mvp-topnav-layout .mvp-donut-layout{gap:14px}
-.mvp-shell.mvp-topnav-layout .mvp-donut-wrap{width:76px;height:76px;flex:0 0 76px}
-.mvp-shell.mvp-topnav-layout .mvp-donut-center strong{font-size:14px}
-.mvp-shell.mvp-topnav-layout .mvp-donut-center small{font-size:11px}
-.mvp-shell.mvp-topnav-layout .mvp-donut-legend{gap:6px}
-.mvp-shell.mvp-topnav-layout .mvp-legend-list{gap:3px}
-.mvp-shell.mvp-topnav-layout .mvp-legend-list li{font-size:13px}
+.mvp-shell.mvp-topnav-layout .mvp-charts-grid{gap:14px;align-items:stretch}
+.mvp-shell.mvp-topnav-layout .mvp-chart-card{display:flex;flex-direction:column;padding:16px 20px;border-radius:14px}
+.mvp-shell.mvp-topnav-layout .mvp-chart-header{margin-bottom:12px}
+.mvp-shell.mvp-topnav-layout .mvp-chart-header h2{font-size:16px;font-weight:700}
+.mvp-shell.mvp-topnav-layout .mvp-donut-layout{flex:1;display:flex;align-items:center;gap:24px;padding:6px 2px}
+.mvp-shell.mvp-topnav-layout .mvp-donut-wrap{width:142px;height:142px;flex:0 0 142px}
+.mvp-shell.mvp-topnav-layout .mvp-donut-track,.mvp-shell.mvp-topnav-layout .mvp-donut-seg{stroke-width:10}
+.mvp-shell.mvp-topnav-layout .mvp-donut-center strong{font-size:28px;font-weight:800;line-height:1.05;letter-spacing:-.02em}
+.mvp-shell.mvp-topnav-layout .mvp-donut-center small{font-size:13px;font-weight:600;margin-top:2px}
+.mvp-shell.mvp-topnav-layout .mvp-donut-legend{gap:12px}
+.mvp-shell.mvp-topnav-layout .mvp-stack-bar{height:9px}
+.mvp-shell.mvp-topnav-layout .mvp-legend-list{gap:7px}
+.mvp-shell.mvp-topnav-layout .mvp-legend-list li{font-size:14.5px}
+.mvp-shell.mvp-topnav-layout .mvp-legend-btn{padding:8px 10px;margin:0 -10px;border-radius:10px}
+.mvp-shell.mvp-topnav-layout .mvp-legend-btn strong{font-size:15.5px;font-weight:700}
+.mvp-shell.mvp-topnav-layout .mvp-legend-dot{width:11px;height:11px;flex:0 0 11px}
+.mvp-shell .mvp-donut-footer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border-subtle,rgba(148,163,184,.22))}
+.mvp-shell .mvp-donut-foot-item{display:flex;flex-direction:column;gap:2px;padding:8px 12px;border-radius:10px;background:var(--bg-surface-muted,rgba(248,250,252,.75));border:1px solid var(--border-subtle,rgba(148,163,184,.18))}
+.mvp-shell .mvp-donut-foot-item span{font-size:12px;color:var(--text-muted,#64748b);font-weight:500}
+.mvp-shell .mvp-donut-foot-item strong{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text-primary,#0f172a)}
+.mvp-shell .mvp-donut-foot-item strong.is-good{color:#059669}
+.mvp-shell .mvp-donut-foot-item strong.is-warn{color:#d97706}
+.mvp-shell .mvp-donut-foot-item strong.is-bad{color:#dc2626}
+[data-theme="dark"] .mvp-shell .mvp-donut-foot-item{background:rgba(30,41,59,.55);border-color:rgba(148,163,184,.22)}
+[data-theme="dark"] .mvp-shell .mvp-donut-foot-item strong{color:#f8fafc}
+[data-theme="dark"] .mvp-shell .mvp-donut-foot-item strong.is-good{color:#34d399}
+[data-theme="dark"] .mvp-shell .mvp-donut-foot-item strong.is-warn{color:#fbbf24}
+[data-theme="dark"] .mvp-shell .mvp-donut-foot-item strong.is-bad{color:#f87171}
 .mvp-shell.mvp-topnav-layout .mvp-hbar-list{gap:4px}
 .mvp-shell.mvp-topnav-layout .mvp-hbar-item{gap:2px}
 .mvp-shell.mvp-topnav-layout .mvp-hbar-meta{font-size:13px}
@@ -500,23 +519,23 @@
 
 /* Chất lượng theo Chi nhánh */
 .mvp-shell .mvp-branch-overview .mvp-chart-header h2{display:inline-flex;align-items:center;gap:7px}
-.mvp-shell .mvp-branch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
-.mvp-shell .mvp-branch-card{display:flex;flex-direction:column;gap:7px;padding:11px 13px;border-radius:10px;border:1px solid var(--border-subtle,#e2e8f0);background:var(--bg-surface-muted,rgba(248,250,252,.7));color:inherit;text-align:left;cursor:pointer;transition:border-color 150ms ease,box-shadow 150ms ease,transform 150ms ease,background-color 150ms ease}
+.mvp-shell .mvp-branch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;flex:1;align-content:center}
+.mvp-shell .mvp-branch-card{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:10px;border:1px solid var(--border-subtle,#e2e8f0);background:var(--bg-surface-muted,rgba(248,250,252,.7));color:inherit;text-align:left;cursor:pointer;transition:border-color 150ms ease,box-shadow 150ms ease,transform 150ms ease,background-color 150ms ease}
 .mvp-shell .mvp-branch-card:hover{border-color:rgba(37,99,235,.4);transform:translateY(-1px);box-shadow:0 6px 14px -6px rgba(15,23,42,.12)}
 .mvp-shell .mvp-branch-card.is-active{border-color:#2563eb;background:rgba(37,99,235,.08);box-shadow:0 0 0 2px rgba(37,99,235,.18)}
 .mvp-shell .mvp-branch-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.mvp-shell .mvp-branch-name{font-size:13.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mvp-shell .mvp-branch-rate{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;flex-shrink:0}
+.mvp-shell .mvp-branch-name{font-size:14px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mvp-shell .mvp-branch-rate{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0}
 .mvp-shell .mvp-branch-rate.is-good{background:rgba(16,185,129,.14);color:#047857}
 .mvp-shell .mvp-branch-rate.is-warn{background:rgba(245,158,11,.16);color:#b45309}
 .mvp-shell .mvp-branch-rate.is-bad{background:rgba(239,68,68,.14);color:#b91c1c}
 .mvp-shell .mvp-branch-rate.is-neutral{background:rgba(100,116,139,.14);color:#475569}
-.mvp-shell .mvp-branch-bar{display:flex;height:6px;border-radius:999px;overflow:hidden;background:var(--border-subtle,#e2e8f0);gap:1px}
+.mvp-shell .mvp-branch-bar{display:flex;height:7px;border-radius:999px;overflow:hidden;background:var(--border-subtle,#e2e8f0);gap:1px}
 .mvp-shell .mvp-branch-bar-clean{background:#10b981}
 .mvp-shell .mvp-branch-bar-err{background:#ef4444}
 .mvp-shell .mvp-branch-bar-empty{background:rgba(148,163,184,.35)}
-.mvp-shell .mvp-branch-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--text-muted,#64748b)}
-.mvp-shell .mvp-branch-err-text{color:#dc2626;font-size:12.5px}
+.mvp-shell .mvp-branch-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--text-muted,#64748b)}
+.mvp-shell .mvp-branch-err-text{color:#dc2626;font-size:13px;font-weight:700}
 .mvp-shell .mvp-branch-ok-text{display:inline-flex;align-items:center;gap:4px;color:#059669;font-weight:600}
 [data-theme="dark"] .mvp-shell .mvp-branch-card{background:rgba(30,41,59,.55);border-color:rgba(148,163,184,.22)}
 [data-theme="dark"] .mvp-shell .mvp-branch-card.is-active{background:rgba(59,130,246,.2);border-color:#60a5fa}

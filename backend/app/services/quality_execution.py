@@ -94,8 +94,7 @@ def _execute_admitted(dataset_id, version_id, header, rows, snapshot, engine_rul
     run_id = None
     try:
         with rule_connection() as connection:
-            from app.services.csv_scope import lock_batch
-            from app.services.issue_workflow import reject
+            from app.services.csv_scope import lock_batch, reject
             version=connection.execute(select(DatasetVersion).where(DatasetVersion.id==version_id,DatasetVersion.dataset_id==dataset_id)).mappings().one()
             batch=lock_batch(connection,dataset_id,version['batch_id'])
             if batch['rules_revision']!=revision:reject(409,'RULES_CHANGED_DURING_RUN_START','Quy tắc vừa thay đổi. Tải lại trước khi chạy kiểm tra.')

@@ -37,7 +37,7 @@ def patch_column(dataset_id, column_id, changes):
         if connection.execute(select(Dataset.id).where(Dataset.id == dataset_id,Dataset.is_deleted.is_(False)).with_for_update()).first() is None:
             raise CatalogNotFound()
         if connection.execute(select(DataBatch.id).where(DataBatch.dataset_id==dataset_id,DataBatch.business_state=='COMPLETED')).first():
-            from app.services.issue_workflow import reject
+            from app.services.csv_scope import reject
             reject(409,'BATCH_COMPLETED','Cần mở lại đợt hoàn tất trước khi đổi mô tả cấu trúc được dùng trong kiểm tra.')
         column = connection.execute(select(DatasetColumn).where(DatasetColumn.id == column_id,
                                      DatasetColumn.dataset_id == dataset_id)).mappings().first()

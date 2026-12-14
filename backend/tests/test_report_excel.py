@@ -41,7 +41,7 @@ def test_six_types_snapshot_metadata_json_and_workbook(exported,monkeypatch):
     def no_engine(*args,**kwargs):raise AssertionError('Export must not run engine')
     monkeypatch.setattr(quality_engine,'check_quality',no_engine)
     with engine.begin() as c:
-        c.execute(update(Dataset).where(Dataset.id==dataset).values(name='=SUM(1,2)',description='  Tiếng Việt 日本語 😀  ',source=None,owner='@owner'))
+        c.execute(update(Dataset).where(Dataset.id==dataset).values(name='=SUM(1,2)',description='  Tiếng Việt 日本語 😀  '))
         c.execute(update(QualityRule).where(QualityRule.dataset_id==dataset).values(name='changed',config={}))
     expected=quality_history.export_report(dataset,run)
     fixed=deepcopy(expected)
@@ -57,7 +57,7 @@ def test_six_types_snapshot_metadata_json_and_workbook(exported,monkeypatch):
     sheets=read_xlsx(response.content)
     assert list(sheets)==['Tổng quan','Chi tiết lỗi','Quy tắc đã áp dụng']
     overview=dict(sheets['Tổng quan']['rows'][1:]);assert overview['Tên dataset']=='=SUM(1,2)'
-    assert overview['Nguồn tại thời điểm xuất']=='null' and overview['Mô tả tại thời điểm xuất']=='  Tiếng Việt 日本語 😀  '
+    assert overview['Mô tả tại thời điểm xuất']=='  Tiếng Việt 日本語 😀  '
     assert 'tại thời điểm xuất' in overview['Nguồn metadata'] and 'nhiều vi phạm' in overview['Lưu ý thống kê']
     assert overview['Tỷ lệ lỗi']==expected['run']['error_row_rate']+'%'
     assert datetime.fromisoformat(overview['Bắt đầu']).utcoffset() is not None
@@ -170,7 +170,7 @@ def test_forbidden_role_and_revoked_session(exported,monkeypatch):
     from app.services.auth_sessions import token_hash
     engine,client,_,_,_,_,url,_=exported
     with monkeypatch.context() as m:
-        m.setattr(access,'find_session',lambda *args,**kwargs:{'role':'viewer'})
+        m.setattr(access,'find_session',lambda *args,**kwargs:{'role':'data_manager'})
         for suffix in ['', '.xlsx']:assert client.get(batch_rule_path(client, url+suffix)).status_code==403
     with engine.begin() as c:
         c.execute(update(Session).where(Session.token_hash==token_hash(client.cookies.get('datalens_session'))).values(revoked_at=datetime.now(timezone.utc)))

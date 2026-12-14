@@ -22,7 +22,7 @@ def test_report_snapshot_metadata_and_full_errors(stored):
     dataset, _ = ids(stored)
     complete_run(run, result)
     with engine.begin() as connection:
-        connection.execute(update(Dataset).where(Dataset.id == dataset).values(name='Hiện tại 日本語', description='', source=None, owner='  chủ\nsở hữu  '))
+        connection.execute(update(Dataset).where(Dataset.id == dataset).values(name='Hiện tại 日本語', description=''))
         connection.execute(update(QualityRule).values(name='changed', config={}))
     with TestClient(app) as client:
         response = client.get(f'/api/datasets/{dataset}/runs/{run}/report')
@@ -34,7 +34,7 @@ def test_report_snapshot_metadata_and_full_errors(stored):
     assert datetime.fromisoformat(report['exported_at']).utcoffset().total_seconds() == 0
     assert report['dataset_metadata_source'] == 'current_at_export'
     assert 'không phải snapshot' in report['dataset_metadata_note']
-    assert report['dataset'] == dict(id=dataset, name='Hiện tại 日本語', description='', source=None, owner='  chủ\nsở hữu  ')
+    assert report['dataset'] == dict(id=dataset, name='Hiện tại 日本語', description='', owner_user_id=None)
     assert report['version']['id'] == version and report['version']['row_count'] == 4
     assert report['rule_snapshot'] == snapshot
     assert [report['run'][key] for key in ['id','status','total_rows','error_row_count','violation_count','error_row_rate']] == [run,'completed',4,2,3,'50.0000']

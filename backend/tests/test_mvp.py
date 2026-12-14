@@ -33,8 +33,9 @@ def test_csv_loop_without_workflow_and_current_kpi(isolated_database):
         stale=c.get('/api/batch-dashboard').json();assert stale['total_rows']==0 and stale['recheck_batches']==1
         assert c.get(f'/api/datasets/{ds}/runs/{r1["run_id"]}').json()['rule_snapshot']==original['rule_snapshot']
         with isolated_database.connect() as db:
-            for t in ['data_issues','workflow_reconciliations','dataset_identity_configs']:
-                assert db.execute(text(f'SELECT count(*) FROM {t}')).scalar_one()==0
+            assert db.execute(text('SELECT count(*) FROM data_issues')).scalar_one()==0
+            dropped=db.execute(text("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_name IN ('workflow_reconciliations','dataset_identity_configs','issue_observations','reconciliation_items','batch_events')")).scalars().all()
+            assert dropped==[]
         # Retired business flags cannot lock the CSV path; this is a temp DB only.
         with isolated_database.begin() as db:db.execute(text("UPDATE data_batches SET business_state='COMPLETED' WHERE id=:id"),{'id':batch})
         upload(3)

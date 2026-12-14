@@ -7,7 +7,7 @@ from app.services.login_limit import LoginLimiter
 import authenticated_client
 from test_dataset_import import isolated_database
 
-BUSINESS_TESTS={'test_exp01','test_ux04','test_nv02','test_nv01','test_dataset_catalog','test_demo_flow','test_quality_report','test_dataset_import','test_import_inference','test_quality_execution','test_quality_history','test_dataset_metadata','test_quality_rules','test_version_import','test_dataguard_hm01','test_dataguard_hm01d_batches'}
+BUSINESS_TESTS={'test_nv01','test_dataset_catalog','test_demo_flow','test_quality_report','test_dataset_import','test_import_inference','test_quality_execution','test_quality_history','test_dataset_metadata','test_quality_rules','test_version_import','test_dataguard_hm01','test_dataguard_hm01d_batches'}
 BUSINESS_TESTS.add('test_src01')
 BUSINESS_TESTS.add('test_reform')
 

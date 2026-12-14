@@ -18,16 +18,16 @@ def test_metadata_fields_and_history_unchanged(original):
         rows=client.get(batch_rule_path(client, base+f'/versions/{version}/rows')).json()
         history=client.get(batch_rule_path(client, base+f'/runs/{run["run_id"]}')).json()
         errors=client.get(batch_rule_path(client, base+f'/runs/{run["run_id"]}/violations')).json()
-        for key,value in [('name','New name'),('description','Mô tả'),('source','CSV'),('owner','Người phụ trách')]:
+        for key,value in [('name','New name'),('description','Mô tả')]:
             old=client.get(batch_rule_path(client, base)).json()
             response=client.patch(batch_rule_path(client, base),json={key:value})
             assert response.status_code==200
             saved=response.json();assert saved[key]==value
             assert datetime.fromisoformat(saved['updated_at'])>datetime.fromisoformat(old['updated_at'])
-            for other in ['name','description','source','owner']:
+            for other in ['name','description']:
                 if other!=key: assert saved[other]==old[other]
-        assert client.patch(batch_rule_path(client, base),json={'description':'','source':None,'owner':''}).json()['description']==''
-        detail=client.get(batch_rule_path(client, base)).json();assert detail['source'] is None and detail['owner']==''
+        assert client.patch(batch_rule_path(client, base),json={'description':''}).json()['description']==''
+        detail=client.get(batch_rule_path(client, base)).json();assert detail['description']==''
         column=before['columns'][0]
         old_time=detail['updated_at']
         response=client.patch(batch_rule_path(client, base+f'/columns/{column["id"]}'),json={'description':'Mô tả cột'})
@@ -50,7 +50,8 @@ def test_invalid_input_and_ownership(original):
             assert client.patch(batch_rule_path(client, base),json=body).status_code==422
             assert client.get(batch_rule_path(client, base)).json()==before
         column=before['columns'][0]['id'];url=base+f'/columns/{column}'
-        for body in [{},{'name':'rename'},{'position':2},{'dataset_id':999},{'inferred_types':[]},{'description':123}]:
+        assert client.patch(batch_rule_path(client, url),json={'name':'rename'}).status_code==409
+        for body in [{},{'position':2},{'dataset_id':999},{'inferred_types':[]},{'description':123}]:
             assert client.patch(batch_rule_path(client, url),json=body).status_code==422
         other=client.post(batch_rule_path(client, '/api/datasets/import'),data={'name':'other'},files={'file':('a.csv',b'a\n1')}).json()['dataset_id']
         assert client.patch(batch_rule_path(client, f'/api/datasets/{other}/columns/{column}'),json={'description':'x'}).status_code==404

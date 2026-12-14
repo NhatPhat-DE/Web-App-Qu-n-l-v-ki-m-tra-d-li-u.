@@ -26,7 +26,7 @@ def upload(c,ds,batch,clean=False):
 def test_two_sources_same_dataset_period_independent_current_versions_and_history(isolated_database):
     with TestClient(app) as c:
         stores=sources(c)
-        ds=post(c,'/api/datasets',dict(name='SRC isolated',source='Legacy text; not a store'))['id']
+        ds=post(c,'/api/datasets',dict(name='SRC isolated'))['id']
         batches=[post(c,f'/api/datasets/{ds}/batches',dict(name='Nov '+str(i),period_label='11/2026',store_id=s['id']))['id'] for i,s in enumerate(stores)]
         runs=[]
         for i,b in enumerate(batches):
@@ -64,7 +64,11 @@ def test_duplicate_inactive_identity_protection_and_legacy_unknown(isolated_data
         assert c.patch(f'/api/suppliers/stores/{a["id"]}',json={'brand_id':b['brand_id']}).status_code==422
         assert c.patch(f'/api/suppliers/stores/{a["id"]}',json={'code':'NEW'}).status_code==422
         assert c.patch(f'/api/suppliers/stores/{a["id"]}',json={'name':None}).status_code==422
-        ds=post(c,'/api/datasets',dict(name='Legacy',source='SHOP_0'))['id']
+        assert c.post('/api/datasets',json=dict(name='Legacy rejected',source='SHOP_0')).status_code==422
+        assert c.post('/api/datasets',json=dict(name='Legacy owner rejected',owner='old_owner')).status_code==422
+        ds=post(c,'/api/datasets',dict(name='Legacy'))['id']
+        assert c.patch(f'/api/datasets/{ds}',json=dict(source='SHOP_0')).status_code==422
+        assert c.patch(f'/api/datasets/{ds}',json=dict(owner='old_owner')).status_code==422
         assert c.post(f'/api/datasets/{ds}/batches',json=dict(name='Missing store')).status_code==422
         # Legacy rows come from migration, never from the new creation endpoint.
         with isolated_database.begin() as db:
