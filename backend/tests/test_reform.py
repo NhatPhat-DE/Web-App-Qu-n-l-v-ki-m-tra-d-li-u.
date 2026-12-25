@@ -1,3 +1,6 @@
+from governed_fixtures import governed_metadata
+import pytest
+from sqlalchemy.exc import IntegrityError
 """CT01/02 formula acceptance in isolated PostgreSQL."""
 from authenticated_client import TestClient
 from test_dataset_import import isolated_database
@@ -46,19 +49,20 @@ def test_ct02_explicit_classification_filters_both_numerator_and_denominator(iso
         assert not empty['items'] and empty['total_rows']==0 and empty['violation_rate'] is None
 
 
-def test_ct08_manager_aggregate_only_and_owner_relation(isolated_database):
+def test_ct08_legacy_role_rejected_and_owner_relation(isolated_database):
     from sqlalchemy import text
     with TestClient(app) as c:
         ds,b,rule,run=setup(c)
         accounts=c.get('/api/owners').json();owner=accounts[0]['id']
-        assert c.patch(f'/api/datasets/{ds}',json={'owner_user_id':owner}).status_code==200
-        assert c.get(f'/api/datasets/{ds}').json()['owner_user_id']==owner
-        assert c.patch(f'/api/datasets/{ds}',json={'owner_user_id':999999}).status_code==422
-        with isolated_database.begin() as db:db.execute(text("UPDATE users SET role='data_manager' WHERE username='test_admin'"))
+        assert c.patch(f'/api/datasets/{ds}/batches/{b}',json={'assigned_owner_user_id':owner}).status_code==200
+        assert c.get(f'/api/datasets/{ds}/batches/{b}').json()['assigned_owner_user_id']==owner
+        assert c.patch(f'/api/datasets/{ds}/batches/{b}',json={'assigned_owner_user_id':999999}).status_code==422
+        with pytest.raises(IntegrityError):
+            with isolated_database.begin() as db:db.execute(text("UPDATE users SET role='data_manager' WHERE username='test_admin'"))
         assert c.get('/api/batch-dashboard').status_code==200
-        for path in ['/api/datasets',f'/api/datasets/{ds}',f'/api/datasets/{ds}/runs/{run["run_id"]}',f'/api/datasets/{ds}/runs/{run["run_id"]}/report','/api/suppliers','/api/owners']:
-            assert c.get(path).status_code==403,path
-        assert c.post('/api/datasets',json={'name':'Forbidden'}).status_code==403
+        assert c.get(f'/api/datasets/{ds}').status_code==200
+        with isolated_database.connect() as db:
+            assert db.execute(text("SELECT role FROM users WHERE username='test_admin'")).scalar_one()=='admin'
 
 
 def test_ct03_declared_schema_allows_rules_before_v1_and_rejects_mismatch(isolated_database):
@@ -72,4 +76,4 @@ def test_ct03_declared_schema_allows_rules_before_v1_and_rejects_mismatch(isolat
         v=upload(c,ds,batch,b'code,amount\nA,1')
         r=post(c,f'/api/datasets/{ds}/versions/{v["version_id"]}/runs')
         assert r['error_row_count']==0
-        assert c.post('/api/datasets',json={'name':'Bad columns','columns':[{'name':'x'},{'name':'x'}]}).status_code==422
+        assert c.post('/api/datasets',json=governed_metadata(c, {'name':'Bad columns','columns':[{'name':'x'},{'name':'x'}]})).status_code==422

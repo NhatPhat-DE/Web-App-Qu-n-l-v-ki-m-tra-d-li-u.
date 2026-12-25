@@ -1,3 +1,4 @@
+from governed_fixtures import import_scoped_csv
 from concurrent.futures import ThreadPoolExecutor
 from sqlalchemy import select, update, func, create_engine, event
 from sqlalchemy.exc import IntegrityError
@@ -57,7 +58,7 @@ def test_no_rules_and_wrong_version(stored):
         assert client.post(path(stored)).status_code==422
         assert client.post('/api/datasets/999999/versions/999999/runs').status_code==404
         assert client.post(path(stored).replace(f'/versions/{version}/','/versions/999999/')).status_code==404
-        other=client.post('/api/datasets/import',data={'name':'other'},files={'file':('a.csv',b'a\n1')}).json()['dataset_id']
+        other=import_scoped_csv(client,data={'name':'other'},files={'file':('a.csv',b'a\n1')}).json()['dataset_id']
         assert client.post(f'/api/datasets/{other}/versions/{version}/runs').status_code==404
     with engine.connect() as connection:
         assert connection.execute(select(func.count()).select_from(QualityRun)).scalar_one()==1  # only fixture run

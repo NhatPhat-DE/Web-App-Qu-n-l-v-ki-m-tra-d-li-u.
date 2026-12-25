@@ -1,3 +1,5 @@
+from governed_fixtures import version_import_path
+from governed_fixtures import governed_metadata, scoped_batch_metadata
 from nv01_fixtures import batch_rule_path
 """HM-01D: DataBatch and Version Lifecycle Tests."""
 from concurrent.futures import ThreadPoolExecutor
@@ -11,16 +13,16 @@ from app.main import app
 def test_create_batch_in_dataset(isolated_database):
     """DG-301 & DG-302: Tạo Batch mới trong Dataset bằng metadata."""
     with TestClient(app) as client:
-        ds = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "Khách hàng Doanh nghiệp"}).json()
+        ds = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "Khách hàng Doanh nghiệp"})).json()
         dataset_id = ds["id"]
 
         # Create batch
         body = {
             "name": "Khách hàng tháng 10/2026",
             "description": "Dữ liệu tiếp nhận đợt 1 tháng 10 từ phòng kinh doanh",
-            "period_label": "10/2026",
+            "period_label": "2026-10",
         }
-        res = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json=body)
+        res = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json=scoped_batch_metadata(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), body))
         assert res.status_code == 201
         batch = res.json()
         assert batch["id"] > 0
@@ -36,34 +38,34 @@ def test_create_batch_in_dataset(isolated_database):
 def test_batch_validation(isolated_database):
     """DG-302: Kiểm tra validation metadata của Batch."""
     with TestClient(app) as client:
-        ds = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "Sản phẩm"}).json()
+        ds = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "Sản phẩm"})).json()
         dataset_id = ds["id"]
 
         # Blank or whitespace name
         for bad_name in ["", "   ", "\t\n", None]:
-            res = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json={"name": bad_name})
+            res = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json=scoped_batch_metadata(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), {"name": bad_name}))
             assert res.status_code in (422, 400)
 
         # Name with NUL character
-        res = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json={"name": "Batch\x00Name"})
+        res = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json=scoped_batch_metadata(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), {"name": "Batch\x00Name"}))
         assert res.status_code in (422, 400)
 
         # Name exceeding 200 chars
-        res = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json={"name": "B" * 201})
+        res = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json=scoped_batch_metadata(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), {"name": "B" * 201}))
         assert res.status_code == 422
 
 
 def test_list_and_search_batches(isolated_database):
     """DG-302: Liệt kê Batch theo Dataset, hỗ trợ phân trang và tìm kiếm q."""
     with TestClient(app) as client:
-        ds = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "Đơn hàng"}).json()
+        ds = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "Đơn hàng"})).json()
         dataset_id = ds["id"]
 
         for i in range(1, 6):
-            client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json={
+            client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json=scoped_batch_metadata(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), {
                 "name": f"Đợt {i} Tháng 10/2026",
-                "period_label": f"10/{2026 + i}",
-            })
+                "period_label": f"{2026 + i}-10",
+            }))
 
         # List all
         res = client.get(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches?page=1&page_size=3"))
@@ -84,32 +86,32 @@ def test_list_and_search_batches(isolated_database):
 def test_patch_batch_metadata(isolated_database):
     """DG-302: Cập nhật tên, mô tả và kỳ dữ liệu của Batch."""
     with TestClient(app) as client:
-        ds = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "Chi phí"}).json()
+        ds = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "Chi phí"})).json()
         dataset_id = ds["id"]
 
-        batch = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json={"name": "Tạm tính"}).json()
+        batch = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json=scoped_batch_metadata(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), {"name": "Tạm tính"})).json()
         batch_id = batch["id"]
 
         # Patch name and period_label
         patch_res = client.patch(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches/{batch_id}"), json={
             "name": "Chi phí chính thức T10",
-            "period_label": "T10/2026",
+            "period_label": "2026-10",
             "description": "Đã đối soát kế toán"
         })
         assert patch_res.status_code == 200
         updated = patch_res.json()
         assert updated["name"] == "Chi phí chính thức T10"
-        assert updated["period_label"] == "T10/2026"
+        assert updated["period_label"] == "2026-10"
         assert updated["description"] == "Đã đối soát kế toán"
 
 
 def test_cross_dataset_batch_boundary_isolation(isolated_database):
     """DG-302: Không thể truy cập hoặc thao tác Batch thuộc Dataset khác."""
     with TestClient(app) as client:
-        ds1 = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "DS 1"}).json()
-        ds2 = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "DS 2"}).json()
+        ds1 = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "DS 1"})).json()
+        ds2 = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "DS 2"})).json()
 
-        batch1 = client.post(batch_rule_path(client, f"/api/datasets/{ds1['id']}/batches"), json={"name": "Batch của DS1"}).json()
+        batch1 = client.post(batch_rule_path(client, f"/api/datasets/{ds1['id']}/batches"), json=scoped_batch_metadata(client, batch_rule_path(client, f"/api/datasets/{ds1['id']}/batches"), {"name": "Batch của DS1"})).json()
         batch1_id = batch1["id"]
 
         # Access batch1 via ds2 should return 404
@@ -121,18 +123,18 @@ def test_cross_dataset_batch_boundary_isolation(isolated_database):
 def test_upload_v1_and_v2_in_same_batch(isolated_database):
     """DG-303: Tải v1 và bản sửa v2 trong cùng một Batch."""
     with TestClient(app) as client:
-        ds = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "Bán lẻ"}).json()
+        ds = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "Bán lẻ"})).json()
         dataset_id = ds["id"]
 
-        batch = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json={
+        batch = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json=scoped_batch_metadata(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), {
             "name": "Tháng 10/2026",
-            "period_label": "10/2026"
-        }).json()
+            "period_label": "2026-10"
+        })).json()
         batch_id = batch["id"]
 
         # Upload v1 (original file)
         csv_v1 = b"sku,qty,price\nSKU01,10,1000\nSKU02,5,2000"
-        res_v1 = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches/{batch_id}/versions/import"), files={"file": ("sales_oct_raw.csv", csv_v1)})
+        res_v1 = client.post(version_import_path(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/batches/{batch_id}/versions/import"), {"file": ("sales_oct_raw.csv", csv_v1)}), files={"file": ("sales_oct_raw.csv", csv_v1)})
         assert res_v1.status_code == 201
         v1 = res_v1.json()
         assert v1["batch_id"] == batch_id
@@ -142,7 +144,7 @@ def test_upload_v1_and_v2_in_same_batch(isolated_database):
 
         # Upload v2 (fixed file in same batch)
         csv_v2 = b"sku,qty,price\nSKU01,10,1000\nSKU02,5,2000\nSKU03,8,1500"
-        res_v2 = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches/{batch_id}/versions/import"), files={"file": ("sales_oct_fixed.csv", csv_v2)})
+        res_v2 = client.post(version_import_path(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/batches/{batch_id}/versions/import"), {"file": ("sales_oct_fixed.csv", csv_v2)}), files={"file": ("sales_oct_fixed.csv", csv_v2)})
         assert res_v2.status_code == 201
         v2 = res_v2.json()
         assert v2["batch_id"] == batch_id
@@ -159,20 +161,20 @@ def test_upload_v1_and_v2_in_same_batch(isolated_database):
 def test_independent_versioning_across_batches(isolated_database):
     """DG-301 & DG-303: Mỗi Batch có chu kỳ phiên bản bắt đầu từ 1 độc lập."""
     with TestClient(app) as client:
-        ds = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "Nhân sự"}).json()
+        ds = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "Nhân sự"})).json()
         dataset_id = ds["id"]
 
         # Batch 1: Tháng 10
-        b1 = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json={"name": "Tháng 10"}).json()
-        b1_v1 = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches/{b1['id']}/versions/import"), files={"file": ("t10_v1.csv", b"emp_id,name\nE1,Nam")}).json()
-        b1_v2 = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches/{b1['id']}/versions/import"), files={"file": ("t10_v2.csv", b"emp_id,name\nE1,Nam\nE2,Bac")}).json()
+        b1 = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json=scoped_batch_metadata(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), {"name": "Tháng 10"})).json()
+        b1_v1 = client.post(version_import_path(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/batches/{b1['id']}/versions/import"), {"file": ("t10_v1.csv", b"emp_id,name\nE1,Nam")}), files={"file": ("t10_v1.csv", b"emp_id,name\nE1,Nam")}).json()
+        b1_v2 = client.post(version_import_path(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/batches/{b1['id']}/versions/import"), {"file": ("t10_v2.csv", b"emp_id,name\nE1,Nam\nE2,Bac")}), files={"file": ("t10_v2.csv", b"emp_id,name\nE1,Nam\nE2,Bac")}).json()
 
         assert b1_v1["version_number"] == 1
         assert b1_v2["version_number"] == 2
 
         # Batch 2: Tháng 11
-        b2 = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json={"name": "Tháng 11"}).json()
-        b2_v1 = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches/{b2['id']}/versions/import"), files={"file": ("t11_v1.csv", b"emp_id,name\nE3,Dong")}).json()
+        b2 = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json=scoped_batch_metadata(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), {"name": "Tháng 11"})).json()
+        b2_v1 = client.post(version_import_path(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/batches/{b2['id']}/versions/import"), {"file": ("t11_v1.csv", b"emp_id,name\nE3,Dong")}), files={"file": ("t11_v1.csv", b"emp_id,name\nE3,Dong")}).json()
 
         # Batch 2 version number must restart at 1!
         assert b2_v1["version_number"] == 1
@@ -183,15 +185,15 @@ def test_independent_versioning_across_batches(isolated_database):
 def test_schema_mismatch_rejected_in_batch(isolated_database):
     """DG-303: Kiểm tra cấu trúc cột nghiêm ngặt khi upload vào batch."""
     with TestClient(app) as client:
-        ds = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "Hóa đơn"}).json()
+        ds = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "Hóa đơn"})).json()
         dataset_id = ds["id"]
 
-        batch = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json={"name": "Đợt 1"}).json()
+        batch = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json=scoped_batch_metadata(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), {"name": "Đợt 1"})).json()
         # v1 defines schema [inv_id, amount]
-        client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches/{batch['id']}/versions/import"), files={"file": ("v1.csv", b"inv_id,amount\n1,100")})
+        client.post(version_import_path(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/batches/{batch['id']}/versions/import"), {"file": ("v1.csv", b"inv_id,amount\n1,100")}), files={"file": ("v1.csv", b"inv_id,amount\n1,100")})
 
         # v2 with different column name
-        res = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches/{batch['id']}/versions/import"), files={"file": ("v2.csv", b"inv_id,total\n1,100")})
+        res = client.post(version_import_path(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/batches/{batch['id']}/versions/import"), {"file": ("v2.csv", b"inv_id,total\n1,100")}), files={"file": ("v2.csv", b"inv_id,total\n1,100")})
         assert res.status_code == 422
         assert res.json()["error"]["code"] == "CSV_SCHEMA_MISMATCH"
 
@@ -199,17 +201,17 @@ def test_schema_mismatch_rejected_in_batch(isolated_database):
 def test_concurrent_uploads_in_same_batch_serialized(isolated_database):
     """DG-303: Hai yêu cầu upload đồng thời vào cùng một Batch không bị trùng version_number."""
     with TestClient(app) as client:
-        ds = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "Đồng thời"}).json()
+        ds = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "Đồng thời"})).json()
         dataset_id = ds["id"]
-        batch = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json={"name": "Batch đồng thời"}).json()
+        batch = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json=scoped_batch_metadata(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), {"name": "Batch đồng thời"})).json()
         batch_id = batch["id"]
 
         # Initial v1
-        client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches/{batch_id}/versions/import"), files={"file": ("v1.csv", b"code,val\nA,1")})
+        client.post(version_import_path(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/batches/{batch_id}/versions/import"), {"file": ("v1.csv", b"code,val\nA,1")}), files={"file": ("v1.csv", b"code,val\nA,1")})
 
         def do_upload(name):
             with TestClient(app) as c:
-                return c.post(f"/api/datasets/{dataset_id}/batches/{batch_id}/versions/import", files={"file": (f"{name}.csv", b"code,val\nA,1\nB,2")})
+                return c.post(version_import_path(c, f"/api/datasets/{dataset_id}/batches/{batch_id}/versions/import", {"file": (f"{name}.csv", b"code,val\nA,1\nB,2")}), files={"file": (f"{name}.csv", b"code,val\nA,1\nB,2")})
 
         with ThreadPoolExecutor(max_workers=2) as executor:
             fut1 = executor.submit(do_upload, "worker1")
@@ -226,19 +228,19 @@ def test_concurrent_uploads_in_same_batch_serialized(isolated_database):
 def test_closed_loop_remediation_workflow(isolated_database):
     """DG-304 & DG-306: Closed-loop Remediation: Tạo Batch -> v1 -> Run -> Phát hiện lỗi -> Tải v2 sửa -> Run v2 -> So sánh v1 và v2."""
     with TestClient(app) as client:
-        ds = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "Kế toán Công nợ"}).json()
+        ds = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "Kế toán Công nợ"})).json()
         dataset_id = ds["id"]
 
         # 1. Tạo batch
-        batch = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json={
+        batch = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), json=scoped_batch_metadata(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/batches"), {
             "name": "Công nợ T10",
-            "period_label": "10/2026",
-        }).json()
+            "period_label": "2026-10",
+        })).json()
         batch_id = batch["id"]
 
         # 2. Upload v1 (file lỗi: amount có giá trị âm)
         csv_v1 = b"code,amount\nC01,100\nC02,-50\nC03,-20\nC04,200"
-        v1 = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches/{batch_id}/versions/import"), files={"file": ("cong_no_v1.csv", csv_v1)}).json()
+        v1 = client.post(version_import_path(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/batches/{batch_id}/versions/import"), {"file": ("cong_no_v1.csv", csv_v1)}), files={"file": ("cong_no_v1.csv", csv_v1)}).json()
         v1_id = v1["version_id"]
 
         # 3. Tạo rule: numeric_range amount >= 0
@@ -262,7 +264,7 @@ def test_closed_loop_remediation_workflow(isolated_database):
 
         # 5. Sửa file bên ngoài -> Upload v2 vào cùng Batch
         csv_v2 = b"code,amount\nC01,100\nC02,50\nC03,20\nC04,200"
-        v2 = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/batches/{batch_id}/versions/import"), files={"file": ("cong_no_v2_fixed.csv", csv_v2)}).json()
+        v2 = client.post(version_import_path(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/batches/{batch_id}/versions/import"), {"file": ("cong_no_v2_fixed.csv", csv_v2)}), files={"file": ("cong_no_v2_fixed.csv", csv_v2)}).json()
         v2_id = v2["version_id"]
         assert v2["version_number"] == 2
 

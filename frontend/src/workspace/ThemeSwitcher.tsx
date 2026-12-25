@@ -1,20 +1,18 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTheme } from '../theme/ThemeContext'
 import type { ThemePreference } from '../theme/ThemeContext'
-import { Coffee, Monitor, Moon, Sun } from 'lucide-react'
+import { Check, ChevronDown, Moon, Sparkles, Sun } from 'lucide-react'
 
 interface ThemeOption {
   key: ThemePreference
   label: string
-  shortLabel: string
   Icon: typeof Sun
 }
 
 const THEME_OPTIONS: ThemeOption[] = [
-  { key: 'system', label: 'Tự động theo thiết bị', shortLabel: 'Hệ thống', Icon: Monitor },
-  { key: 'light', label: 'Giao diện sáng rõ', shortLabel: 'Sáng', Icon: Sun },
-  { key: 'dark', label: 'Giao diện nền tối', shortLabel: 'Tối', Icon: Moon },
-  { key: 'soft', label: 'Giao diện dịu mắt (ngà ấm)', shortLabel: 'Dịu mắt', Icon: Coffee },
+  { key: 'light', label: 'Mặc định', Icon: Sun },
+  { key: 'dark', label: 'Tối', Icon: Moon },
+  { key: 'galaxy', label: 'Galaxy', Icon: Sparkles },
 ]
 
 export function ThemeSwitcher({className=''}:{className?:string}) {
@@ -38,7 +36,7 @@ export function ThemeSwitcher({className=''}:{className?:string}) {
     if(next>=0){event.preventDefault();setFocused(next)}
   }
   return <div ref={root} className={`theme-switcher theme-picker ${className}`} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node))close()}}>
-    <button ref={trigger} type="button" className="theme-trigger" aria-haspopup="menu" aria-expanded={open} aria-controls={open?id:undefined} onClick={()=>open?close():show()} onKeyDown={event=>{if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();show(event.key==='ArrowDown'?selected:THEME_OPTIONS.length-1)}else if(event.key==='Escape')close(true)}}><Icon size={17} aria-hidden="true"/><span>Giao diện</span><small>{current.shortLabel}</small></button>
-    {open&&<div id={id} role="menu" aria-label="Chọn giao diện hiển thị" className="theme-popover">{THEME_OPTIONS.map((option,index)=>{const OptionIcon=option.Icon;return <button key={option.key} ref={node=>{buttons.current[index]=node}} role="menuitemradio" aria-checked={option.key===themePreference} type="button" tabIndex={index===focused?0:-1} onKeyDown={event=>handleKeyDown(event,index)} onFocus={()=>setFocused(index)} onClick={()=>{setTheme(option.key);close(true)}}><OptionIcon size={17} aria-hidden="true"/><span>{option.label}</span>{option.key===themePreference&&<strong aria-hidden="true">✓</strong>}</button>})}</div>}
+    <button ref={trigger} type="button" className="theme-trigger" aria-label={`Chọn giao diện: ${current.label}`} aria-haspopup="menu" aria-expanded={open} aria-controls={open?id:undefined} onClick={()=>open?close():show()} onKeyDown={event=>{if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();show(event.key==='ArrowDown'?selected:THEME_OPTIONS.length-1)}else if(event.key==='Escape')close(true)}}><Icon size={17} aria-hidden="true"/><span>{current.label}</span><ChevronDown className="theme-chevron" size={13} aria-hidden="true"/></button>
+    {open&&<div id={id} role="menu" aria-label="Chọn giao diện hiển thị" className="theme-popover">{THEME_OPTIONS.map((option,index)=>{const OptionIcon=option.Icon;return <button key={option.key} ref={node=>{buttons.current[index]=node}} role="menuitemradio" aria-checked={option.key===themePreference} type="button" tabIndex={index===focused?0:-1} onKeyDown={event=>handleKeyDown(event,index)} onFocus={()=>setFocused(index)} onClick={()=>{setTheme(option.key);close(true)}}><OptionIcon size={17} aria-hidden="true"/><span>{option.label}</span>{option.key===themePreference&&<Check className="theme-option-check" size={16} aria-hidden="true"/>}</button>})}</div>}
   </div>
 }

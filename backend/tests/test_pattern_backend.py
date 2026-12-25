@@ -1,3 +1,4 @@
+from governed_fixtures import import_scoped_csv
 from nv01_fixtures import saved_run_fields
 from nv01_fixtures import batch_rule_path
 from concurrent.futures import ThreadPoolExecutor
@@ -23,7 +24,7 @@ EXPECTED=json.loads((SAMPLES/'pattern_qt04a_expected.json').read_text(encoding='
 @pytest.fixture
 def patterned(context):
     engine,client,_,user=context
-    response=client.post(batch_rule_path(client, '/api/datasets/import'),data={'name':'Pattern isolated'},files={'file':('pattern_qt04a.csv',(SAMPLES/'pattern_qt04a.csv').read_bytes())})
+    response=import_scoped_csv(client,data={'name':'Pattern isolated'},files={'file':('pattern_qt04a.csv',(SAMPLES/'pattern_qt04a.csv').read_bytes())})
     assert response.status_code==201
     data=response.json(); base=f"/api/datasets/{data['dataset_id']}"
     response=client.post(batch_rule_path(client, base+'/rules'),json={'name':'Product code','rule_type':'pattern','columns':['product_code'],'config':EXPECTED['config']})

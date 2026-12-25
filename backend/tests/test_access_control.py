@@ -1,3 +1,4 @@
+from governed_fixtures import import_scoped_csv
 from nv01_fixtures import batch_rule_path
 import pytest
 from fastapi.testclient import TestClient
@@ -32,7 +33,7 @@ def test_all_routes_and_write_guards(isolated_database,settings,monkeypatch,role
         response=client.post(batch_rule_path(client, '/api/auth/login'),json={'username':'access_user','password':'integration password'},headers={'Origin':ORIGIN,'X-CSRF-Token':pre})
         assert response.status_code==200
         token=response.json()['csrf_token'];client.headers.update({'Origin':ORIGIN,'X-CSRF-Token':token})
-        response=client.post(batch_rule_path(client, '/api/datasets/import'),data={'name':'access'},files={'file':('a.csv',b'a\n1')});assert response.status_code==201
+        response=import_scoped_csv(client, data={'name':'access'}, files={'file':('a.csv',b'a\n1')});assert response.status_code==201
         dataset=response.json()['dataset_id'];version=response.json()['version_id']
         detail=client.get(batch_rule_path(client, f'/api/datasets/{dataset}')).json();column=detail['columns'][0]['id']
         base=f'/api/datasets/{dataset}'

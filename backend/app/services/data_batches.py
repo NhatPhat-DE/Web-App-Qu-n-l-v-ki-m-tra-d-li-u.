@@ -1,4 +1,7 @@
 from datetime import datetime, timezone
+from contextlib import contextmanager
+from sqlalchemy.exc import IntegrityError
+from app.services.reporting_period import canonical_period, period_description
 from sqlalchemy import select, func, or_, text, update, insert
 from app.models import Dataset, DataBatch, DatasetVersion, DatasetColumn, QualityRun, QualityRule
 from app.services.dataset_catalog import (
@@ -51,6 +54,37 @@ def validate_batch_metadata(data: dict) -> dict:
     return cleaned
 
 
+class BatchScopeConflict(Exception):
+    def __init__(self, message, existing_batch=None):
+        self.message, self.existing_batch = message, existing_batch
+
+
+@contextmanager
+def scope_conflicts(dataset_id, values, actor):
+    try:
+        yield
+    except IntegrityError as error:
+        if getattr(getattr(error.orig, 'diag', None), 'constraint_name', None) != 'uq_data_batches_official_scope':
+            raise
+        existing = None
+        message = 'Chi nhánh đã có đợt trong kỳ báo cáo này. Vui lòng nộp phiên bản mới vào đợt hiện có.'
+        # All four current roles may GET datasets under the existing RBAC. Creation/PATCH
+        # still require their normal write permission; never disclose IDs without an actor.
+        if actor and actor.get('role') in {'admin','data_steward','data_owner','viewer'}:
+            with catalog_connection() as c:
+                row = c.execute(select(DataBatch.id, DataBatch.dataset_id, Dataset.name.label('dataset_name'))
+                    .join(Dataset, Dataset.id == DataBatch.dataset_id).where(
+                        DataBatch.dataset_id == dataset_id, DataBatch.store_id == values['store_id'],
+                        DataBatch.period_label == values['period_label'], DataBatch.scope_status == 'OFFICIAL',
+                        Dataset.is_deleted.is_(False))).mappings().first()
+                if row:
+                    from app.models import Store
+                    store = c.execute(select(Store.name).where(Store.id == values['store_id'])).scalar_one()
+                    message = f"{store} đã có đợt tiếp nhận {row['dataset_name']} {period_description(values['period_label'])}. Vui lòng mở đợt hiện có để nộp phiên bản mới."
+                    existing = {'dataset_id': dataset_id, 'batch_id': row['id']}
+        raise BatchScopeConflict(message, existing) from None
+
+
 def create_batch(dataset_id: int, data: dict, actor=None) -> dict:
     if data.get('store_id') is None:
         from app.services.suppliers import fail
@@ -59,26 +93,32 @@ def create_batch(dataset_id: int, data: dict, actor=None) -> dict:
     if "name" not in cleaned:
         raise ValueError("Tên đợt dữ liệu là bắt buộc.")
 
-    with rule_connection() as connection:
+    cleaned['assigned_owner_user_id']=data.get('assigned_owner_user_id')
+    cleaned['period_label'] = canonical_period(data.get('period_label'))
+    scope = {'store_id': data['store_id'], 'period_label': cleaned['period_label']}
+    with scope_conflicts(dataset_id, scope, actor), rule_connection() as connection:
         ds = connection.execute(
             select(Dataset.id).where(Dataset.id == dataset_id,Dataset.is_deleted.is_(False)).with_for_update()
         ).first()
         if ds is None:
             raise CatalogNotFound()
 
+        from app.services.ownership import validate_assignee
+        validate_assignee(connection,cleaned['assigned_owner_user_id'])
         from app.services.suppliers import active_store,event
         if data.get('store_id') is not None:active_store(connection,data['store_id'])
 
         batch_id = connection.execute(
             insert(DataBatch).values(
                 dataset_id=dataset_id,
+                assigned_owner_user_id=cleaned['assigned_owner_user_id'],
                 name=cleaned["name"],
                 description=cleaned.get("description"),
                 period_label=cleaned.get("period_label"),
                 store_id=data.get('store_id'),
             ).returning(DataBatch.id)
         ).scalar_one()
-        if data.get('store_id') is not None:event(connection,'batch',batch_id,None,{'store_id':data['store_id']},actor)
+        if data.get('store_id') is not None:event(connection,'batch',batch_id,None,{'store_id':data['store_id'],'assigned_owner_user_id':cleaned['assigned_owner_user_id']},actor)
 
         if data.get('copy_template_rules', True):
             templates = connection.execute(select(QualityRule).where(
@@ -112,7 +152,8 @@ def list_batches(dataset_id: int, page: int = 1, page_size: int = 20, q: str | N
         if ds is None:
             raise CatalogNotFound()
 
-        predicates = [DataBatch.dataset_id == dataset_id]
+        from app.services.ownership import batch_predicate
+        predicates = [DataBatch.dataset_id == dataset_id,batch_predicate()]
         if q is not None:
             literal = q.replace("!", "!!").replace("%", "!%").replace("_", "!_")
             predicates.append(
@@ -142,6 +183,8 @@ def list_batches(dataset_id: int, page: int = 1, page_size: int = 20, q: str | N
                 DataBatch.name,
                 DataBatch.description,
                 DataBatch.period_label,
+                DataBatch.scope_status,
+                DataBatch.assigned_owner_user_id,
                 DataBatch.store_id,
                 DataBatch.rules_revision,
                 DataBatch.business_state,
@@ -159,7 +202,8 @@ def list_batches(dataset_id: int, page: int = 1, page_size: int = 20, q: str | N
         sources=supplier_map(connection)
         items = []
         for b in batches:
-            b_dict = dict(b)
+            from app.services.ownership import assignment_info
+            b_dict = assignment_info(connection,b)
             b_dict['supplier']=sources.get(b_dict['store_id'])
             # Find latest version for this batch
             latest_v = connection.execute(
@@ -224,7 +268,9 @@ def get_batch(dataset_id: int, batch_id: int) -> dict:
         if batch is None:
             raise CatalogNotFound()
 
-        b_dict = dict(batch)
+        from app.services.ownership import assert_batch_access,assignment_info
+        assert_batch_access(connection,dataset_id,batch_id)
+        b_dict = assignment_info(connection,batch)
         from app.services.suppliers import supplier_map
         b_dict['supplier']=supplier_map(connection).get(b_dict['store_id'])
 
@@ -279,13 +325,30 @@ def patch_batch(dataset_id: int, batch_id: int, changes: dict, actor=None) -> di
         from app.services.suppliers import fail
         fail('STORE_REQUIRED','Không được bỏ nguồn cung cấp; chọn cửa hàng hợp lệ.')
     cleaned = validate_batch_metadata(changes)
+    if 'period_label' in changes:cleaned['period_label']=canonical_period(changes['period_label'])
     if 'store_id' in changes:cleaned['store_id']=changes['store_id']
+    if 'assigned_owner_user_id' in changes:cleaned['assigned_owner_user_id']=changes['assigned_owner_user_id']
     if not cleaned:
         raise ValueError("Cần ít nhất một trường để cập nhật.")
 
-    with rule_connection() as connection:
+    scope = {}
+    with scope_conflicts(dataset_id, scope, actor), rule_connection() as connection:
         from app.services.csv_scope import lock_batch
         batch=lock_batch(connection,dataset_id,batch_id)
+        scope.update(store_id=cleaned.get('store_id',batch['store_id']),period_label=cleaned.get('period_label',batch['period_label']))
+        if 'assigned_owner_user_id' in cleaned:
+            from app.services.ownership import validate_assignee
+            validate_assignee(connection,cleaned['assigned_owner_user_id'])
+            if cleaned['assigned_owner_user_id']!=batch['assigned_owner_user_id'] and batch['assigned_owner_user_id'] is not None:
+                from app.models import DataIssue,IssueEvent
+                if connection.execute(select(DataIssue.id).join(IssueEvent,IssueEvent.issue_id==DataIssue.id).where(DataIssue.batch_id==batch_id,DataIssue.status.in_(['IN_PROGRESS','PENDING_RECHECK']),IssueEvent.action=='MANUAL_CLAIM',IssueEvent.actor_id==batch['assigned_owner_user_id']).limit(1)).first():
+                    from app.services.csv_scope import reject
+                    reject(409,'OWNER_HAS_OPEN_WORK','Owner hiện tại còn lỗi đang xử lý/chờ xác minh. Hãy hoàn tất xác minh và đóng các lỗi này trước khi đổi người phụ trách; lịch sử xử lý được giữ nguyên.')
+        key_changed = any(key in cleaned and cleaned[key] != batch[key] for key in ('store_id','period_label'))
+        if key_changed and (batch['scope_status'] != 'OFFICIAL' or connection.execute(
+                select(DatasetVersion.id).where(DatasetVersion.batch_id==batch_id).limit(1)).first()):
+            from app.services.suppliers import fail
+            fail('BATCH_SCOPE_LOCKED','Đợt lịch sử hoặc đã có phiên bản; không được thay đổi chi nhánh/kỳ báo cáo.',409)
         if 'store_id' in changes and changes['store_id']!=batch['store_id']:
             from app.services.suppliers import active_store,event,fail
             if connection.execute(select(DatasetVersion.id).where(DatasetVersion.batch_id==batch_id).limit(1)).first():

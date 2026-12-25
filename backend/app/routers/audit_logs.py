@@ -29,6 +29,7 @@ def list_audit_logs(
                 AuditLog.action,
                 AuditLog.object_type,
                 AuditLog.object_id,
+                AuditLog.before_data,AuditLog.after_data,
                 AuditLog.created_at,
             ).select_from(AuditLog).outerjoin(User, User.id == AuditLog.user_id)
 

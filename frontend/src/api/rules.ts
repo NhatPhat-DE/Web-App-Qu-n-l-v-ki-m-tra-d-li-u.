@@ -1,6 +1,6 @@
 import { businessFetch } from './business'
 import { RuleAPIError } from './ruleErrors'
-export type RuleType = 'required' | 'unique' | 'numeric_range' | 'data_type' | 'date_format' | 'allowed_values' | 'pattern'
+export type RuleType = 'required' | 'unique' | 'numeric_range' | 'data_type' | 'date_format' | 'allowed_values' | 'pattern' | 'date_in_period'
 export type DataType = 'integer' | 'decimal' | 'boolean'
 export type DateFormat = 'YYYY-MM-DD' | 'DD/MM/YYYY' | 'MM/DD/YYYY'
 export interface RuleConfig { min?: string; max?: string; type?: string; format?: string; values?: string[]; pattern?: string; dialect?: string }

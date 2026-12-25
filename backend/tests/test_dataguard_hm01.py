@@ -1,3 +1,4 @@
+from governed_fixtures import governed_metadata, import_scoped_csv, version_import_path
 from nv01_fixtures import batch_rule_path
 """HM-01B: Standalone Dataset Creation and Version Ingestion Integration Tests."""
 from concurrent.futures import ThreadPoolExecutor
@@ -20,7 +21,7 @@ def test_dg101_create_dataset_metadata_only(isolated_database):
             "name": "Danh sách khách hàng",
             "description": "Dữ liệu khách hàng từ phòng kinh doanh",
         }
-        response = client.post(batch_rule_path(client, "/api/datasets"), json=body)
+        response = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, body))
         assert response.status_code == 201
         data = response.json()
         assert "id" in data and isinstance(data["id"], int)
@@ -35,21 +36,21 @@ def test_dg101_reject_empty_or_whitespace_name(isolated_database):
     with TestClient(app) as client:
         for bad_name in ["", "   ", "\t\n", None]:
             body = {"name": bad_name}
-            response = client.post(batch_rule_path(client, "/api/datasets"), json=body)
+            response = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, body))
             assert response.status_code == 422
         # NUL character
-        response = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "test\x00dataset"})
+        response = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "test\x00dataset"}))
         assert response.status_code == 422
 
 
 def test_dg101_reject_oversized_name_and_metadata(isolated_database):
     """3. Từ chối tên vượt giới hạn 200 ký tự."""
     with TestClient(app) as client:
-        response = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "a" * 201})
+        response = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "a" * 201}))
         assert response.status_code == 422
         assert response.json()["error"]["code"] == "INVALID_NAME"
 
-        response = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "valid", "description": "d" * 201})
+        response = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "valid", "description": "d" * 201}))
         assert response.status_code == 422
         assert response.json()["error"]["code"] == "INVALID_METADATA"
 
@@ -58,23 +59,23 @@ def test_dg101_access_control_and_csrf(isolated_database):
     """4. Kiểm tra quyền truy cập: unauthenticated, missing CSRF, bad origin."""
     with RawClient(app) as raw_client:
         # No session cookie -> 401
-        res = raw_client.post("/api/datasets", json={"name": "test"})
+        res = raw_client.post("/api/datasets", json=governed_metadata(raw_client, {"name": "test"}))
         assert res.status_code == 401
 
     with TestClient(app) as client:
         # Invalid CSRF header
-        res = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "test"}, headers={"X-CSRF-Token": "bad_token"})
+        res = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "test"}), headers={"X-CSRF-Token": "bad_token"})
         assert res.status_code == 403
 
         # Invalid Origin
-        res = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "test"}, headers={"Origin": "http://evil.com"})
+        res = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "test"}), headers={"Origin": "http://evil.com"})
         assert res.status_code == 403
 
 
 def test_dg102_empty_dataset_state_across_apis(isolated_database):
     """5. Dataset mới không có phiên bản, cột hay lượt kiểm tra; các API phụ trợ trả lỗi an toàn."""
     with TestClient(app) as client:
-        create_res = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "Dataset Rỗng"}).json()
+        create_res = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "Dataset Rỗng"})).json()
         dataset_id = create_res["id"]
 
         # GET detail
@@ -117,11 +118,11 @@ def test_dg102_empty_dataset_state_across_apis(isolated_database):
 def test_dg103_import_csv_first_version_v1(isolated_database):
     """6. Import CSV đầu tiên tạo v1, sinh columns và rows."""
     with TestClient(app) as client:
-        ds = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "Khách Hàng v1"}).json()
+        ds = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "Khách Hàng v1"})).json()
         dataset_id = ds["id"]
 
         csv_content = b"customer_id,name,email\n101,Nguyen Van A,a@example.com\n102,Tran Van B,b@example.com"
-        res = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/versions/import"), files={"file": ("customers.csv", csv_content)})
+        res = client.post(version_import_path(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/versions/import"), {"file": ("customers.csv", csv_content)}), files={"file": ("customers.csv", csv_content)})
         assert res.status_code == 201
         data = res.json()
         assert data["dataset_id"] == dataset_id
@@ -146,16 +147,16 @@ def test_dg103_import_csv_first_version_v1(isolated_database):
 def test_dg104_import_csv_second_version_v2(isolated_database):
     """7. Import CSV tiếp theo tạo v2 cùng schema."""
     with TestClient(app) as client:
-        ds = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "Khách Hàng v2"}).json()
+        ds = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "Khách Hàng v2"})).json()
         dataset_id = ds["id"]
 
         # v1
         csv_v1 = b"customer_id,name,email\n101,Nguyen Van A,a@example.com"
-        client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/versions/import"), files={"file": ("v1.csv", csv_v1)})
+        client.post(version_import_path(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/versions/import"), {"file": ("v1.csv", csv_v1)}), files={"file": ("v1.csv", csv_v1)})
 
         # v2
         csv_v2 = b"customer_id,name,email\n101,Nguyen Van A,a@example.com\n102,Tran Van B,b@example.com\n103,Le C,c@example.com"
-        res = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/versions/import"), files={"file": ("v2.csv", csv_v2)})
+        res = client.post(version_import_path(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/versions/import"), {"file": ("v2.csv", csv_v2)}), files={"file": ("v2.csv", csv_v2)})
         assert res.status_code == 201
         data = res.json()
         assert data["version_number"] == 2
@@ -170,15 +171,15 @@ def test_dg104_import_csv_second_version_v2(isolated_database):
 def test_dg104_import_mismatched_schema_rejected(isolated_database):
     """8. Import sai schema trả lỗi CSV_SCHEMA_MISMATCH."""
     with TestClient(app) as client:
-        ds = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "Khách Hàng Schema Mismatch"}).json()
+        ds = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "Khách Hàng Schema Mismatch"})).json()
         dataset_id = ds["id"]
 
         csv_v1 = b"customer_id,name,email\n101,A,a@example.com"
-        client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/versions/import"), files={"file": ("v1.csv", csv_v1)})
+        client.post(version_import_path(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/versions/import"), {"file": ("v1.csv", csv_v1)}), files={"file": ("v1.csv", csv_v1)})
 
         # Changed column name: full_name instead of name
         csv_bad = b"customer_id,full_name,email\n101,A,a@example.com"
-        res = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/versions/import"), files={"file": ("v2.csv", csv_bad)})
+        res = client.post(version_import_path(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/versions/import"), {"file": ("v2.csv", csv_bad)}), files={"file": ("v2.csv", csv_bad)})
         assert res.status_code == 422
         assert res.json()["error"]["code"] == "CSV_SCHEMA_MISMATCH"
 
@@ -190,7 +191,7 @@ def test_dg104_import_mismatched_schema_rejected(isolated_database):
 def test_dg103_import_failure_rollback(isolated_database, monkeypatch):
     """9. Import thất bại phải rollback toàn bộ (không để lại cột hoặc version dang dở)."""
     with TestClient(app) as client:
-        ds = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "Rollback Test"}).json()
+        ds = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "Rollback Test"})).json()
         dataset_id = ds["id"]
 
         def factory(*args, **kwargs):
@@ -201,27 +202,31 @@ def test_dg103_import_failure_rollback(isolated_database, monkeypatch):
                     raise IntegrityError("simulated_failure", {}, CheckViolation("simulated_failure"))
             return target
 
+        target=version_import_path(client,f"/api/datasets/{dataset_id}/versions/import",{"file":("v1.csv",b"a,b\n1,2")})
+        before=client.get(f"/api/datasets/{dataset_id}").json()
         with monkeypatch.context() as patch:
             patch.setattr(quality_rules, "create_engine", factory)
-            res = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/versions/import"), files={"file": ("v1.csv", b"a,b\n1,2")})
+            res = client.post(target,files={"file":("v1.csv",b"a,b\n1,2")})
             assert res.status_code == 500
 
-        # Entire transaction rolled back: no columns, no versions
-        detail = client.get(batch_rule_path(client, f"/api/datasets/{dataset_id}")).json()
-        assert detail["columns"] == []
-        assert detail["versions"] == []
+        # The declared dictionary predates the upload; every existing value is preserved.
+        detail=client.get(f"/api/datasets/{dataset_id}").json()
+        assert detail==before
+        assert [c["name"] for c in detail["columns"]]==["a","b"]
+        assert detail["versions"]==[]
 
 
 def test_dg103_concurrent_imports_serialized(isolated_database):
     """10. Hai yêu cầu import đồng thời không làm hỏng dữ liệu (with_for_update serialize)."""
     with TestClient(app) as client:
-        ds = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "Concurrent Test"}).json()
+        ds = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "Concurrent Test"})).json()
         dataset_id = ds["id"]
 
         csv_content = b"x,y\n1,2"
+        target=version_import_path(client,f"/api/datasets/{dataset_id}/versions/import",{"file":("v.csv",csv_content)})
         with ThreadPoolExecutor(max_workers=2) as pool:
             responses = list(pool.map(
-                lambda _: client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/versions/import"), files={"file": ("v.csv", csv_content)}),
+                lambda _: client.post(target,files={"file": ("v.csv", csv_content)}),
                 range(2)
             ))
         assert all(r.status_code == 201 for r in responses)
@@ -234,34 +239,26 @@ def test_dg103_concurrent_imports_serialized(isolated_database):
 
 
 def test_dg105_backward_compatibility_old_import(isolated_database):
-    """11. API import cũ POST /api/datasets/import vẫn hoạt động bình thường."""
+    """T02B: reject global import; the governed replacement preserves CSV ingestion."""
     with TestClient(app) as client:
-        res = client.post(batch_rule_path(client, "/api/datasets/import"), data={
-            "name": "Old Import Style",
-            "source": "Legacy",
-            "owner": "Steward"
-        }, files={"file": ("legacy.csv", b"col1,col2\nval1,val2")})
-        assert res.status_code == 201
-        data = res.json()
-        assert data["version_number"] == 1
-        assert data["name"] == "Old Import Style"
-        assert data["column_count"] == 2
-        assert data["row_count"] == 1
-
-        detail = client.get(batch_rule_path(client, f"/api/datasets/{data['dataset_id']}")).json()
-        assert detail["name"] == "Old Import Style"
-        assert len(detail["columns"]) == 2
-        assert len(detail["versions"]) == 1
+        old=client.post('/api/datasets/import',data={'name':'Old Import Style','source':'Legacy','owner':'Steward'},files={'file':('legacy.csv',b'col1,col2\nval1,val2')})
+        assert old.status_code==422 and old.json()['error']['code']=='BATCH_SCOPE_REQUIRED'
+        assert client.get('/api/datasets').json()['total']==0
+        res=import_scoped_csv(client,data={'name':'Old Import Style'},files={'file':('legacy.csv',b'col1,col2\nval1,val2')})
+        assert res.status_code==201,res.text
+        data=res.json();assert data['version_number']==1 and data['column_count']==2 and data['row_count']==1
+        detail=client.get(f"/api/datasets/{data['dataset_id']}").json()
+        assert detail['name']=='Old Import Style' and len(detail['columns'])==2 and len(detail['versions'])==1
 
 
 def test_dg105_quality_engine_and_history_unaffected(isolated_database):
     """12. Quality Engine và lịch sử chạy trên Dataset tạo độc lập rồi nạp CSV hoạt động chuẩn xác."""
     with TestClient(app) as client:
-        ds = client.post(batch_rule_path(client, "/api/datasets"), json={"name": "Quality Check Integration"}).json()
+        ds = client.post(batch_rule_path(client, "/api/datasets"), json=governed_metadata(client, {"name": "Quality Check Integration"})).json()
         dataset_id = ds["id"]
 
         csv_content = b"code,amount\nC001,100\nC002,-50\n,200\nC001,300"
-        v1 = client.post(batch_rule_path(client, f"/api/datasets/{dataset_id}/versions/import"), files={"file": ("data.csv", csv_content)}).json()
+        v1 = client.post(version_import_path(client, batch_rule_path(client, f"/api/datasets/{dataset_id}/versions/import"), {"file": ("data.csv", csv_content)}), files={"file": ("data.csv", csv_content)}).json()
         version_id = v1["version_id"]
 
         # Add rules: required on code, numeric_range on amount >= 0, unique on code

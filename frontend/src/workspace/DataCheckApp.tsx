@@ -1,4 +1,4 @@
-import ManagerSummary from './ManagerSummary'
+import { roleLabel } from '../api/admin'
 import { runBatch, batchHref, queryBatch, comparisonScope } from './scopeNavigation'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import {
@@ -466,7 +466,7 @@ function OperationalApp({
               <div className="avatar">{user.username.slice(0, 2).toUpperCase()}</div>
               <div className="account-name">
                 <strong>{user.username}</strong>
-                <small>{user.role === 'data_owner' ? 'Data Owner' : user.role === 'admin' ? 'Quản trị viên' : 'Data Steward'}</small>
+                <small>{roleLabel(user.role)}</small>
               </div>
               <Button
                 tone="ghost"
@@ -671,4 +671,4 @@ function NotFound() {
   )
 }
 
-export default function DataCheckApp(props:Parameters<typeof OperationalApp>[0]) { return props.user.role==='data_manager'?<ManagerSummary logout={props.onLogout}/>:<OperationalApp {...props}/> }
+export default function DataCheckApp(props:Parameters<typeof OperationalApp>[0]) { return <OperationalApp {...props}/> }

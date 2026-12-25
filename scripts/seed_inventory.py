@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'backend'),str(ROOT/'scripts')]
 from sqlalchemy import create_engine,select,insert,text
 from sqlalchemy.engine import make_url
-from dotenv import dotenv_values
+import re
 from app.config import get_database_url
 from app.models import User,Dataset,DatasetColumn,Store,DataBatch,QualityRule,DatasetVersion,QualityRun
 from app.services import suppliers,data_batches
@@ -26,9 +26,13 @@ STORES=[('INV_NH','Nguyễn Huệ'),('INV_ND','Nguyễn Du'),('INV_LD','Lê Du�
 RULES=[dict(name='Tên hàng bắt buộc',rule_type='required',columns=['ten_hang'],config={}),dict(name='Mã hàng duy nhất',rule_type='unique',columns=['ma_hang'],config={}),dict(name='Ngày kiểm kê đúng ISO',rule_type='date_format',columns=['ngay_kiem_ke'],config={'format':'YYYY-MM-DD'})]
 
 
-def seed_inventory(expected_database,owner_username='inventory_owner'):
-    url=make_url(get_database_url());live=make_url(dotenv_values(ROOT/'backend/.env')['DATABASE_URL'])
-    if url.database!=expected_database or url.database==live.database:
+def seed_inventory(expected_database,owner_username='inventory_owner',database_url=None):
+    configured=make_url(get_database_url())
+    url=make_url(database_url) if database_url is not None else configured
+    if url!=configured:
+        raise RuntimeError('TEST_CONFIGURATION_MISMATCH: explicit URL must match isolated DATABASE_URL used by services.')
+    # Test/demo allowlist is independent of any live environment credentials.
+    if url.database!=expected_database or not re.fullmatch(r'webb_(?:import_test_|demo_|t11b_)[A-Za-z0-9_]+',expected_database or ''):
         raise RuntimeError('Seed chỉ chạy trên database demo/thử riêng được chỉ định rõ; không dùng database ứng dụng.')
     engine=create_engine(url,hide_parameters=True)
     try:
@@ -40,12 +44,17 @@ def seed_inventory(expected_database,owner_username='inventory_owner'):
                     if user is None:
                         uid=c.execute(insert(User).values(username=owner_username,password_hash=hash_password(secrets.token_urlsafe(24)),role='data_owner').returning(User.id)).scalar_one()
                     else:uid=user['id']
+                    steward_name=owner_username+'_steward'
+                    steward=c.execute(select(User.id).where(User.username==steward_name)).scalar_one_or_none()
+                    if steward is None:steward=c.execute(insert(User).values(username=steward_name,password_hash=hash_password(secrets.token_urlsafe(24)),role='data_steward').returning(User.id)).scalar_one()
                     existing=c.execute(select(Dataset).where(Dataset.name=='Tồn kho',Dataset.is_deleted.is_(False))).mappings().first()
-                    if existing and (existing['data_classification']!='TEST' or existing['owner_user_id']!=uid):
+                    if existing and (existing['data_classification']!='TEST' or existing['catalog_manager_user_id']!=steward):
                         raise RuntimeError('Bộ dữ liệu Tồn kho không thuộc seed này; không ghi đè.')
-                actor=dict(user_id=uid,username=owner_username,role='data_owner');token=actor_id.set(uid)
+                actor=dict(user_id=steward,username=steward_name,role='data_steward');token=actor_id.set(steward)
+                from app.services.ownership import request_actor
+                scope_token=request_actor.set(actor)
                 try:
-                    ds=existing['id'] if existing else create_dataset(dict(name='Tồn kho',description='Dữ liệu minh họa kiểm tra tệp kiểm kê từ năm chi nhánh; không dùng cho báo cáo nghiệp vụ.',owner_user_id=uid,data_classification='TEST',columns=[dict(name=n,data_type=t,description=d) for n,t,d in FIELDS]))['id']
+                    ds=existing['id'] if existing else create_dataset(dict(name='Tồn kho',description='Dữ liệu minh họa kiểm tra tệp kiểm kê từ năm chi nhánh; không dùng cho báo cáo nghiệp vụ.',catalog_manager_user_id=steward,data_classification='TEST',columns=[dict(name=n,data_type=t,description=d) for n,t,d in FIELDS]))['id']
                     for r in RULES:
                         with engine.connect() as c:found=c.execute(select(QualityRule.id).where(QualityRule.dataset_id==ds,QualityRule.batch_id.is_(None),QualityRule.name==r['name'])).first()
                         if not found:create_rule(ds,{**r,'is_active':True})
@@ -55,7 +64,7 @@ def seed_inventory(expected_database,owner_username='inventory_owner'):
                         if store is None:store=suppliers.create_branch(dict(code=code,name='Chi nhánh '+label),actor)['id']
                         name='Kiểm kê tháng 11/2026 — '+label
                         with engine.connect() as c:b=c.execute(select(DataBatch.id).where(DataBatch.dataset_id==ds,DataBatch.name==name)).scalar_one_or_none()
-                        if b is None:b=data_batches.create_batch(ds,dict(name=name,store_id=store,copy_template_rules=True),actor)['id']
+                        if b is None:b=data_batches.create_batch(ds,dict(name=name,store_id=store,period_label='2026-11',assigned_owner_user_id=uid,copy_template_rules=True),actor)['id']
                         stages=[(CLEAN if index==2 else RAW,index!=3)]
                         if index in (0,4):stages.append((CLEAN,index==0))
                         for number,(content,check) in enumerate(stages,1):
@@ -65,7 +74,7 @@ def seed_inventory(expected_database,owner_username='inventory_owner'):
                             if check and not done:execute_run(ds,v)
                         batches.append(b)
                     return dict(dataset_id=ds,batch_ids=batches,classification='TEST',versions=7,runs=5,expected_current=dict(total_rows=9,violated_rows_count=2,total_violations_count=4))
-                finally:actor_id.reset(token)
+                finally:request_actor.reset(scope_token);actor_id.reset(token)
             finally:lock.execute(text('SELECT pg_advisory_unlock(170017)'));lock.commit()
     finally:engine.dispose()
 

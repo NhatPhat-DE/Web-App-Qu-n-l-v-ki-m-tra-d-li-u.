@@ -1,3 +1,5 @@
+import DictionaryEditor from './DictionaryEditor'
+import {TemplateButton} from './assignment'
 import { useMemo, useState } from 'react'
 import { Database, Eye, Pencil, Table2 } from 'lucide-react'
 import { businessFetch } from '../api/business'
@@ -73,6 +75,7 @@ export default function DatasetFields({
   manage: boolean
   changed: () => void
 }) {
+  const [dictionaryMode,setDictionaryMode]=useState<'manual'|'sample'|null>(null)
   const [scope, setScope] = useState('')
   const [editing, setEditing] = useState<number | null>(null)
   const [showPreview, setShowPreview] = useState(false)
@@ -134,6 +137,7 @@ export default function DatasetFields({
               Cột bắt buộc suy ra từ quy tắc “Không được thiếu” đang bật; độ đầy đủ & giá trị mẫu được tính trên tối đa 100 bản ghi đầu của phiên bản đã chọn.
             </p>
           </div>
+          <div className="button-row">{dataset.columns.length>0&&<TemplateButton datasetId={dataset.id}/>} {manage&&dataset.versions.length===0&&<><Button onClick={()=>setDictionaryMode('sample')}>Nhập cấu trúc từ CSV mẫu</Button><Button onClick={()=>setDictionaryMode('manual')}>{dataset.columns.length?'Chỉnh sửa cấu trúc':'Thêm trường thủ công'}</Button></>}</div>
           {effectiveVersionId > 0 && (
             <Button
               tone={showPreview ? 'primary' : 'secondary'}
@@ -181,18 +185,18 @@ export default function DatasetFields({
         <LoadState loading={rules.loading} error={rules.error} retry={rules.reload} />
 
         {!dataset.columns.length ? (
-          <p className="helper-text">Chưa có trường. Tải CSV trong đợt để xác định cấu trúc.</p>
+          <Notice>Bộ dữ liệu chưa có cấu trúc trường. {manage?'Hãy nhập cấu trúc từ CSV mẫu hoặc khai báo trường để thiết lập chuẩn dữ liệu trước khi tiếp nhận báo cáo.':'Vui lòng liên hệ chuyên viên quản trị dữ liệu.'}</Notice>
         ) : (
           <div className="table-scroll">
-            <table className="mvp-fields-table">
+            <table className={`mvp-fields-table${manage?' t04-manage-fields':''}`}>
               <thead>
                 <tr>
-                  <th>Tên cột</th>
+                  <th>Thứ tự</th><th>Tên cột</th>
                   <th>Kiểu dữ liệu</th>
                   <th>Bắt buộc</th>
                   {sampleSize > 0 && <th>Độ đầy đủ ({number(sampleSize)} dòng mẫu)</th>}
                   {sampleSize > 0 && <th>Duy nhất & Giá trị mẫu</th>}
-                  <th>Mô tả</th>
+                  <th>Đơn vị cố định</th><th>Quy tắc liên quan</th><th>Mô tả</th>
                   {manage && <th>Thao tác</th>}
                 </tr>
               </thead>
@@ -202,7 +206,7 @@ export default function DatasetFields({
                   const isReq = required.has(c.name)
                   return (
                     <tr key={c.id}>
-                      <td>
+                      <td>{c.position}</td><td>
                         <code>{c.name}</code>
                       </td>
                       <td>
@@ -258,6 +262,7 @@ export default function DatasetFields({
                           )}
                         </td>
                       )}
+                      <td>{c.unit??'Theo dữ liệu từng dòng / không áp dụng'}</td><td>{rules.data?.filter(r=>r.columns.includes(c.name)).map(r=>r.name).join(', ')||'Chưa có'}</td>
                       <td className="wrap-cell">{c.description || <span className="helper-text">Chưa có mô tả</span>}</td>
                       {manage && (
                         <td>
@@ -274,6 +279,7 @@ export default function DatasetFields({
             </table>
           </div>
         )}
+        {dictionaryMode&&<DictionaryEditor dataset={dataset} sample={dictionaryMode==='sample'} close={()=>setDictionaryMode(null)} saved={changed}/>}
         {field && (
           <DescriptionEditor
             key={field.id}
@@ -351,9 +357,10 @@ function DescriptionEditor({
   saved: () => void
 }) {
   const [value, setValue] = useState(field.description ?? '')
+  const [unit,setUnit]=useState(field.unit??'')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const guard = useFormGuard(value !== (field.description ?? ''), busy, close)
+  const guard = useFormGuard(value !== (field.description ?? '')||unit!==(field.unit??''), busy, close)
 
   async function save(e: React.FormEvent) {
     e.preventDefault()
@@ -366,7 +373,7 @@ function DescriptionEditor({
         {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ description: value }),
+          body: JSON.stringify({ description: value,unit:unit.trim()||null }),
         },
         async r => {
           const d = await r.json()
@@ -390,6 +397,7 @@ function DescriptionEditor({
         <Field label="Mô tả trường">
           <textarea rows={4} value={value} onChange={e => setValue(e.target.value)} />
         </Field>
+        <Field label="Đơn vị cố định (nếu phù hợp)"><input maxLength={100} value={unit} onChange={e=>setUnit(e.target.value)}/></Field><p className="helper-text">Nếu mỗi bản ghi có đơn vị khác nhau, dùng cột don_vi_tinh trong CSV; không đặt đơn vị cố định chung.</p>
         <div className="dialog-footer">
           <Button onClick={guard.close}>Hủy</Button>
           <Button type="submit" tone="primary" disabled={busy}>

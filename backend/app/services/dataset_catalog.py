@@ -5,6 +5,7 @@ from sqlalchemy import create_engine, func, select, or_, text
 from sqlalchemy.pool import NullPool
 
 from app.config import get_database_url
+from app.services.ownership import dataset_predicate,visible_batch_ids,assert_batch_access
 from app.models import DataBatch, Dataset, DatasetColumn, DatasetRow, DatasetVersion, User
 
 
@@ -50,7 +51,7 @@ def catalog_connection():
 
 def list_datasets(page: int, page_size: int, q: str | None = None):
     q = prepare_search_query(q)
-    predicates = [Dataset.is_deleted.is_(False)]
+    predicates = [Dataset.is_deleted.is_(False),dataset_predicate()]
     if q is not None:
         literal = q.replace('!', '!!').replace('%', '!%').replace('_', '!_')
         predicates.append(or_(*(func.normalize(column).ilike('%' + literal + '%', escape='!')
@@ -59,10 +60,11 @@ def list_datasets(page: int, page_size: int, q: str | None = None):
         connection.execute(text('SET TRANSACTION READ ONLY'))
         total = connection.execute(select(func.count()).select_from(Dataset).where(*predicates)).scalar_one()
         versions = select(func.count()).select_from(DatasetVersion).where(
-            DatasetVersion.dataset_id == Dataset.id).correlate(Dataset).scalar_subquery()
+            DatasetVersion.dataset_id == Dataset.id,DatasetVersion.batch_id.in_(visible_batch_ids())).correlate(Dataset).scalar_subquery()
         batches = select(func.count()).select_from(DataBatch).where(
-            DataBatch.dataset_id == Dataset.id).correlate(Dataset).scalar_subquery()
+            DataBatch.dataset_id == Dataset.id,DataBatch.id.in_(visible_batch_ids())).correlate(Dataset).scalar_subquery()
         query = select(Dataset.id, Dataset.name, Dataset.description,
+                       Dataset.catalog_manager_user_id,select(User.username).where(User.id==Dataset.catalog_manager_user_id).scalar_subquery().label('catalog_manager_username'),
                        Dataset.owner_user_id,select(User.username).where(User.id==Dataset.owner_user_id).scalar_subquery().label('owner_username'), Dataset.data_classification, Dataset.created_at, versions.label("version_count"),
                        batches.label("batch_count")).where(*predicates)
         items = connection.execute(query.order_by(Dataset.created_at.desc(), Dataset.id.desc())
@@ -72,13 +74,13 @@ def list_datasets(page: int, page_size: int, q: str | None = None):
 
 def dataset_detail(dataset_id: int):
     with catalog_connection() as connection:
-        dataset = connection.execute(select(Dataset).where(Dataset.id == dataset_id,Dataset.is_deleted.is_(False))).mappings().first()
+        dataset = connection.execute(select(Dataset).where(Dataset.id == dataset_id,Dataset.is_deleted.is_(False),dataset_predicate())).mappings().first()
         if dataset is None:
             raise CatalogNotFound()
         batch_count = connection.execute(select(func.count()).select_from(DataBatch).where(
-            DataBatch.dataset_id == dataset_id)).scalar_one()
+            DataBatch.dataset_id == dataset_id,DataBatch.id.in_(visible_batch_ids()))).scalar_one()
         columns = connection.execute(select(DatasetColumn.id, DatasetColumn.name, DatasetColumn.position,
-                                            DatasetColumn.description,DatasetColumn.data_type).where(DatasetColumn.dataset_id == dataset_id)
+                                            DatasetColumn.description,DatasetColumn.data_type,DatasetColumn.unit).where(DatasetColumn.dataset_id == dataset_id)
                                      .order_by(DatasetColumn.position)).mappings().all()
         versions = connection.execute(select(DatasetVersion.id, DatasetVersion.dataset_id,
                                              DatasetVersion.batch_id, DatasetVersion.version_number,
@@ -86,20 +88,23 @@ def dataset_detail(dataset_id: int):
                                              DatasetVersion.original_filename, DatasetVersion.file_size_bytes,
                                              DatasetVersion.row_count, DatasetVersion.imported_at,
                                              DatasetVersion.inferred_types)
-                                      .where(DatasetVersion.dataset_id == dataset_id)
+                                      .where(DatasetVersion.dataset_id == dataset_id,DatasetVersion.batch_id.in_(visible_batch_ids()))
                                       .order_by(DatasetVersion.imported_at.desc(), DatasetVersion.id.desc())).mappings().all()
         owner_username=connection.execute(select(User.username).where(User.id==dataset['owner_user_id'])).scalar_one_or_none() if dataset['owner_user_id'] else None
-        return {**dict(dataset), 'owner_username':owner_username, "batch_count": batch_count, "columns": [dict(item) for item in columns],
+        from app.services.dataset_governance import fields
+        provenance=fields(connection,dataset)
+        return {**dict(dataset), **provenance,'owner_username':owner_username, "batch_count": batch_count, "columns": [dict(item) for item in columns],
                 "versions": [dict(item) for item in versions]}
 
 
 def version_rows(dataset_id: int, version_id: int, page: int, page_size: int):
     with catalog_connection() as connection:
         if connection.execute(select(Dataset.id).where(Dataset.id==dataset_id,Dataset.is_deleted.is_(False))).first() is None:raise CatalogNotFound()
-        version = connection.execute(select(DatasetVersion.id).where(
+        version = connection.execute(select(DatasetVersion.id,DatasetVersion.batch_id).where(
             DatasetVersion.id == version_id, DatasetVersion.dataset_id == dataset_id)).first()
         if version is None:
             raise CatalogNotFound()
+        assert_batch_access(connection,dataset_id,version.batch_id)
         header = connection.execute(select(DatasetColumn.name).where(DatasetColumn.dataset_id == dataset_id)
                                     .order_by(DatasetColumn.position)).scalars().all()
         total = connection.execute(select(func.count()).select_from(DatasetRow)

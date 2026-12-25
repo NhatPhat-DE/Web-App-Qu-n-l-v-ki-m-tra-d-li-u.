@@ -120,3 +120,9 @@ def report_excel(dataset_id: int, run_id: int):
         return Response(content=export_xlsx(dataset_id, run_id), media_type=XLSX_MIME, headers={
             'Content-Disposition': f'attachment; filename="dataset-{dataset_id}-run-{run_id}-report.xlsx"'})
     return read_history(download)
+
+
+@router.get('/my-work')
+def my_work():
+    from app.services.owner_work import my_work as service
+    return read_history(service)

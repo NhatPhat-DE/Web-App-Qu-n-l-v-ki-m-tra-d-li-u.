@@ -7,6 +7,8 @@ import './workspace/design.css'
 import './workspace/demoReference.css'
 import './workspace/reform.css'
 import './workspace/mvp.css'
+import './workspace/gottalent.css'
+import './theme/themes.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

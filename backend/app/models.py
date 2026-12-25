@@ -13,11 +13,13 @@ class User(Base):
     __tablename__ = 'users'
     __table_args__ = (
         CheckConstraint("username ~ '^[a-z0-9][a-z0-9_.-]{2,63}$'", name='ck_users_username'),
-        CheckConstraint("role IN ('admin', 'data_steward', 'data_owner', 'data_manager', 'viewer')", name='ck_users_role'),
+        CheckConstraint("role IN ('admin', 'data_steward', 'data_owner', 'viewer')", name='ck_users_role'),
         CheckConstraint('updated_at >= created_at', name='ck_users_timestamps'),
+        CheckConstraint("display_name IS NULL OR length(btrim(display_name)) BETWEEN 1 AND 120",name='ck_users_display_name'),
         UniqueConstraint('username', name='uq_users_username'),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
+    display_name: Mapped[str | None] = mapped_column(Text)
     username: Mapped[str] = mapped_column(Text)
     password_hash: Mapped[str] = mapped_column(Text)
     role: Mapped[str] = mapped_column(Text)
@@ -53,7 +55,10 @@ class Dataset(Base):
     name: Mapped[str] = mapped_column(Text)
     description: Mapped[str | None] = mapped_column(Text)
     data_classification: Mapped[str] = mapped_column(Text,server_default='UNCLASSIFIED')
+    # Legacy dataset owner is retained for historical metadata only, never authorization.
     owner_user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'),index=True)
+    catalog_manager_user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'),index=True)
+    created_by_user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'))
     is_deleted: Mapped[bool] = mapped_column(server_default='false')
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=lambda: datetime.now(timezone.utc))
@@ -66,6 +71,7 @@ class DatasetColumn(Base):
         UniqueConstraint("dataset_id", "position", name="uq_dataset_columns_position"),
         CheckConstraint("position >= 1", name="ck_dataset_columns_position"),
         CheckConstraint("name <> ''", name="ck_dataset_columns_name"),
+        CheckConstraint("unit IS NULL OR length(btrim(unit)) BETWEEN 1 AND 100",name='ck_dataset_columns_unit'),
         CheckConstraint("data_type IN ('text','integer','decimal','date','boolean')",name="ck_dataset_columns_data_type"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -74,6 +80,7 @@ class DatasetColumn(Base):
     position: Mapped[int]
     description: Mapped[str | None] = mapped_column(Text)
     data_type: Mapped[str | None] = mapped_column(Text)
+    unit: Mapped[str | None] = mapped_column(Text)
 
 
 class Brand(Base):
@@ -120,6 +127,10 @@ class DataBatch(Base):
         CheckConstraint("updated_at >= created_at", name="ck_data_batches_timestamps"),
         CheckConstraint("business_state IN ('RECEIVING','PROCESSING','COMPLETED')",name='ck_batch_business_state'),
         CheckConstraint('next_run_number > 0',name='ck_batch_next_run_positive'),
+        CheckConstraint("scope_status IN ('OFFICIAL','LEGACY_UNRECONCILED')", name='ck_batch_scope_status'),
+        CheckConstraint("scope_status <> 'OFFICIAL' OR (store_id IS NOT NULL AND dg_period_is_valid(period_label))", name='ck_batch_official_period'),
+        Index('uq_data_batches_official_scope', 'dataset_id', 'store_id', 'period_label', unique=True,
+              postgresql_where=text("scope_status = 'OFFICIAL'")),
         Index("ix_data_batches_dataset_created", "dataset_id", "created_at"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -127,9 +138,11 @@ class DataBatch(Base):
     name: Mapped[str] = mapped_column(Text)
     description: Mapped[str | None] = mapped_column(Text)
     period_label: Mapped[str | None] = mapped_column(Text)
+    scope_status: Mapped[str] = mapped_column(Text, server_default='OFFICIAL')
     rules_revision: Mapped[int] = mapped_column(server_default='1')
     business_state: Mapped[str] = mapped_column(Text, server_default='RECEIVING')
     next_run_number: Mapped[int] = mapped_column(server_default='1')
+    assigned_owner_user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'),index=True)
     store_id: Mapped[int | None] = mapped_column(ForeignKey('source_stores.id'), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=lambda: datetime.now(timezone.utc))
@@ -178,7 +191,7 @@ class QualityRule(Base):
         ForeignKeyConstraint(['batch_id', 'dataset_id'], ['data_batches.id', 'data_batches.dataset_id'], name='fk_rule_batch_dataset'),
         Index('ix_quality_rules_batch_id', 'batch_id'),
         CheckConstraint("name ~ '[^[:space:]]'", name="ck_quality_rules_name"),
-        CheckConstraint("rule_type IN ('required', 'unique', 'numeric_range', 'data_type', 'date_format', 'allowed_values', 'pattern')", name="ck_quality_rules_type"),
+        CheckConstraint("rule_type IN ('required', 'unique', 'numeric_range', 'data_type', 'date_format', 'allowed_values', 'pattern', 'date_in_period')", name="ck_quality_rules_type"),
         CheckConstraint("jsonb_typeof(columns) = 'array'", name="ck_quality_rules_columns"),
         CheckConstraint("jsonb_typeof(config) = 'object'", name="ck_quality_rules_config"),
     )
@@ -233,7 +246,7 @@ class QualityViolation(Base):
         Index("ix_quality_violations_order", "run_id", "row_number", "rule_order"),
         UniqueConstraint("run_id", "row_number", "rule_order", name="uq_quality_violations_row_rule"),
         CheckConstraint("row_number >= 1 AND rule_order >= 1", name="ck_quality_violations_order"),
-        CheckConstraint("rule_type IN ('required','unique','numeric_range','data_type','date_format','allowed_values','pattern')", name="ck_quality_violations_type"),
+        CheckConstraint("rule_type IN ('required','unique','numeric_range','data_type','date_format','allowed_values','pattern','date_in_period')", name="ck_quality_violations_type"),
         CheckConstraint("jsonb_typeof(columns) = 'array' AND jsonb_typeof(values) = 'array'", name="ck_quality_violations_arrays"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -286,6 +299,8 @@ class IssueEvent(Base):
 class AuditLog(Base):
     __tablename__ = 'audit_logs'
     __table_args__ = (Index('ix_audit_logs_object','object_type','object_id','created_at'),)
+    before_data: Mapped[dict | None] = mapped_column(JSONB)
+    after_data: Mapped[dict | None] = mapped_column(JSONB)
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'),index=True)
     action: Mapped[str] = mapped_column(Text)

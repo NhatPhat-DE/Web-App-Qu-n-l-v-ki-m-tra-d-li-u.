@@ -1,3 +1,4 @@
+from governed_fixtures import governed_metadata
 """Ma trận quyền và tranh chấp nhận từng lỗi; không bật workflow hoặc đổi kết quả cũ."""
 import sys
 from pathlib import Path
@@ -20,11 +21,11 @@ def data(isolated_database):
         v=c.execute(select(QualityViolation.id,QualityViolation.run_id).join(QualityRun).where(QualityRun.batch_id==seeded['batch_ids'][1]).order_by(QualityViolation.id)).first()
         sessions={}
         owner_uid=None
-        for role in ['admin','data_steward','data_owner','viewer','data_manager','other_owner']:
+        for role in ['admin','data_steward','data_owner','viewer','other_owner']:
             uid=c.execute(insert(User).values(username='matrix_'+role,password_hash='not-a-login',role='data_owner' if role=='other_owner' else role).returning(User.id)).scalar_one()
             if role=='data_owner':owner_uid=uid
             sessions[role]=create_session(c,uid)
-        c.execute(text('UPDATE datasets SET owner_user_id=:uid WHERE id=:ds'),{'uid':owner_uid,'ds':seeded['dataset_id']})
+        c.execute(text('UPDATE data_batches SET assigned_owner_user_id=:uid WHERE dataset_id=:ds'),{'uid':owner_uid,'ds':seeded['dataset_id']})
     return isolated_database,seeded,v,sessions
 
 def client(sessions,role):
@@ -32,7 +33,7 @@ def client(sessions,role):
 
 def path(seeded,v):return f'/api/datasets/{seeded["dataset_id"]}/runs/{v.run_id}/violations/{v.id}/handling'
 
-@pytest.mark.parametrize('role,read,claim',[('admin',200,201),('data_steward',200,201),('data_owner',200,201),('viewer',200,403),('data_manager',403,403)])
+@pytest.mark.parametrize('role,read,claim',[('admin',200,201),('data_steward',200,201),('data_owner',200,201),('viewer',200,403)])
 def test_matrix_read_claim_and_lazy_registration(data,role,read,claim):
     db,s,v,sessions=data
     with db.connect() as conn:assert conn.execute(select(DataIssue.id)).first() is None
@@ -48,7 +49,7 @@ def test_matrix_read_claim_and_lazy_registration(data,role,read,claim):
             assert conn.execute(text("SELECT count(*) FROM data_issues WHERE issue_key LIKE 'manual-violation:%'")).scalar_one()==expected_issues
     finally:c.__exit__(None,None,None)
 
-@pytest.mark.parametrize('role,code',[('admin',200),('data_steward',200),('data_owner',403),('viewer',403),('data_manager',403)])
+@pytest.mark.parametrize('role,code',[('admin',200),('data_steward',200),('data_owner',403),('viewer',403)])
 @pytest.mark.parametrize('target',['RESOLVED','IN_PROGRESS'])
 def test_matrix_close_return_require_reason(data,role,code,target):
     db,s,v,sessions=data;c=client(sessions,'data_owner');item=c.post(path(s,v)+'/claim').json()
@@ -99,23 +100,24 @@ def test_old_run_stays_unchanged_after_new_version_and_manual_resolution(data):
     c.__exit__(None,None,None)
 
 
-@pytest.mark.parametrize('role,write_code',[('admin',200),('data_steward',200),('data_owner',403),('viewer',403),('data_manager',403)])
+@pytest.mark.parametrize('role,write_code',[('admin',200),('data_steward',200),('data_owner',403),('viewer',403)])
 def test_matrix_owner_metadata_and_field_description(data,role,write_code):
     db,s,v,sessions=data;c=client(sessions,role)
     try:
-        owners=c.get('/api/owners');assert owners.status_code==(403 if role=='data_manager' else 200)
+        owners=c.get('/api/owners');assert owners.status_code==(403 if role=='data_owner' else 200)
         with db.connect() as conn:
             owner_id=conn.execute(select(User.id).where(User.username=='inventory_owner')).scalar_one()
             column_id=conn.execute(text('SELECT id FROM dataset_columns WHERE dataset_id=:id ORDER BY id LIMIT 1'),{'id':s['dataset_id']}).scalar_one()
-        create=c.post('/api/datasets',json=dict(name='Danh mục phân quyền '+role,owner_user_id=owner_id,data_classification='TEST'))
+        create=c.post('/api/datasets',json=governed_metadata(c,dict(name='Danh mục phân quyền '+role,data_classification='TEST')))
         assert create.status_code==(201 if write_code==200 else write_code)
-        if write_code==200:assert c.get(f'/api/datasets/{create.json()["id"]}').json()['owner_user_id']==owner_id
-        assert c.patch(f'/api/datasets/{s["dataset_id"]}',json={'owner_user_id':owner_id}).status_code==write_code
+        if write_code==200:
+            created=c.get(f'/api/datasets/{create.json()["id"]}').json();assert created['catalog_manager_user_id'] is not None and created['created_by_user_id'] is not None
+        assert c.patch(f'/api/datasets/{s["dataset_id"]}/batches/{s["batch_ids"][1]}',json={'assigned_owner_user_id':owner_id}).status_code==write_code
         response=c.patch(f'/api/datasets/{s["dataset_id"]}/columns/{column_id}',json={'description':'Mã đối chiếu do chi nhánh cung cấp.'});assert response.status_code==write_code
     finally:c.__exit__(None,None,None)
 
 
-@pytest.mark.parametrize('role,code',[('admin',200),('data_steward',200),('data_owner',200),('other_owner',403),('viewer',403),('data_manager',403)])
+@pytest.mark.parametrize('role,code',[('admin',200),('data_steward',200),('data_owner',200),('other_owner',403),('viewer',403)])
 def test_matrix_report_assigned_error(data,role,code):
     db,s,v,sessions=data;c=client(sessions,'data_owner')
     item=c.post(path(s,v)+'/claim').json();c.__exit__(None,None,None);c=client(sessions,role)

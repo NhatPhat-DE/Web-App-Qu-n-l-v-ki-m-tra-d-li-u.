@@ -3,17 +3,19 @@ from decimal import Decimal
 from sqlalchemy import select, func
 from app.models import DataBatch, Dataset, DatasetVersion, QualityRun, QualityRule, DatasetColumn
 from app.services.dataset_catalog import catalog_connection, CatalogNotFound
-from app.services.quality_engine import ENGINE_VERSION
+from app.services.quality_engine import ENGINE_VERSION,engine_version_for
 
 
 def dashboard(batch_ids=None,brand_id=None,store_id=None,data_scope='BUSINESS'):
     with catalog_connection() as c:
-        query = select(DataBatch, Dataset.name.label('dataset_name'),Dataset.data_classification).join(Dataset, Dataset.id == DataBatch.dataset_id).where(Dataset.is_deleted.is_(False))
+        from app.services.ownership import batch_predicate,assignment_info
+        query = select(DataBatch, Dataset.name.label('dataset_name'),Dataset.data_classification).join(Dataset, Dataset.id == DataBatch.dataset_id).where(Dataset.is_deleted.is_(False),batch_predicate())
         if batch_ids:
             query = query.where(DataBatch.id.in_(batch_ids))
         known=c.execute(query).mappings().all()
         if batch_ids and {b['id'] for b in known} != set(batch_ids):
             raise CatalogNotFound()
+        query=query.where(DataBatch.scope_status=='OFFICIAL')
         if data_scope!='ALL':query=query.where(Dataset.data_classification==data_scope)
         from app.models import Store
         if brand_id is not None:query=query.where(DataBatch.store_id.in_(select(Store.id).where(Store.brand_id==brand_id)))
@@ -32,7 +34,8 @@ def dashboard(batch_ids=None,brand_id=None,store_id=None,data_scope='BUSINESS'):
             active = c.execute(select(func.count()).select_from(QualityRule).where(QualityRule.batch_id == batch['id'],
                 QualityRule.is_active.is_(True))).scalar_one()
             item = dict(batch_id=batch['id'], dataset_id=batch['dataset_id'], dataset_name=batch['dataset_name'],
-                data_classification=batch['data_classification'],eligible_for_kpi=False,
+                data_classification=batch['data_classification'],scope_status=batch['scope_status'],eligible_for_kpi=False,
+                assigned_owner_user_id=batch['assigned_owner_user_id'],
                 has_schema=batch['dataset_id'] in schema_datasets,
                 supplier=sources.get(batch['store_id']),store_id=batch['store_id'],
                 business_state=batch['business_state'], batch_name=batch['name'], period_label=batch['period_label'], rules_revision=batch['rules_revision'],
@@ -49,7 +52,7 @@ def dashboard(batch_ids=None,brand_id=None,store_id=None,data_scope='BUSINESS'):
                     item['run'] = {key: completed[key] for key in ('id','batch_run_number','total_rows','error_row_count','violation_count','started_at','batch_rules_revision','engine_version')}
                     current_rules=[{k:r[k] for k in ('id','name','rule_type','columns','config')} for r in c.execute(select(QualityRule).where(QualityRule.batch_id==batch['id'],QualityRule.is_active).order_by(QualityRule.id)).mappings()]
                     current_schema=[dict(r) for r in c.execute(select(DatasetColumn.name,DatasetColumn.position,DatasetColumn.description).where(DatasetColumn.dataset_id==batch['dataset_id']).order_by(DatasetColumn.position)).mappings()]
-                    item['rules_changed'] = completed['batch_rules_revision'] != batch['rules_revision'] or completed['engine_version'] != ENGINE_VERSION or completed['rule_snapshot']!=current_rules or completed['schema_snapshot']!=current_schema
+                    item['rules_changed'] = completed['batch_rules_revision'] != batch['rules_revision'] or completed['engine_version'] != engine_version_for(current_rules) or completed['rule_snapshot']!=current_rules or completed['schema_snapshot']!=current_schema
                     item['status'] = 'STALE' if item['rules_changed'] else 'HAS_ERRORS' if completed['error_row_count'] else 'PASSED'
                     if not item['rules_changed']:
                         item['eligible_for_kpi']=True

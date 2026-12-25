@@ -1,3 +1,4 @@
+from governed_fixtures import import_scoped_csv
 from nv01_fixtures import batch_rule_path
 from copy import deepcopy
 from datetime import datetime,timezone
@@ -22,7 +23,7 @@ from xlsx_reader import read_xlsx,NS
 def exported(context):
     engine,client,_,user=context
     csv=b'code,amount,status,event_date\n001,1.234567890123456789012345,NEW,2024-02-29\n001,-1,new,2023-02-29\n"",2,DONE,2026-2-01\n001,3,NEW,2026-12-31\n'
-    imported=client.post(batch_rule_path(client, '/api/datasets/import'),data={'name':'Excel isolated'},files={'file':('report.csv',csv)}).json()
+    imported=import_scoped_csv(client,data={'name':'Excel isolated'},files={'file':('report.csv',csv)}).json()
     dataset,version=imported['dataset_id'],imported['version_id']
     base=f'/api/datasets/{dataset}'
     cases=[('required',['code'],{}),('unique',['code','status'],{}),('numeric_range',['amount'],{'min':'0.000000000000000000000001','max':'2.000000000000000000000001'}),('data_type',['amount'],{'type':'integer'}),('date_format',['event_date'],{'format':'YYYY-MM-DD'}),('allowed_values',['status'],{'values':['NEW','DONE']})]
@@ -104,7 +105,7 @@ def test_empty_completed_and_not_completed_not_found(exported):
     assert dict(sheets['Tổng quan']['rows'][1:])['Tỷ lệ đạt']=='100.0000%'
     for path in [f'/api/datasets/999999/runs/{run}/report.xlsx',f'/api/datasets/{dataset}/runs/999999/report.xlsx']:
         assert client.get(batch_rule_path(client, path)).status_code==404
-    other=client.post(batch_rule_path(client, '/api/datasets/import'),data={'name':'other'},files={'file':('other.csv',b'a\n1')}).json()['dataset_id']
+    other=import_scoped_csv(client,data={'name':'other'},files={'file':('other.csv',b'a\n1')}).json()['dataset_id']
     assert client.get(batch_rule_path(client, f'/api/datasets/{other}/runs/{run}/report.xlsx')).status_code==404
     with engine.begin() as c:
         c.execute(update(QualityRun).where(QualityRun.id==run).values(status='running',finished_at=None,total_rows=None,error_row_count=None,violation_count=None,error_row_rate=None))

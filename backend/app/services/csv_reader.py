@@ -29,7 +29,7 @@ class CSVValidationError(ValueError):
         super().__init__(self.message)
 
 
-def parse_csv(content: bytes) -> ParsedCSV:
+def parse_csv(content: bytes, *, allow_header_only: bool = False) -> ParsedCSV:
     """Return original CSV strings or a stable, localized validation error."""
     size = len(content)
     if size > MAX_FILE_BYTES:
@@ -45,12 +45,12 @@ def parse_csv(content: bytes) -> ParsedCSV:
     with _FIELD_LIMIT_LOCK:
         previous_limit = csv.field_size_limit(MAX_FILE_BYTES)
         try:
-            return _parse(decoded, size)
+            return _parse(decoded, size, allow_header_only)
         finally:
             csv.field_size_limit(previous_limit)
 
 
-def _parse(decoded: str, size: int) -> ParsedCSV:
+def _parse(decoded: str, size: int, allow_header_only: bool = False) -> ParsedCSV:
     stream = io.StringIO(decoded, newline="")
     reader = csv.reader(stream, delimiter=",", strict=True)
     header: list[str] | None = None
@@ -83,6 +83,6 @@ def _parse(decoded: str, size: int) -> ParsedCSV:
         if len(rows) == MAX_ROWS:
             raise CSVValidationError("TOO_MANY_ROWS", "File vượt giới hạn 10.000 bản ghi.", row_number)
         rows.append(record)
-    if not rows:
+    if not rows and not allow_header_only:
         raise CSVValidationError("NO_RECORDS", "CSV phải có ít nhất một bản ghi ngoài header.")
     return ParsedCSV(header=header, rows=rows, row_count=len(rows), file_size_bytes=size)

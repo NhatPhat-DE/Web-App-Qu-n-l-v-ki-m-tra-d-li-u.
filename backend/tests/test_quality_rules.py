@@ -1,3 +1,4 @@
+from governed_fixtures import import_scoped_csv
 import pytest
 from authenticated_client import TestClient
 from app.main import app
@@ -7,7 +8,7 @@ from test_dataset_import import isolated_database
 @pytest.fixture
 def dataset(isolated_database):
     with TestClient(app) as client:
-        response = client.post('/api/datasets/import', data={'name': 'rules test'}, files={'file': ('a.csv', b'a,b\n1,2')})
+        response = import_scoped_csv(client, data={'name': 'rules test'}, files={'file': ('a.csv', b'a,b\n1,2')})
     assert response.status_code == 201
     return response.json()['dataset_id']
 
@@ -67,7 +68,7 @@ def test_invalid_merged_patch_and_foreign_rule(dataset):
         for changes in [{'rule_type':'required'}, {'columns':['a','b']}, {'config':{'min':'0'}}, {'name':None}, {'is_active':None}]:
             assert client.patch(url+f"/{original['id']}",json=changes).status_code==422
             assert client.get(url).json()['items'][0]==original
-        other=client.post('/api/datasets/import',data={'name':'other'},files={'file':('b.csv',b'a\n1')}).json()['dataset_id']
+        other=import_scoped_csv(client, data={'name':'other'}, files={'file':('b.csv',b'a\n1')}).json()['dataset_id']
         assert client.patch(f"/api/datasets/{other}/rules/{original['id']}",json={'is_active':False}).status_code==404
         assert client.patch(url+'/999999',json={'name':'x'}).status_code==404
         assert client.get('/api/datasets/999999/rules').status_code==404

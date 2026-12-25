@@ -1,3 +1,5 @@
+import ReportingPeriodFields from './ReportingPeriodFields'
+import {periodSelection,periodValue} from './reportingPeriod'
 import ViolationList from './Violations'
 import {getRun} from './api'
 import {supplierLabel} from './Suppliers'
@@ -72,13 +74,14 @@ function EditBatchDialog({
   onSaved: () => void
 }) {
   const [name, setName] = useState(batch.name)
-  const [period, setPeriod] = useState(batch.period_label || '')
+  const [period, setPeriod] = useState(()=>periodSelection(batch.period_label))
   const [desc, setDesc] = useState(batch.description || '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
+  const scopeLocked=batch.version_count>0||batch.scope_status==='LEGACY_UNRECONCILED'
   const lock=useRef(false)
-  const dirty=name!==batch.name||period!==(batch.period_label??'')||desc!==(batch.description??'')
+  const dirty=name!==batch.name||(!scopeLocked&&periodValue(period)!==batch.period_label)||desc!==(batch.description??'')
   const guard=useFormGuard(dirty,saving,onClose)
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
@@ -89,7 +92,7 @@ function EditBatchDialog({
     try {
       await patchBatch(datasetId, batch.id, {
         name: name.trim(),
-        period_label: period.trim() || null,
+        ...(!scopeLocked?{period_label:periodValue(period)}:{}),
         description: desc.trim() || null,
       })
       guard.markSaved()
@@ -110,9 +113,7 @@ function EditBatchDialog({
         <Field label="Tên đợt dữ liệu" required>
           <input required maxLength={200} value={name} onChange={e => setName(e.target.value)} autoFocus />
         </Field>
-        <Field label="Kỳ tiếp nhận">
-          <input maxLength={100} value={period} onChange={e => setPeriod(e.target.value)} placeholder="Ví dụ: 10/2026" />
-        </Field>
+        {scopeLocked?<p>Kỳ báo cáo: {batch.period_label??'Chưa có kỳ'} · Đã khóa phạm vi lịch sử.</p>:<ReportingPeriodFields value={period} change={setPeriod} disabled={saving}/>}
         <Field label="Mô tả">
           <textarea rows={3} maxLength={2000} value={desc} onChange={e => setDesc(e.target.value)} />
         </Field>

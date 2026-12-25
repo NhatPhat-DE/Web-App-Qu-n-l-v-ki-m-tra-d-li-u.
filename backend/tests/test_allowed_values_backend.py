@@ -1,3 +1,4 @@
+from governed_fixtures import import_scoped_csv
 from nv01_fixtures import saved_run_fields
 from nv01_fixtures import batch_rule_path
 from copy import deepcopy
@@ -21,8 +22,7 @@ EXPECTED = json.loads((SAMPLES / 'allowed_values_qt03a_expected.json').read_text
 @pytest.fixture
 def valued(context):
     engine, client, _, user = context
-    response = client.post(batch_rule_path(client, '/api/datasets/import'), data={'name': 'Allowed values isolated'},
-        files={'file': ('allowed_values_qt03a.csv', (SAMPLES / 'allowed_values_qt03a.csv').read_bytes())})
+    response = import_scoped_csv(client,data={'name': 'Allowed values isolated'},files={'file': ('allowed_values_qt03a.csv', (SAMPLES / 'allowed_values_qt03a.csv').read_bytes())})
     assert response.status_code == 201
     return engine, client, response.json(), user
 

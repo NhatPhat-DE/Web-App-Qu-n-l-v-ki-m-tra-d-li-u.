@@ -15,7 +15,8 @@ export default function CreateDatasetDialog({
   const [metadata, setMetadata] = useState({ name: '', description: '' })
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [apiError, setApiError] = useState('')
-  const owners=useLoad(signal=>request<{id:number;username:string}[]>('/api/owners',signal),[])
+  const session=useLoad(signal=>request<{user?:{role:string}}>('/api/auth/me',signal),[])
+  const owners=useLoad(signal=>request<{id:number;username:string}[]>('/api/owners?kind=catalog_manager',signal),[])
   const [ownerUser,setOwnerUser]=useState('')
   const [schema,setSchema]=useState('')
   const [classification,setClassification]=useState('BUSINESS')
@@ -56,7 +57,7 @@ export default function CreateDatasetDialog({
     try {
       const created = await createDataset({
         data_classification:classification,
-        owner_user_id:ownerUser?Number(ownerUser):null,
+        catalog_manager_user_id:ownerUser?Number(ownerUser):null,
         columns:schema.trim()?schema.split(/\r?\n/).map(name=>({name})):undefined,
         name: metadata.name.trim(),
         description: metadata.description.trim() || undefined,
@@ -101,7 +102,7 @@ export default function CreateDatasetDialog({
           />
         </Field>
 
-        <Field label="Owner · tài khoản"><select value={ownerUser} onChange={e=>setOwnerUser(e.target.value)}><option value="">Chưa gắn Owner</option>{owners.data?.map(u=><option value={u.id} key={u.id}>{u.username}</option>)}</select></Field>
+        {session.data?.user?.role==='admin'&&<Field label="Người quản trị bộ dữ liệu (Data Steward)" required><select value={ownerUser} onChange={e=>setOwnerUser(e.target.value)}><option value="">Chọn Data Steward đang hoạt động</option>{owners.data?.map(u=><option value={u.id} key={u.id}>{u.username}</option>)}</select></Field>}
         <details><summary>Khai báo cột trước upload (tùy chọn)</summary><Field label="Cột dữ liệu · mỗi dòng một tên" hint="Dùng khi cần cấu hình quy tắc trước v1. Tên và thứ tự phải khớp CSV; có thể bỏ trống để nhận diện từ file đầu tiên."><textarea value={schema} onChange={e=>setSchema(e.target.value)} rows={4}/></Field></details>
         <Field
           label="Mô tả"

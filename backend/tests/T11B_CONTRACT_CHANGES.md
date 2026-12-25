@@ -1,0 +1,28 @@
+# T11B — Căn cứ đồng bộ bộ kiểm thử
+
+Baseline ứng dụng: e968f03, migration 0023. Các thay đổi dưới đây chỉ tạo dữ liệu thử hợp lệ hoặc cập nhật hợp đồng đã được phê duyệt trong T01–T07. Không đổi quyền, bỏ constraint/trigger hoặc khôi phục Data Manager. Giữ nguyên node ID của toàn bộ test cũ.
+
+| Nhóm/test | Trước | Sau và căn cứ |
+|---|---|---|
+| Fixture SQL `current_version_values` | Tạo đợt chỉ có dataset/name | Tạo riêng Steward, Owner hoạt động và nguồn/kỳ chuẩn khi schema có các cột tương ứng. Không chuyển vai trò tài khoản cũ. T04 yêu cầu Owner cho đợt OFFICIAL. Schema lịch sử được nhận diện bằng inspector. |
+| Fixture API tạo dataset | Admin thiếu catalog_manager_user_id | Cung cấp Steward hoạt động; Steward tạo tự nhận chính mình. Vẫn gửi request thật, giữ các raw negative test thiếu/sai Steward của T04. |
+| Import trong lifecycle | POST /datasets/import hoặc không chọn batch | Setup dataset + dictionary + nguồn/kỳ/Owner trước, gửi CSV vào batch cụ thể. Helper trả response thật; không tạo response tương thích giả hoặc chọn đợt mới nhất. T02B/T04. |
+| `test_dg105_backward_compatibility_old_import` | Global import201, cho source/owner dạng text | Global import422 BATCH_SCOPE_REQUIRED và không tạo dataset; sau đó kiểm tra luồng thay thế scoped201, số cột/dòng/v1 và tên dataset. T02B và việc bỏ metadata nguồn/Owner cũ. |
+| CSV blank-name/missing-name | Metadata kiểm tra cùng global import | Kiểm tra tại API tạo dataset; blank-name là INVALID_NAME theo DatasetCreate. Các ca đuôi tệp/cú pháp/độ dài vẫn kiểm tra pipeline upload thật. |
+| Rollback CSV | Đòi dictionary rỗng sau import hỏng | Dictionary phải khai báo trước theo T04. So sánh đúng checkpoint đã khai báo; không có version/row dở dang, dữ liệu trước giữ nguyên. Fault injection đặt vào factory DB thực sự được pipeline hiện hành sử dụng. |
+| Concurrent CSV | Hai thread đồng thời tự tạo fixture scope/schema | Setup scope/schema một lần trước barrier/thread pool; hai yêu cầu upload thật vẫn đồng thời, vẫn phải201/201, version_number không trùng và đúng một current. |
+| Kỳ báo cáo trong fixture dương tính | MM/YYYY, T10/YYYY | YYYY-MM; không thêm normalize tự động vào API hay helper. Các ca cố ý kỳ sai của T02B giữ nguyên. |
+| `test_src01` nguồn sau CSV | Mã BATCH_SOURCE_LOCKED | BATCH_SCOPE_LOCKED và status409: từ T02B chi nhánh/kỳ là khóa phạm vi bất biến sau version. Vẫn kiểm tra race và không đổi nguồn sau upload. |
+| Legacy nguồn chưa rõ | Tạo row thiếu nguồn tại head, tính vào Dashboard, gán lại trực tiếp | Tạo lịch sử tại0019 rồi upgrade bình thường; giữ LEGACY_UNRECONCILED, đọc lịch sử được, loại khỏi Dashboard OFFICIAL; đổi nguồn lịch sử bị409 BATCH_SCOPE_LOCKED và dữ liệu không đổi. Kiểm tra đổi nguồn/audit trên đợt OFFICIAL mới chưa có version. Không thay/né guard chuyển scope. |
+| Owner metadata/RBAC | Gán owner_user_id ở dataset; Owner đọc danh sách chọn Owner | Phân công assigned_owner_user_id trên từng batch. Owner chỉ truy cập công việc được giao, /owners bị403. Admin/Steward giữ quyền quản trị. T04; các raw negative assignment/RBAC test giữ nguyên. |
+| DTO danh mục | Chưa có hai trường Steward | Thêm catalog_manager_user_id/catalog_manager_username vào exact field set; fixture SQL lịch sử chưa ghi nhận manager vẫn NULL. Không gán Owner cũ thành Steward. T04. |
+| Migration0016/0017 | Seed dữ liệu head0023 rồi downgrade qua lịch sử creator0022 | Dựng fixture tại revision lịch sử đúng mục tiêu rồi kiểm tra roundtrip/backfill. Không đổi migration. Test mới xác nhận creator/history hiện hành chặn downgrade và toàn bộ fingerprint giữ nguyên khi bị từ chối. |
+| Inference/bounded read | Gọi global import đã bị ngừng hoặc patch factory không còn được dùng | Kiểm tra pipeline import_version dùng chung cho v1/v2, inference trước I/O; endpoint scoped vẫn đọc tối đa MAX+1 và đóng stream; giữ fault/rollback/privacy assertions. |
+| HTTP proxy/authentication | Scoped fixture chưa truyền header CSRF cho các bước mới | Dựng metadata/batch và upload qua proxy với CSRF/Origin thật ở từng request; không giữ header ngầm làm mất negative coverage. Giữ422 CSV hỏng,201 CSV đúng, report, cookie và401 sau logout. |
+| Summary constant-query budget |10 câu: SET +8SELECT +SHOW |11 câu vì find_run→assert_batch_access của T04 kiểm tra phạm vi batch thêm đúng1 SELECT. Vẫn budget hằng số chặt, thêm assertion chỉ1 lookup; giữ READ ONLY, REPEATABLE READ, cấm raw CSV/rules/columns và engine/worker/report. Không bỏ kiểm tra quyền để giữ budget cũ. |
+| Seed helper | Đọc backend/.env để phân biệt DB live | Nhận DATABASE_URL test hoặc tham số database_url; require đúng expected_database, allowlist tên test/demo và DSN trùng cấu hình các service. Không đọc/copy credential live. Tạo Steward/Owner riêng và Owner theo batch. Test mới từ chối tên main/QA và sai đích, không ghi dữ liệu. |
+|38 opt-in QA1/UI6 | Phụ thuộc helper/môi trường QA5178 cũ | DB PostgreSQL dùng một lần, server HTTP loopback riêng, tài khoản tổng hợp. Giữ2 ca session/race,35 ô permission matrix và kiểm kê tối thiểu15 route mutation đều403 với Owner ngoài phạm vi. Inventory từ OpenAPI đầy đủ. Cleanup tiến trình/log Windows đúng thứ tự. |
+
+Bảy ca `business_copy` trong test_t02c_reconciliation.py tiếp tục tạm hoãn theo chỉ đạo T07B; không sửa chúng, không tính skip là pass. Runner nghiệm thu dùng plugin an toàn bên ngoài để giữ đúng phạm vi này và chặn kết nối các cổng database main/QA.
+
+Năm ca bổ sung trong test_t11b_fixture_contract.py bảo vệ việc từ chối seed sai đích và downgrade mất lịch sử. Kết quả thực tế, raw log, JUnit, danh sách test trước/sau và commit được ghi trong T11B_FINAL_RESULT.md ở hồ sơ nghiệm thu; không hardcode số đạt vào tài liệu này trước khi chạy xong.

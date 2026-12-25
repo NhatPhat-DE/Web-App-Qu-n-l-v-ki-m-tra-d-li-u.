@@ -1,3 +1,4 @@
+from governed_fixtures import import_scoped_csv
 import json
 from datetime import datetime, timezone
 from authenticated_client import TestClient
@@ -71,7 +72,7 @@ def test_empty_status_not_found_and_connection(stored, monkeypatch):
             connection.execute(update(QualityRun).where(QualityRun.id == run).values(status='running',finished_at=None,failure_code=None,failure_message=None))
         complete_run(run, dict(row_count=4,error_row_count=0,violation_count=0,errors=[]))
         assert client.get(base).json()['violations'] == []
-        other = client.post('/api/datasets/import',data={'name':'other'},files={'file':('a.csv',b'a\n1')}).json()['dataset_id']
+        other = import_scoped_csv(client,data={'name':'other'},files={'file':('a.csv',b'a\n1')}).json()['dataset_id']
         for url in [f'/api/datasets/{other}/runs/{run}/report',f'/api/datasets/999999/runs/{run}/report',f'/api/datasets/{dataset}/runs/999999/report']:
             assert client.get(url).status_code == 404
         monkeypatch.setenv('DATABASE_URL','postgresql+psycopg://test:secret@127.0.0.1:65432/test')

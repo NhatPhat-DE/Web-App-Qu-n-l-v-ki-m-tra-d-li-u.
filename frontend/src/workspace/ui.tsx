@@ -8,7 +8,7 @@ import type { RunSummary } from '../api/runs'
 
 export const number = (value: number | null | undefined) => value == null ? '—' : value.toLocaleString('vi-VN')
 export const date = (value?: string | null, time = true) => value ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', ...(time ? { timeStyle: 'short' as const } : {}) }).format(new Date(value)) : '—'
-export const ruleLabels: Record<string, string> = { required: 'Không được thiếu', unique: 'Không được trùng', pattern: 'Đúng mẫu định dạng', data_type: 'Đúng kiểu dữ liệu', date_format: 'Đúng ngày tháng', numeric_range: 'Trong khoảng số', allowed_values: 'Thuộc danh sách cho phép' }
+export const ruleLabels: Record<string, string> = { date_in_period:'Ngày thuộc kỳ báo cáo', required: 'Không được thiếu', unique: 'Không được trùng', pattern: 'Đúng mẫu định dạng', data_type: 'Đúng kiểu dữ liệu', date_format: 'Đúng ngày tháng', numeric_range: 'Trong khoảng số', allowed_values: 'Thuộc danh sách cho phép' }
 export const typeLabels: Record<string, string> = { integer: 'Số nguyên', decimal: 'Số thập phân', boolean: 'Đúng / sai', date: 'Ngày tháng', text: 'Văn bản', unknown: 'Chưa xác định' }
 export function useDebounced<T>(value: T, delay = 250) {
   const [settled, setSettled] = useState(value)

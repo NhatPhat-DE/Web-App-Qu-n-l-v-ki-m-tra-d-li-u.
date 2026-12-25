@@ -1,6 +1,6 @@
-﻿from fastapi import APIRouter, Depends, Request, Query, HTTPException
+from fastapi import APIRouter, Depends, Request, Query, HTTPException
 from pydantic import BaseModel, ConfigDict, StrictStr, StrictBool, Field
-from typing import Literal
+from app.roles import UserRole
 from sqlalchemy.exc import SQLAlchemyError
 from app.access import require_business_access
 from app.services.quality_rules import rule_connection
@@ -14,13 +14,15 @@ class UserCreate(BaseModel):
     model_config = ConfigDict(extra='forbid')
     username: StrictStr = Field(max_length=128)
     password: StrictStr = Field(min_length=12, max_length=128, repr=False)
-    role: Literal['admin', 'data_steward', 'data_owner', 'data_manager', 'viewer']
+    role: UserRole
+    display_name: StrictStr | None = Field(None,max_length=120)
 
 
 class UserPatch(BaseModel):
     model_config = ConfigDict(extra='forbid')
-    role: Literal['admin', 'data_steward', 'data_owner', 'data_manager', 'viewer'] | None = None
+    role: UserRole | None = None
     is_active: StrictBool | None = None
+    display_name: StrictStr | None = Field(None,max_length=120)
 
 
 def admin_transaction(request: Request, session=Depends(require_business_access)):

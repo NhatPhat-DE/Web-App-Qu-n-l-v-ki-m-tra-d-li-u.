@@ -5,6 +5,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from sqlalchemy import insert, select, update
 from app.models import User, Session
+from app.roles import VALID_ROLES
 
 
 class SessionError(ValueError):
@@ -26,7 +27,7 @@ def token_hash(token):
 
 def create_session(connection, user_id, now=None):
     now = utc_now(now)
-    user = connection.execute(select(User.id).where(User.id == user_id, User.is_active.is_(True)).with_for_update()).first()
+    user = connection.execute(select(User.id).where(User.id == user_id, User.is_active.is_(True), User.role.in_(VALID_ROLES)).with_for_update()).first()
     if user is None:
         raise SessionError('Tài khoản không khả dụng.')
     token = secrets.token_urlsafe(32)
@@ -41,7 +42,7 @@ def find_session(connection, token, now=None):
     hashed = token_hash(token)
     result = connection.execute(select(Session.id, Session.user_id, Session.created_at, Session.expires_at,
         User.username, User.role).join(User, User.id == Session.user_id).where(Session.token_hash == hashed,
-        Session.revoked_at.is_(None), Session.expires_at > now, Session.created_at <= now, User.is_active.is_(True))).mappings().first()
+        Session.revoked_at.is_(None), Session.expires_at > now, Session.created_at <= now, User.is_active.is_(True), User.role.in_(VALID_ROLES))).mappings().first()
     if result is None:
         raise SessionError('Phiên không còn hiệu lực.')
     return dict(result)

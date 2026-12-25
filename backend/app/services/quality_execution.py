@@ -7,7 +7,7 @@ from sqlalchemy.exc import DBAPIError
 from app.models import DataBatch, DatasetVersion, DatasetColumn, DatasetRow, QualityRule, QualityRun
 from app.services.dataset_catalog import catalog_connection, CatalogNotFound
 from app.services.quality_rules import rule_connection, dataset_header
-from app.services.quality_engine import check_quality, validate_rules, ENGINE_VERSION, QualityInputError
+from app.services.quality_engine import check_quality, validate_rules, ENGINE_VERSION, QualityInputError, engine_version_for
 from app.services.quality_results import complete_run
 
 
@@ -34,6 +34,8 @@ def read_inputs(dataset_id, version_id):
                                       DatasetVersion.dataset_id == dataset_id)).mappings().first()
         if version is None:
             raise CatalogNotFound()
+        from app.services.ownership import assert_batch_access
+        assert_batch_access(connection,dataset_id,version['batch_id'])
         revision = connection.execute(select(DataBatch.rules_revision).where(DataBatch.id == version['batch_id'])).scalar_one()
         schema = [dict(item) for item in connection.execute(select(DatasetColumn.name, DatasetColumn.position,
             DatasetColumn.description).where(DatasetColumn.dataset_id == dataset_id).order_by(DatasetColumn.position)).mappings()]
@@ -97,14 +99,25 @@ def _execute_admitted(dataset_id, version_id, header, rows, snapshot, engine_rul
             from app.services.csv_scope import lock_batch, reject
             version=connection.execute(select(DatasetVersion).where(DatasetVersion.id==version_id,DatasetVersion.dataset_id==dataset_id)).mappings().one()
             batch=lock_batch(connection,dataset_id,version['batch_id'])
+            from app.services.ownership import assert_batch_access
+            assert_batch_access(connection,dataset_id,version['batch_id'])
             if batch['rules_revision']!=revision:reject(409,'RULES_CHANGED_DURING_RUN_START','Quy tắc vừa thay đổi. Tải lại trước khi chạy kiểm tra.')
             from app.services.error_export import snapshot_at_start
             export_context=snapshot_at_start(connection,version,batch)
+            period_label=None
+            if any(r['rule_type']=='date_in_period' for r in engine_rules):
+                from app.services.reporting_period import period_bounds
+                try:start,end=period_bounds(batch['period_label'])
+                except ValueError as error:raise RunError(422,'INVALID_REPORTING_PERIOD',str(error)) from None
+                period_label=batch['period_label']
+                export_context['rule_context']={'period_label':period_label,'start':start.isoformat(),'end':end.isoformat(),'source':'batch_at_run_start'}
             run_id = connection.execute(insert(QualityRun).values(dataset_version_id=version_id,started_at=func.clock_timestamp(),
-                                        rule_snapshot=snapshot, engine_version=ENGINE_VERSION,
+                                        rule_snapshot=snapshot, engine_version=engine_version_for(snapshot),
                                         batch_rules_revision=revision, schema_snapshot=schema, export_context_snapshot=export_context)
                                         .returning(QualityRun.id)).scalar_one()
-        result = check_quality(header, rows, engine_rules, pattern_admitted=True) if pattern_admitted else check_quality(header, rows, engine_rules)
+        options={'pattern_admitted':True} if pattern_admitted else {}
+        if period_label is not None:options['period_label']=period_label
+        result = check_quality(header, rows, engine_rules, **options)
         saved = complete_run(run_id, result)
         return {'run_id': run_id, 'batch_run_number':saved['batch_run_number'], 'dataset_id': dataset_id, 'version_id': version_id,
                 'status': saved['status'], 'total_rows': saved['total_rows'],

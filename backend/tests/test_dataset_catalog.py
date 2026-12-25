@@ -47,7 +47,8 @@ def test_list_and_detail(catalog_data):
         first = client.get("/api/datasets?page_size=2").json()
         assert first["total"] == 3 and first["page"] == 1 and first["page_size"] == 2
         assert [item["id"] for item in first["items"]] == ids[:0:-1]
-        assert set(first["items"][0]) == {"id", "name", "description", "owner_user_id", "owner_username", "data_classification", "created_at", "version_count", "batch_count"}
+        assert set(first["items"][0]) == {"id", "name", "description", "owner_user_id", "owner_username", "data_classification", "created_at", "version_count", "batch_count", "catalog_manager_user_id", "catalog_manager_username"}
+        assert first["items"][0]["catalog_manager_user_id"] is None and first["items"][0]["catalog_manager_username"] is None
         second = client.get("/api/datasets?page=2&page_size=2").json()
         assert [item["id"] for item in second["items"]] == [ids[0]]
         assert second["items"][0]["version_count"] == 2

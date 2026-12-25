@@ -3,7 +3,7 @@ import { UploadAcknowledgementError } from '../workspace/uploadAcknowledgement'
 
 export interface CreateDatasetInput {
   columns?:{name:string;description?:string|null}[]
-  owner_user_id?:number|null
+  catalog_manager_user_id?:number|null
   data_classification?:string
   name: string
   description?: string | null
@@ -20,7 +20,7 @@ export interface CreatedDataset {
 export async function createDataset(input: CreateDatasetInput, signal?: AbortSignal): Promise<CreatedDataset> {
   const payload = {
     data_classification:input.data_classification??'BUSINESS',
-    owner_user_id:input.owner_user_id??null,
+    catalog_manager_user_id:input.catalog_manager_user_id??null,
     columns:input.columns,
     name: input.name.trim(),
     description: input.description?.trim() || null,
@@ -58,6 +58,8 @@ export async function createDataset(input: CreateDatasetInput, signal?: AbortSig
 }
 
 export interface DatasetItem {
+  catalog_manager_user_id?:number|null
+  catalog_manager_username?:string|null
   owner_user_id?:number|null
   owner_username?:string|null
   id: number
@@ -97,7 +99,7 @@ export async function importVersion(datasetId: number, file: File, batchId?: num
   catch { throw new UploadAcknowledgementError('Mất kết nối khi nhập. Máy chủ có thể đã lưu phiên bản; hãy kiểm tra danh sách phiên bản trước khi gửi lại. Không tự gửi lại.') }
   if (!response.ok) {
     const body = await response.json().catch(() => null)
-    if (body?.error?.code === 'CSV_SCHEMA_MISMATCH') throw new Error('Tên và thứ tự cột không khớp dataset. Hãy tạo bộ dữ liệu khác nếu cấu trúc thay đổi.')
+    if (body?.error?.code === 'CSV_SCHEMA_MISMATCH') throw new Error(body.error.message)
     if(response.status>=500)throw new UploadAcknowledgementError('Chưa xác nhận được kết quả nhập từ máy chủ. Phiên bản có thể đã được lưu; hãy kiểm tra trước khi gửi lại.')
     if (typeof body?.error?.message === 'string') throw new Error(body.error.message)
     throw new Error(response.status === 413 ? 'File vượt giới hạn 5 MiB.'
@@ -113,6 +115,7 @@ export async function importVersion(datasetId: number, file: File, batchId?: num
 }
 
 export interface DatasetColumn {
+  unit?:string|null
   data_type?:string|null; id: number; name: string; position: number; description: string | null }
 export interface InferredColumn {
   column_name: string; position: number
@@ -133,14 +136,19 @@ export interface DatasetVersion {
 }
 
 export interface CreateBatchInput {
-  store_id?:number
+  assigned_owner_user_id:number
+  store_id:number
   name: string
-  period_label?: string | null
+  period_label: string
   description?: string | null
   copy_template_rules?: boolean
 }
 
 export interface DataBatchItem {
+  assigned_owner_user_id?:number|null
+  assigned_owner_username?:string|null
+  assigned_owner_display_name?:string|null
+  scope_status?: 'OFFICIAL'|'LEGACY_UNRECONCILED'
   active_rule_count?:number;has_schema?:boolean
   store_id?:number|null;supplier?:import('../workspace/Suppliers').Supplier|null
   business_state?: string
@@ -191,12 +199,21 @@ export interface BatchDetail extends DataBatchItem {
   })[]
 }
 
+export class BatchScopeError extends Error {
+  existingBatch?:{dataset_id:number;batch_id:number}
+  constructor(message:string,existing?:{dataset_id:number;batch_id:number}) {
+    super(message)
+    if(existing&&Number.isInteger(existing.dataset_id)&&existing.dataset_id>0&&Number.isInteger(existing.batch_id)&&existing.batch_id>0)this.existingBatch=existing
+  }
+}
+
 export async function createBatch(datasetId: number, input: CreateBatchInput, signal?: AbortSignal): Promise<DataBatchItem> {
   const payload = {
+    assigned_owner_user_id:input.assigned_owner_user_id,
     store_id: input.store_id,
     name: input.name.trim(),
     description: input.description?.trim() || null,
-    period_label: input.period_label?.trim() || null,
+    period_label: input.period_label.trim(),
     copy_template_rules: input.copy_template_rules ?? true,
   }
   const response = await businessFetch(`/api/datasets/${datasetId}/batches`, {
@@ -207,6 +224,7 @@ export async function createBatch(datasetId: number, input: CreateBatchInput, si
   })
   if (!response.ok) {
     const body = await response.json().catch(() => null)
+    if(response.status===409&&body?.error?.code==='BATCH_SCOPE_EXISTS')throw new BatchScopeError(body.error.message,body.error.existing_batch)
     throw new Error(body?.error?.message ?? 'Không thể tạo đợt dữ liệu. Vui lòng thử lại.')
   }
   return response.json() as Promise<DataBatchItem>
@@ -228,6 +246,7 @@ export async function listBatches(
 
 export async function getBatch(datasetId: number, batchId: number, signal?: AbortSignal): Promise<BatchDetail> {
   const response = await businessFetch(`/api/datasets/${datasetId}/batches/${batchId}`, { signal })
+  if (response.status===403) throw new Error('Bạn chỉ được truy cập và thao tác trên đợt được phân công.')
   if (!response.ok) throw new Error('Không thể tải chi tiết đợt dữ liệu.')
   return response.json() as Promise<BatchDetail>
 }
@@ -251,6 +270,13 @@ export async function patchBatch(
   return response.json() as Promise<DataBatchItem>
 }
 export interface DatasetDetail {
+  created_by_user_id?:number|null
+  created_by_username?:string|null
+  creator_source?:'recorded'|'audit_create'|'not_recorded'
+  creator?:{id:number;username:string;display_name:string|null;is_active:boolean}|null
+  catalog_manager?:{id:number;username:string;display_name:string|null;is_active:boolean}|null
+  catalog_manager_user_id?:number|null
+  catalog_manager_username?:string|null
   owner_username?:string|null
   owner_user_id?:number|null
   data_classification?:string

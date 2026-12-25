@@ -1,0 +1,408 @@
+/* Semantic theme layer. Loaded after legacy presentation; no layout overrides. */
+:root {
+  --background: var(--bg-app);
+  --sidebar: var(--dg-nav);
+  --surface: var(--bg-surface);
+  --surface-elevated: var(--bg-surface-elevated);
+  --surface-hover: var(--bg-surface-hover);
+  --border: var(--border-default);
+  --muted: var(--text-muted);
+  --green: var(--success);
+  --amber: var(--warning);
+  --red: var(--danger);
+  --focus-outline: 2px solid var(--border-focus);
+  --auth-story-text: #f1f5f9;
+  --auth-story-secondary: #cbd5e1;
+  --auth-story-muted: #aab9ce;
+  --auth-story-accent: #5eead4;
+  --auth-story-bg: #0f172a;
+  --auth-story-border: #334155;
+  --auth-story-card: #192638;
+  --button-primary-bg: var(--primary);
+  --button-primary-hover-bg: var(--primary-hover);
+  --chart-success: #0d9488;
+  --chart-danger: #e86a68;
+  --chart-warning: #e7b667;
+  --chart-neutral: #94a3b8;
+  --chart-reference: #94a3b8;
+  --chart-comparison: #0d9488;
+  --chart-grid: var(--border-subtle);
+}
+:root:not([data-theme]), [data-theme="light"] {
+  --bg-app: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #ffffff;
+  --bg-surface-muted: #f1f5f9;
+  --bg-surface-hover: #f8fafc;
+  --bg-input: #ffffff;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #5f6f85;
+  --text-inverse: #ffffff;
+  --border-default: #e2e8f0;
+  --border-subtle: #e2e8f0;
+  --border-input: #94a3b8;
+  --border-focus: #0d9488;
+  --primary: #0f766e;
+  --primary-hover: #115e59;
+  --primary-active: #134e4a;
+  --primary-subtle: #f0fdfa;
+  --primary-subtle-border: #99e0d5;
+  --primary-contrast: #ffffff;
+  --accent: #14b8a6;
+  --accent-secondary: #2563eb;
+  --success: #047857;
+  --success-subtle: #ecfdf5;
+  --success-border: #a7f3d0;
+  --warning: #b45309;
+  --warning-subtle: #fffbeb;
+  --warning-border: #fde68a;
+  --danger: #c62828;
+  --danger-hover: #b91c1c;
+  --danger-subtle: #fef2f2;
+  --danger-border: #fecaca;
+  --info: #2563eb;
+  --info-subtle: #eff6ff;
+  --info-border: #bfdbfe;
+  --dg-nav: #0f172a;
+  --dg-nav-text: #cbd5e1;
+  --dg-nav-muted: #94a3b8;
+  --dg-nav-active: #173c3d;
+  --brand-mark: #2dd4bf;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --bg-app: #0b100f;
+  --bg-surface: #17221f;
+  --bg-surface-elevated: #1d2b27;
+  --bg-surface-muted: #1b2a25;
+  --bg-surface-hover: #223630;
+  --bg-input: #101b17;
+  --text-primary: #f1f5f9;
+  --text-secondary: #b6c8c2;
+  --text-muted: #94aaa3;
+  --text-inverse: #0b100f;
+  --border-default: #293b35;
+  --border-subtle: #293b35;
+  --border-input: #526d63;
+  --border-focus: #2dd4bf;
+  --primary: #2dd4bf;
+  --primary-hover: #5eead4;
+  --primary-active: #99f6e4;
+  --primary-subtle: #173c32;
+  --primary-subtle-border: #326c5b;
+  --primary-contrast: #092b24;
+  --accent: #34d399;
+  --accent-secondary: #7dd3fc;
+  --success: #34d399;
+  --success-hover: #6ee7b7;
+  --success-subtle: #153a2a;
+  --success-border: #2b6650;
+  --success-contrast: #092b24;
+  --warning: #fbbf24;
+  --warning-hover: #fcd34d;
+  --warning-subtle: #3a301a;
+  --warning-border: #75602c;
+  --warning-contrast: #1b2114;
+  --danger: #fb7185;
+  --danger-hover: #fda4af;
+  --danger-subtle: #3c212a;
+  --danger-border: #7c3d4a;
+  --danger-contrast: #1e1016;
+  --info: #7dd3fc;
+  --info-subtle: #153442;
+  --info-border: #396274;
+  --info-contrast: #0b2530;
+  --dg-nav: #101816;
+  --dg-nav-text: #b6c8c2;
+  --dg-nav-muted: #94aaa3;
+  --dg-nav-active: #1b3930;
+  --brand-mark: #2dd4bf;
+  --auth-story-bg: #101816;
+  --auth-story-card: #1b2c26;
+  --auth-story-border: #345346;
+  --auth-story-secondary: #b6c8c2;
+  --auth-story-muted: #94aaa3;
+  --chart-success: #34d399;
+  --chart-danger: #fb7185;
+  --chart-warning: #fbbf24;
+  --chart-neutral: #94aaa3;
+  --chart-reference: #94aaa3;
+  --chart-comparison: #2dd4bf;
+  --shadow-sm: 0 1px 3px #00000020;
+  --shadow-md: 0 10px 30px #00000035;
+  --shadow-lg: 0 14px 40px #00000040;
+  --shadow-dialog: 0 24px 70px #00000070;
+  color-scheme: dark;
+}
+[data-theme="galaxy"] {
+  --bg-app: #090b21;
+  --bg-surface: #19183d;
+  --bg-surface-elevated: #211f4c;
+  --bg-surface-muted: #211f4c;
+  --bg-surface-hover: #2b275d;
+  --bg-input: #14122f;
+  --text-primary: #f5f3ff;
+  --text-secondary: #d2ccf4;
+  --text-muted: #aaa5d1;
+  --text-inverse: #090b21;
+  --border-default: #373266;
+  --border-subtle: #373266;
+  --border-input: #6d6397;
+  --border-focus: #a78bfa;
+  --primary: #a78bfa;
+  --primary-hover: #c4b5fd;
+  --primary-active: #ddd6fe;
+  --primary-subtle: #302456;
+  --primary-subtle-border: #655096;
+  --primary-contrast: #ffffff;
+  --accent: #22d3ee;
+  --accent-secondary: #f472b6;
+  --success: #34d399;
+  --success-hover: #6ee7b7;
+  --success-subtle: #16382e;
+  --success-border: #2f6957;
+  --success-contrast: #082e25;
+  --warning: #fbbf24;
+  --warning-hover: #fcd34d;
+  --warning-subtle: #3c2e29;
+  --warning-border: #796038;
+  --warning-contrast: #262018;
+  --danger: #fb7185;
+  --danger-hover: #fda4af;
+  --danger-subtle: #3d203c;
+  --danger-border: #804264;
+  --danger-contrast: #26121c;
+  --info: #67e8f9;
+  --info-subtle: #19364a;
+  --info-border: #346a82;
+  --info-contrast: #102c35;
+  --dg-nav: #100d2b;
+  --dg-nav-text: #d2ccf4;
+  --dg-nav-muted: #aaa5d1;
+  --dg-nav-active: #2c2455;
+  --brand-mark: #a78bfa;
+  --auth-story-bg: #100d2b;
+  --auth-story-card: #211b43;
+  --auth-story-border: #514374;
+  --auth-story-text: #f5f3ff;
+  --auth-story-secondary: #d2ccf4;
+  --auth-story-muted: #aaa5d1;
+  --auth-story-accent: #67e8f9;
+  --button-primary-bg: linear-gradient(110deg, #7c3aed, #4f46e5);
+  --button-primary-hover-bg: linear-gradient(110deg, #8250e5, #5750df);
+  --chart-success: #34d399;
+  --chart-danger: #fb7185;
+  --chart-warning: #fbbf24;
+  --chart-neutral: #aaa5d1;
+  --chart-reference: #a78bfa;
+  --chart-comparison: #22d3ee;
+  --shadow-sm: 0 2px 10px #4c1d9515;
+  --shadow-md: 0 10px 35px #05041565;
+  --shadow-lg: 0 14px 50px #05041575;
+  --shadow-dialog: 0 24px 80px #03021199;
+  color-scheme: dark;
+}
+
+/* One selector contract on login, topbar and any theme-aware surface. */
+html[data-theme] .theme-switcher.theme-picker { z-index: 90; }
+html[data-theme] .theme-trigger {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 34px;
+  padding: 7px 10px; border: 1px solid var(--border-default); border-radius: 8px;
+  background: var(--bg-surface); color: var(--text-secondary); font-size: 12px;
+  box-shadow: var(--shadow-sm);
+}
+html[data-theme] .dg-shell .dg-topbar .theme-trigger > span { display: inline; }
+html[data-theme] .theme-trigger .theme-chevron { color: var(--text-muted); }
+html[data-theme] .theme-trigger:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
+html[data-theme] .theme-popover {
+  width: 196px; max-width: calc(100vw - 24px); padding: 6px; gap: 3px;
+  border-radius: 12px; border-color: var(--border-default);
+  background: var(--bg-surface-elevated); box-shadow: var(--shadow-md); z-index: 100;
+}
+html[data-theme] .theme-popover button {
+  min-height: 42px; padding: 9px 10px; border-radius: 7px;
+  background: transparent; color: var(--text-secondary); font-size: 13px;
+}
+html[data-theme] .theme-popover button:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
+html[data-theme] .theme-popover button[aria-checked="true"] { background: var(--primary-subtle); color: var(--primary); }
+html[data-theme] .theme-option-check { margin-left: auto; }
+
+/* Login's navy introduction has its own foregrounds in every theme. */
+html[data-theme] .auth-shell { background: var(--bg-app); color: var(--text-primary); }
+html[data-theme] .auth-shell .auth-main { background: var(--bg-surface); color: var(--text-primary); }
+html[data-theme] .auth-shell .auth-story {
+  background: var(--auth-story-bg); border-color: var(--auth-story-border); color: var(--auth-story-text);
+}
+html[data-theme] .auth-shell .auth-story :is(h2, strong, .brand, .dg-wordmark) { color: var(--auth-story-text); }
+html[data-theme] .auth-shell .auth-story :is(p, li, .auth-file span, .auth-check span) { color: var(--auth-story-secondary); }
+html[data-theme] .auth-shell .auth-story :is(.auth-footer, .dg-wordmark small) { color: var(--auth-story-muted); }
+html[data-theme] .auth-shell .auth-story .eyebrow { color: var(--auth-story-accent); }
+html[data-theme] .auth-shell .auth-story :is(.auth-file, .auth-check) {
+  background: var(--auth-story-card); border-color: var(--auth-story-border); box-shadow: none;
+}
+html[data-theme] .auth-shell .auth-story :is(.auth-file > svg, .auth-check > svg, li > svg) { color: var(--auth-story-accent); }
+html[data-theme] .auth-shell .auth-story .auth-file > svg:last-child { background: var(--auth-story-card); }
+html[data-theme] .login-card h1 { color: var(--text-primary); }
+html[data-theme] .login-card :is(p, .field > span, .field > label) { color: var(--text-secondary); }
+html[data-theme] .login-card :is(.login-note, .mvp-quick-login-head) { color: var(--text-muted); }
+html[data-theme] .auth-glyph { background: var(--primary-subtle); color: var(--primary); border-color: var(--primary-subtle-border); }
+html[data-theme] .password-toggle { color: var(--text-muted); border-radius: 5px; }
+html[data-theme] .password-toggle:hover { color: var(--primary); background: var(--primary-subtle); }
+html[data-theme] .login-card > .button-ghost { color: var(--text-secondary); background: transparent; border-color: var(--border-default); }
+html[data-theme] .login-card > .button-ghost:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
+html[data-theme] .mvp-quick-preset { color: var(--text-primary); background: var(--bg-surface-muted); border-color: var(--border-default); }
+html[data-theme] .mvp-quick-preset:hover:not(:disabled) { background: var(--bg-surface-hover); border-color: var(--primary-subtle-border); }
+html[data-theme] .mvp-quick-preset :is(small, code) { color: var(--text-muted); }
+html[data-theme] .mvp-quick-role-pill.is-steward { color: var(--info); background: var(--info-subtle); }
+html[data-theme] .mvp-quick-role-pill.is-owner { color: var(--primary); background: var(--primary-subtle); }
+html[data-theme] .mvp-quick-role-pill.is-viewer { color: var(--text-secondary); background: var(--bg-surface-hover); }
+
+/* Native controls and elements outside the React application root (dialogs). */
+html[data-theme] :is(.auth-shell, .dg-shell, .dialog, .session-check) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  background-color: var(--bg-input); color: var(--text-primary); border-color: var(--border-input);
+  caret-color: var(--text-primary); color-scheme: inherit;
+}
+html[data-theme] :is(input, textarea)::placeholder { color: var(--text-muted); opacity: 1; }
+html[data-theme] :is(input, select, textarea):focus {
+  border-color: var(--border-focus); outline: 2px solid color-mix(in srgb, var(--border-focus) 28%, transparent); outline-offset: 1px;
+}
+html[data-theme] :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--primary); }
+html[data-theme] input::file-selector-button { background: var(--bg-surface-elevated); color: var(--text-primary); border: 1px solid var(--border-input); border-radius: 6px; padding: 6px 10px; }
+html[data-theme] input:-webkit-autofill,
+html[data-theme] input:-webkit-autofill:hover,
+html[data-theme] input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text-primary); caret-color: var(--text-primary);
+  -webkit-box-shadow: 0 0 0 1000px var(--bg-input) inset !important;
+  box-shadow: 0 0 0 1000px var(--bg-input) inset !important;
+}
+html[data-theme] input:autofill { color: var(--text-primary); background-color: var(--bg-input); }
+html[data-theme] .button-primary { background: var(--button-primary-bg); color: var(--primary-contrast); border-color: transparent; }
+html[data-theme] .button-primary:hover:not(:disabled) { background: var(--button-primary-hover-bg); color: var(--primary-contrast); }
+html[data-theme] .button-danger { background: var(--danger-subtle); color: var(--danger); border-color: var(--danger-border); }
+html[data-theme] :is(button, input, select, textarea):disabled {
+  opacity: 1; background: var(--bg-surface-muted); color: var(--text-muted); border-color: var(--border-default);
+}
+html[data-theme] :is(.dialog, .dialog-heading, .dialog-content, .session-check .login-card) { background: var(--bg-surface); color: var(--text-primary); border-color: var(--border-default); }
+html[data-theme] .dialog { box-shadow: var(--shadow-dialog); }
+html[data-theme] .dialog::backdrop { background: #03091699; }
+html[data-theme] :is(.notice-error, .field-validation) { color: var(--danger); }
+html[data-theme] .notice-error { background: var(--danger-subtle); border-color: var(--danger-border); }
+html[data-theme] .notice-warning { color: var(--warning); background: var(--warning-subtle); border-color: var(--warning-border); }
+html[data-theme] .notice-success { color: var(--success); background: var(--success-subtle); border-color: var(--success-border); }
+html[data-theme] .notice-info { color: var(--info); background: var(--info-subtle); border-color: var(--info-border); }
+
+/* Semantic statuses retain their meaning across all palettes. */
+html[data-theme] .dg-shell :is(.mvp-status-pill-success, .badge-success, .mvp-comparable-ok, .mvp-delta-pill.is-good) { background: var(--success-subtle); color: var(--success); border-color: var(--success-border); }
+html[data-theme] .dg-shell :is(.mvp-status-pill-danger, .badge-danger, .mvp-delta-pill.is-bad) { background: var(--danger-subtle); color: var(--danger); border-color: var(--danger-border); }
+html[data-theme] .dg-shell :is(.mvp-status-pill-warning, .badge-warning, .mvp-warning-callout) { background: var(--warning-subtle); color: var(--warning); border-color: var(--warning-border); }
+html[data-theme] .dg-shell :is(.mvp-status-pill-primary, .badge-primary) { background: var(--info-subtle); color: var(--info); border-color: var(--info-border); }
+html[data-theme] .dg-shell :is(.mvp-status-pill-neutral, .badge-neutral, .mvp-version-pill, .mvp-delta-pill.is-neutral) { background: var(--bg-surface-muted); color: var(--text-secondary); border-color: var(--border-default); }
+html[data-theme] .dg-shell :is(.is-good, .is-ok, .mvp-result-donut-center.is-ok, .mvp-branch-ok-text, .mvp-trend-stat.is-pass) { color: var(--success); }
+html[data-theme] .dg-shell :is(.is-bad, .is-err, .mvp-error-count, .mvp-trend-stat.is-err) { color: var(--danger); }
+html[data-theme] .dg-shell :is(.is-warn, .mvp-warning-callout > svg) { color: var(--warning); }
+html[data-theme] .dg-shell :is(.mvp-result-kpi-item strong.is-err, .dg-breakdown-rules strong) { color: var(--danger); }
+html[data-theme] .dg-shell :is(.mvp-result-kpi-item strong.is-warn) { color: var(--warning); }
+html[data-theme] .dg-shell :is(.mvp-handling-chip, .mvp-rule-pill) { background: var(--bg-surface); color: var(--text-secondary); border-color: var(--border-default); }
+html[data-theme] .dg-shell :is(.mvp-handling-chip, .mvp-rule-pill).is-active { background: var(--primary-subtle); color: var(--primary); border-color: var(--primary-subtle-border); box-shadow: none; }
+html[data-theme] .dg-shell :is(.mvp-export-menu, .mvp-drawer, .mvp-drawer-header, .mvp-drawer-nav, .mvp-more-filters-panel) { background: var(--bg-surface-elevated); color: var(--text-primary); border-color: var(--border-default); }
+html[data-theme] .dg-shell :is(.mvp-export-menu button, .mvp-drawer-nav-pos, .mvp-rule-pills-label) { color: var(--text-secondary); }
+html[data-theme] .dg-shell .mvp-export-menu button:hover { background: var(--bg-surface-hover); }
+html[data-theme] .dg-shell :is(.mvp-handling-chip strong, .row-number, code) { color: var(--text-secondary); background: var(--bg-surface-muted); border-color: var(--border-subtle); }
+html[data-theme] .dg-shell :is(.mvp-segmented button.is-active, .mvp-legend-btn.is-active) { background: var(--primary-subtle); color: var(--primary); }
+html[data-theme] .dg-shell .dg-nav-link.is-active { color: var(--primary); background: var(--dg-nav-active); border-color: var(--primary-subtle-border); }
+html[data-theme="light"] .dg-shell .dg-nav-link.is-active { color: #c9fbef; border-color: #2dd4bf1f; }
+html[data-theme] .dg-shell .dg-nav-link.is-active > svg { color: var(--brand-mark); }
+html[data-theme] .dg-shell .dg-nav-active-dot { background: var(--brand-mark); }
+html[data-theme] .dg-shell .dg-user .button:disabled { background: transparent; color: var(--dg-nav-muted); }
+html[data-theme] .dg-shell .dg-avatar { background: var(--dg-nav-active); color: var(--brand-mark); }
+html[data-theme] .dg-shell .dg-workspace-symbol { color: var(--brand-mark); }
+html[data-theme] .dg-shell .mvp-skeleton-line { background-image: linear-gradient(90deg, var(--bg-surface-muted) 25%, var(--border-input) 50%, var(--bg-surface-muted) 75%); }
+
+/* SVG and CSS charts react to tokens without remounting or reloading data. */
+html[data-theme] .dg-shell :is(.mvp-donut-passed, .mvp-result-donut-arc.is-pass) { stroke: var(--chart-success); }
+html[data-theme] .dg-shell :is(.mvp-donut-error, .mvp-result-donut-arc.is-fail) { stroke: var(--chart-danger); }
+html[data-theme] .dg-shell .mvp-donut-pending { stroke: var(--chart-warning); }
+html[data-theme] .dg-shell :is(.mvp-dot-passed, .mvp-branch-bar-clean, .mvp-result-donut-legend .is-pass, .mvp-handling-track .is-resolved) { background: var(--chart-success); }
+html[data-theme] .dg-shell :is(.mvp-dot-error, .mvp-branch-bar-err, .mvp-result-donut-legend .is-fail, .dg-breakdown-rules b) { background: var(--chart-danger); }
+html[data-theme] .dg-shell .mvp-dot-pending { background: var(--chart-warning); }
+html[data-theme] .dg-shell :is(.mvp-donut-track, .mvp-result-donut-track) { stroke: var(--bg-surface-muted); }
+html[data-theme] .dg-shell .mvp-trend-grid { stroke: var(--chart-grid); }
+html[data-theme] .dg-shell .mvp-trend-axis-label { fill: var(--text-muted); }
+html[data-theme] .dg-shell .mvp-trend-line.is-pass { stroke: var(--chart-success); }
+html[data-theme] .dg-shell .mvp-trend-line.is-error { stroke: var(--chart-danger); }
+html[data-theme] .dg-shell .mvp-trend-dot { stroke: var(--bg-surface); }
+html[data-theme] .dg-shell .mvp-trend-dot.is-pass { fill: var(--chart-success); }
+html[data-theme] .dg-shell .mvp-trend-dot.is-error { fill: var(--chart-danger); }
+html[data-theme] .dg-shell :is(.mvp-trend-inspector, .record-field-invalid) { background: var(--bg-surface-muted); color: var(--text-secondary); border-color: var(--border-subtle); }
+html[data-theme] .dg-shell :is(.mvp-compare-fill.is-a, .mvp-mini-dual-bar .is-a) { background: var(--chart-reference); }
+html[data-theme] .dg-shell :is(.mvp-compare-fill.is-b, .mvp-mini-dual-bar .is-b) { background: var(--chart-comparison); }
+
+/* Galaxy adds depth through color only; the approved dashboard geometry stays intact. */
+[data-theme="galaxy"] :is(.dg-shell, .auth-shell) {
+  background: radial-gradient(ellipse at 10% 0%, #7c3aed33, transparent 45%),
+    radial-gradient(ellipse at 90% 15%, #06b6d421, transparent 40%),
+    radial-gradient(ellipse at 65% 100%, #ec489919, transparent 45%), #090b21;
+}
+html[data-theme="galaxy"] .dg-shell .workspace-main { background: transparent; }
+html[data-theme="galaxy"] .dg-shell .dg-topbar { background: #19183df5; }
+html[data-theme="galaxy"] .dg-sidebar { background: linear-gradient(170deg, #1c123b, #100d2b 45%); border-right: 1px solid var(--border-default); }
+html[data-theme="galaxy"] .auth-shell .auth-story { background: radial-gradient(ellipse at 10% 20%, #7c3aed30, transparent 65%), radial-gradient(ellipse at 90% 70%, #06b6d420, transparent 60%), #100d2b; }
+html[data-theme="galaxy"] .dg-shell .dg-nav-link.is-active { background: linear-gradient(110deg, #7c3aed38, #22d3ee12); }
+html[data-theme="galaxy"] .dg-shell .mvp-kpi-card { background: #19183df5; border-color: #514276; box-shadow: 0 4px 20px #4c1d9514; }
+html[data-theme="galaxy"] .dg-shell .mvp-kpi-card:hover { border-color: #9274c6; box-shadow: 0 5px 24px #7c3aed1a; }
+html[data-theme="galaxy"] .dg-shell .mvp-kpi-icon-teal { color: var(--accent); background: linear-gradient(135deg, #22d3ee1f, #a78bfa1f); }
+html[data-theme="galaxy"] .dg-shell .mvp-kpi-icon-blue { color: var(--primary); background: linear-gradient(135deg, #a78bfa2a, #22d3ee15); }
+html[data-theme="galaxy"] .dg-shell .mvp-kpi-icon-danger { color: var(--danger); background: linear-gradient(135deg, #fb718525, #f472b619); }
+html[data-theme="galaxy"] .dg-shell .mvp-kpi-icon-amber { color: var(--warning); background: #fbbf2420; }
+html[data-theme="galaxy"] .dg-logo-start { stop-color: #a78bfa; }
+html[data-theme="galaxy"] .dg-logo-end { stop-color: #22d3ee; }
+html[data-theme="galaxy"] .dg-shell .dg-version-b { background: var(--primary-subtle); }
+html[data-theme="galaxy"] .dg-brand > svg { color: var(--primary); }
+html[data-theme="galaxy"] .dg-shell .dg-caption-line { background: linear-gradient(90deg, var(--primary), var(--accent)); }
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] :is(.theme-trigger, .theme-popover button, .mvp-kpi-card) { transition: none; }
+}/* Contrast corrections found by browser measurements on the live login page. */
+html[data-theme] .auth-shell .auth-story .brand > .dg-brand {
+  display: inline-flex; align-items: center; width: auto; height: auto;
+  background: transparent; border-radius: 0; box-shadow: none;
+}
+html[data-theme] .auth-shell .auth-story .dg-wordmark { display: inline; }
+html[data-theme] .auth-shell .auth-story .dg-wordmark small {
+  display: inline; width: auto; margin: 0 0 0 3px; vertical-align: middle;
+  background: transparent; border-color: var(--auth-story-border); line-height: 1.5;
+}
+html[data-theme] .dg-skip { background: var(--button-primary-bg); color: var(--primary-contrast); }
+html[data-theme] .dg-shell .mvp-drawer-eyebrow { color: var(--danger); }
+html[data-theme] .dg-shell .mvp-drawer-active-violation { background: var(--danger-subtle); border-color: var(--danger-border); }
+html[data-theme] .dg-shell .mvp-clean-result-text { color: var(--success); }
+/* Administrative and file-input surfaces use the same palette as the workspace. */
+html[data-theme] .dg-shell .mvp-account-stat {
+  background: var(--bg-surface-muted); border-color: var(--border-default); color: var(--text-primary);
+}
+html[data-theme] .dg-shell .mvp-account-stat.is-active {
+  background: var(--primary-subtle); border-color: var(--primary-subtle-border);
+}
+html[data-theme] .dg-shell .mvp-account-stat strong.is-good { color: var(--success); }
+html[data-theme] .dg-shell .mvp-role-chip.is-active { box-shadow: 0 0 0 2px var(--border-focus); }
+html[data-theme] .dg-shell .mvp-role-pill-admin { background: var(--primary-subtle); color: var(--primary); border-color: var(--primary-subtle-border); }
+html[data-theme] .dg-shell .mvp-role-pill-steward { background: var(--info-subtle); color: var(--info); border-color: var(--info-border); }
+html[data-theme] .dg-shell .mvp-role-pill-owner { background: var(--primary-subtle); color: var(--primary); border-color: var(--primary-subtle-border); }
+html[data-theme] .dg-shell .mvp-role-pill-viewer { background: var(--bg-surface-muted); color: var(--text-secondary); border-color: var(--border-default); }
+html[data-theme] .dg-shell .mvp-role-pill-manager { background: var(--warning-subtle); color: var(--warning); border-color: var(--warning-border); }
+html[data-theme] .mvp-role-guide { background: var(--bg-surface-muted); color: var(--text-secondary); border-color: var(--border-default); }
+html[data-theme] .mvp-role-guide svg { color: var(--primary); }
+html[data-theme] .mvp-pw-strength small.is-bad { color: var(--danger); }
+html[data-theme] .mvp-pw-strength small.is-warn { color: var(--warning); }
+html[data-theme] .mvp-pw-strength small.is-good { color: var(--success); }
+html[data-theme] .mvp-pw-bar .is-bad { background: var(--chart-danger); }
+html[data-theme] .mvp-pw-bar .is-warn { background: var(--chart-warning); }
+html[data-theme] .mvp-pw-bar .is-good { background: var(--chart-success); }
+html[data-theme] .upload-zone.is-dragging {
+  background: var(--primary-subtle) !important; border-color: var(--border-focus) !important;
+}html[data-theme] .wizard-steps li.current > span {
+  background: var(--button-primary-bg); color: var(--primary-contrast); border-color: var(--primary-subtle-border);
+}
+html[data-theme] .wizard-steps li.done > span {
+  background: var(--success-subtle); color: var(--success); border-color: var(--success-border);
+}

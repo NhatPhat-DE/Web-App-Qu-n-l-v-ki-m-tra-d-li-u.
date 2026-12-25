@@ -1,6 +1,6 @@
 from fastapi import APIRouter, File, Form, UploadFile, Query, Request, Depends
 from app.access import require_business_access
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse,Response
 from pydantic import BaseModel, ConfigDict, StrictStr, StrictBool, Field
 from typing import Literal
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
@@ -19,6 +19,7 @@ class ColumnDefinition(BaseModel):
     name:StrictStr
     description:StrictStr|None=None
     data_type:Literal['text','integer','decimal','date','boolean']|None=None
+    unit:StrictStr|None=Field(None,max_length=100)
 
 
 class DatasetCreate(BaseModel):
@@ -26,7 +27,7 @@ class DatasetCreate(BaseModel):
     name: StrictStr
     description: StrictStr | None = None
     data_classification:Literal['BUSINESS','TEST','UNCLASSIFIED']='BUSINESS'
-    owner_user_id:int|None=Field(None,gt=0,strict=True)
+    catalog_manager_user_id:int|None=Field(None,gt=0,strict=True)
     columns:list[ColumnDefinition]|None=Field(None,max_length=1000)
 
 
@@ -35,7 +36,7 @@ class DatasetPatch(BaseModel):
     name: StrictStr | None = None
     description: StrictStr | None = None
     data_classification:Literal['BUSINESS','TEST','UNCLASSIFIED']|None=None
-    owner_user_id:int|None=Field(None,gt=0,strict=True)
+    catalog_manager_user_id:int|None=Field(None,gt=0,strict=True)
 
 
 class ColumnPatch(BaseModel):
@@ -43,15 +44,17 @@ class ColumnPatch(BaseModel):
     description: StrictStr | None = None
     name: StrictStr | None = None
     data_type:Literal['text','integer','decimal','date','boolean']|None=None
+    unit:StrictStr|None=Field(None,max_length=100)
 
 
 class BatchCreate(BaseModel):
     model_config = ConfigDict(extra='forbid')
     name: StrictStr
     description: StrictStr | None = None
-    period_label: StrictStr | None = None
+    period_label: StrictStr
     copy_template_rules: StrictBool = True
     store_id: int = Field(gt=0,strict=True)
+    assigned_owner_user_id:int=Field(gt=0,strict=True)
 
 
 class BatchPatch(BaseModel):
@@ -60,6 +63,7 @@ class BatchPatch(BaseModel):
     description: StrictStr | None = None
     period_label: StrictStr | None = None
     store_id: int | None = Field(None,gt=0,strict=True)
+    assigned_owner_user_id:int|None=Field(None,gt=0,strict=True)
 
 
 def metadata_changes(body):
@@ -95,11 +99,12 @@ def validate_dataset_create(body: DatasetCreate):
 
 
 @router.get('/owners')
-def owners():
+def owners(kind:Literal['data_owner','catalog_manager']='data_owner'):
     from app.models import User
     from sqlalchemy import select
     from app.services.quality_rules import rule_connection
-    with rule_connection() as c:return [dict(r) for r in c.execute(select(User.id,User.username,User.role).where(User.is_active,User.role.in_(['data_owner','data_steward','admin']))).mappings()]
+    roles=['data_owner'] if kind=='data_owner' else ['data_steward']
+    with rule_connection() as c:return [dict(r) for r in c.execute(select(User.id,User.username,User.display_name,User.role).where(User.is_active,User.role.in_(roles)).order_by(User.username)).mappings()]
 
 
 @router.post('/datasets', status_code=201)
@@ -132,33 +137,7 @@ def upload_dataset(
     description: str | None = Form(None),
 ):
     try:
-        metadata = {"name": name, "description": description}
-        if not name.strip() or any(value is not None and "\x00" in value for value in metadata.values()):
-            return error_response(422, "INVALID_METADATA", "Tên không được chỉ có khoảng trắng; metadata không được chứa NUL.")
-        filename = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1]
-        if not filename.lower().endswith(".csv") or "\x00" in filename:
-            return error_response(422, "INVALID_FILENAME", "Tên file phải có phần mở rộng .csv và không chứa NUL.")
-        content = file.file.read(MAX_FILE_BYTES + 1)
-        try:
-            parsed = parse_csv(content)
-        except CSVValidationError as error:
-            return error_response(413 if error.code == "FILE_TOO_LARGE" else 422,
-                                  error.code, error.message, error.row_number)
-        try:
-            result = import_dataset(parsed, filename, metadata)
-        except ConnectionError:
-            return error_response(503, "DATABASE_UNAVAILABLE", "Không thể kết nối cơ sở dữ liệu.")
-        except DBAPIError as error:
-            sqlstate = getattr(error.orig, "sqlstate", None)
-            unavailable = error.connection_invalidated or sqlstate is None or sqlstate.startswith("08") or sqlstate in {"57P01", "57P02", "57P03"}
-            if getattr(getattr(error.orig,"diag",None),"constraint_name",None)=="uq_datasets_active_name":
-                return error_response(409,"DATASET_NAME_EXISTS","Tên bộ dữ liệu đã tồn tại (không phân biệt hoa thường).")
-            return error_response(503 if unavailable else 500,
-                                  "DATABASE_UNAVAILABLE" if unavailable else "DATABASE_ERROR",
-                                  "Không thể kết nối cơ sở dữ liệu." if unavailable else "Không thể lưu bộ dữ liệu.")
-        except SQLAlchemyError:
-            return error_response(500, "DATABASE_ERROR", "Không thể lưu bộ dữ liệu.")
-        return JSONResponse(status_code=201, content=result)
+        return error_response(422, 'BATCH_SCOPE_REQUIRED', 'Tạo bộ dữ liệu và đợt có chi nhánh/kỳ báo cáo, rồi nộp CSV vào đợt đã chọn.')
     finally:
         file.file.close()
 
@@ -167,6 +146,11 @@ def catalog_response(operation, *args):
     from app.services.quality_execution import RunError
     try:
         return operation(*args)
+    except data_batches.BatchScopeConflict as error:
+        body = {'error': {'code': 'BATCH_SCOPE_EXISTS', 'message': error.message}}
+        if error.existing_batch is not None:
+            body['error']['existing_batch'] = error.existing_batch
+        return JSONResponse(status_code=409, content=body)
     except RunError as error:
         return error_response(error.status,error.code,error.message)
     except dataset_catalog.InvalidSearchQuery:
@@ -298,3 +282,49 @@ def delete_column_endpoint(dataset_id:int,column_id:int):
 @router.post('/datasets/{dataset_id}/columns',status_code=201)
 def create_column_endpoint(dataset_id:int,body:ColumnDefinition):
     return catalog_response(dataset_metadata.create_column,dataset_id,body.model_dump())
+
+
+class DictionarySave(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    columns:list[ColumnDefinition]=Field(min_length=1,max_length=1000)
+
+
+@router.post('/datasets/{dataset_id}/dictionary/preview')
+def dictionary_preview(dataset_id:int,file:UploadFile=File(...)):
+    from app.services import data_dictionary
+    try:
+        if not(file.filename or '').lower().endswith('.csv'):return error_response(422,'INVALID_FILENAME','Chọn tệp CSV mẫu.')
+        def preview():
+            try:return data_dictionary.preview(file.file.read(MAX_FILE_BYTES+1))
+            except CSVValidationError as e:return error_response(413 if e.code=='FILE_TOO_LARGE' else 422,e.code,e.message,e.row_number)
+        return catalog_response(preview)
+    finally:file.file.close()
+
+
+@router.put('/datasets/{dataset_id}/dictionary')
+def save_dictionary(dataset_id:int,body:DictionarySave):
+    from app.services import data_dictionary
+    return catalog_response(data_dictionary.save,dataset_id,[f.model_dump() for f in body.columns])
+
+
+@router.get('/datasets/{dataset_id}/template.csv')
+def download_template(dataset_id:int):
+    from app.services import data_dictionary
+    def download():
+        content,filename=data_dictionary.template(dataset_id)
+        return Response(content=content,media_type='text/csv; charset=utf-8',headers={'Content-Disposition':f'attachment; filename="{filename}"','Cache-Control':'no-store'})
+    return catalog_response(download)
+
+
+@router.get('/datasets/{dataset_id}/governance-history')
+def governance_history(dataset_id:int,actor=Depends(require_business_access)):
+    from app.services.csv_scope import reject
+    if actor['role'] not in {'admin','data_steward'}:reject(403,'FORBIDDEN','Lịch sử chuyển giao quản trị dành cho Admin và Data Steward.')
+    from app.models import AuditLog,User
+    from sqlalchemy import select
+    from app.services.dataset_catalog import catalog_connection
+    def read():
+        with catalog_connection() as c:
+            rows=c.execute(select(AuditLog,User.username.label('actor_username')).outerjoin(User,User.id==AuditLog.user_id).where(AuditLog.object_type=='datasets',AuditLog.object_id==dataset_id,AuditLog.action=='TRANSFER_STEWARD').order_by(AuditLog.id.desc())).mappings()
+            return {'items':[dict(row) for row in rows]}
+    return catalog_response(read)

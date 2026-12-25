@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, StrictStr, Field
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from app.models import User
+from app.roles import VALID_ROLES
 from app.auth_config import get_auth_settings, AuthConfigurationError
 from app.services import accounts, csrf, auth_sessions
 from app.services.quality_rules import rule_connection
@@ -92,11 +93,11 @@ def login(request: Request, body: LoginInput):
         with rule_connection() as c:
             user=c.execute(select(User).where(User.username==username)).mappings().first() if username else None
         verified=accounts.verify_password(user['password_hash'] if user else DUMMY_HASH,body.password)
-        if not user or not verified or not user['is_active']:
+        if not user or not verified or not user['is_active'] or user['role'] not in VALID_ROLES:
             return error(401,'INVALID_CREDENTIALS','Tên đăng nhập hoặc mật khẩu không đúng.')
         with rule_connection() as c:
             current=c.execute(select(User).where(User.id==user['id']).with_for_update()).mappings().one()
-            if not current['is_active'] or current['password_hash']!=user['password_hash']:
+            if not current['is_active'] or current['password_hash']!=user['password_hash'] or current['role'] not in VALID_ROLES:
                 return error(401,'INVALID_CREDENTIALS','Tên đăng nhập hoặc mật khẩu không đúng.')
             session=auth_sessions.create_session(c,current['id'],now)
             if previous: auth_sessions.revoke_session(c,request.cookies[SESSION],now)

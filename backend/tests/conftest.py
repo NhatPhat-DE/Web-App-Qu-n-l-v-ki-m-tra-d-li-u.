@@ -19,6 +19,7 @@ def authenticated_business_tests(request,monkeypatch):
         return
     request.getfixturevalue('isolated_database')
     monkeypatch.setenv('AUTH_CSRF_SECRET','ab'*32)
+    monkeypatch.setenv('AI_PREVIEW_SECRET','ef'*32)
     monkeypatch.setenv('AUTH_ALLOWED_ORIGINS','http://127.0.0.1:5173')
     monkeypatch.setenv('AUTH_COOKIE_SECURE','false')
     monkeypatch.setattr(auth,'login_limiter',LoginLimiter())

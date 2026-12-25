@@ -287,39 +287,20 @@ export default function BatchComparePanel({
                   )}
                 </div>
 
-                {/* 1 bảng đối chiếu tổng hợp */}
-                <div className="table-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Chỉ số</th>
-                        <th>A · {runLabel(result.a)} (v{result.a.version.version_number})</th>
-                        <th>B · {runLabel(result.b)} (v{result.b.version.version_number})</th>
-                        <th>Chênh lệch B − A</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {[
-                        { label: 'Bản ghi', left: number(result.a.total_rows), right: number(result.b.total_rows), delta: result.delta ? formatSignedInt(result.delta.total_rows) : '—', num: result.delta?.total_rows ?? 0, neutral: true },
-                        { label: 'Dòng vi phạm', left: number(result.a.error_row_count), right: number(result.b.error_row_count), delta: result.delta ? `${formatSignedInt(result.delta.error_row_count)} dòng` : '—', num: result.delta?.error_row_count ?? 0, invertGood: false },
-                        { label: 'Lượt vi phạm', left: number(result.a.violation_count), right: number(result.b.violation_count), delta: result.delta ? `${formatSignedInt(result.delta.violation_count)} lượt` : '—', num: result.delta?.violation_count ?? 0, invertGood: false },
-                        { label: 'Tỷ lệ đạt chuẩn', left: percent(result.a.pass_rate), right: percent(result.b.pass_rate), delta: result.delta ? formatSignedPts(result.delta.pass_rate) : '—', num: result.delta ? Number(result.delta.pass_rate) : 0, invertGood: true },
-                      ].map(row => (
-                        <tr key={row.label}>
-                          <td><strong>{row.label}</strong></td>
-                          <td>{row.left}</td>
-                          <td>{row.right}</td>
-                          <td>
-                            {row.neutral ? (
-                              <span className="mvp-delta-pill is-neutral">{result.comparable ? row.delta : 'Không áp dụng'}</span>
-                            ) : (
-                              <DeltaPill comparable={result.comparable} delta={row.num} invertGood={row.invertGood} formatted={row.delta} />
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="dg-comparison-versions" aria-label="Đối chiếu hai phiên bản">
+                  {([{key:'A',label:'Mốc tham chiếu',value:result.a},{key:'B',label:'Mốc đối chiếu',value:result.b}]).map(side=><article key={side.key} className={`dg-version-side dg-version-${side.key.toLowerCase()}`}>
+                    <header><span className="dg-version-letter">{side.key}</span><div><h3>{side.label}</h3><p>{runLabel(side.value)} · Phiên bản v{side.value.version.version_number}</p></div></header>
+                    <p className="dg-version-filename">{side.value.version.original_filename}</p>
+                    <dl><div><dt>Bản ghi</dt><dd>{number(side.value.total_rows)}</dd></div><div><dt>Dòng vi phạm</dt><dd>{number(side.value.error_row_count)}</dd></div><div><dt>Lượt vi phạm</dt><dd>{number(side.value.violation_count)}</dd></div><div><dt>Tỷ lệ đạt chuẩn</dt><dd>{percent(side.value.pass_rate)}</dd></div></dl>
+                  </article>)}
+                </div>
+                <div className="dg-comparison-deltas" aria-label="Chênh lệch B trừ A">
+                  {[
+                    { label: 'Bản ghi', delta: result.delta ? formatSignedInt(result.delta.total_rows) : '—', num: result.delta?.total_rows ?? 0, neutral: true },
+                    { label: 'Dòng vi phạm', delta: result.delta ? `${formatSignedInt(result.delta.error_row_count)} dòng` : '—', num: result.delta?.error_row_count ?? 0, invertGood: false },
+                    { label: 'Lượt vi phạm', delta: result.delta ? `${formatSignedInt(result.delta.violation_count)} lượt` : '—', num: result.delta?.violation_count ?? 0, invertGood: false },
+                    { label: 'Tỷ lệ đạt chuẩn', delta: result.delta ? formatSignedPts(result.delta.pass_rate) : '—', num: result.delta ? Number(result.delta.pass_rate) : 0, invertGood: true },
+                  ].map(row=><div key={row.label}><span>{row.label} <small>B − A</small></span>{row.neutral?<span className="mvp-delta-pill is-neutral">{result.comparable?row.delta:'Không áp dụng'}</span>:<DeltaPill comparable={result.comparable} delta={row.num} invertGood={row.invertGood} formatted={row.delta}/>}</div>)}
                 </div>
 
                 <details className="result-disclosure">

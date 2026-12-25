@@ -1,3 +1,4 @@
+from governed_fixtures import lifecycle_request
 """NV-01 integration: disposable database only, including concurrent uploads."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -17,6 +18,7 @@ def post(client, url, **kwargs):
     if url.endswith('/batches'):
         from src01_fixtures import batch_payload
         kwargs['json']=batch_payload(client,kwargs['json'])
+    url,kwargs=lifecycle_request(client,url,kwargs)
     r = client.post(url, **kwargs)
     assert r.status_code == 201, (url, r.status_code, r.text)
     return r.json()
@@ -32,12 +34,12 @@ RULE = dict(name='Mã duy nhất',rule_type='unique',columns=['code'],config={},
 def test_A_to_K(isolated_database, monkeypatch):
     with TestClient(app) as c:
         ds=post(c,'/api/datasets',json={'name':'NV-01 isolated QA'})['id']
-        jan=post(c,f'/api/datasets/{ds}/batches',json={'name':'Tháng 01','period_label':'01/2026','copy_template_rules':False})['id']
+        jan=post(c,f'/api/datasets/{ds}/batches',json={'name':'Tháng 01','period_label':'2026-01','copy_template_rules':False})['id']
         v1=upload(c,ds,jan)
         assert c.post(f'/api/datasets/{ds}/versions/{v1["version_id"]}/runs').status_code==422
         template=post(c,f'/api/datasets/{ds}/rules',json=RULE)
         rule=post(c,f'/api/datasets/{ds}/batches/{jan}/rules',json=RULE)
-        feb=post(c,f'/api/datasets/{ds}/batches',json={'name':'Tháng 02','period_label':'02/2026'})['id']
+        feb=post(c,f'/api/datasets/{ds}/batches',json={'name':'Tháng 02','period_label':'2026-02'})['id']
         februle=c.get(f'/api/datasets/{ds}/batches/{feb}/rules').json()['items'][0]
         assert februle['id'] not in (rule['id'],template['id'])
         assert c.patch(f'/api/datasets/{ds}/batches/{feb}/rules/{februle["id"]}',json={'is_active':False}).status_code==200
@@ -122,7 +124,7 @@ def test_fixture_exact_answer(isolated_database):
     expected=json.loads((root/'expected_results.json').read_text(encoding='utf-8'))
     with TestClient(app) as c:
         ds=post(c,'/api/datasets',json={'name':'NV-01 fixture students'})['id']
-        batch=post(c,f'/api/datasets/{ds}/batches',json={'name':'01/2026','copy_template_rules':False})['id']
+        batch=post(c,f'/api/datasets/{ds}/batches',json={'name':'2026-01','copy_template_rules':False})['id']
         raw=upload(c,ds,batch,(root/'v1.0_raw.csv').read_bytes())
         columns=c.get(f'/api/datasets/{ds}').json()['columns']
         rules=[dict(name=f'{col["name"]} bắt buộc',rule_type='required',columns=[col['name']],config={}) for col in columns]

@@ -449,10 +449,10 @@
 .mvp-shell .mvp-drawer-reason-form{padding:12px;border-radius:10px;background:var(--bg-surface-muted,rgba(241,245,249,.7));border:1px solid var(--border-subtle,#cbd5e1)}
 
 .mvp-shell .violation-list tbody tr{cursor:pointer}
-.mvp-shell .violation-list tbody tr.mvp-row-active{background-color:rgba(37,99,235,.12) !important;outline:2px solid var(--primary,#2563eb);outline-offset:-2px}
-.mvp-shell .violation-list tbody tr.mvp-row-highlighted{background-color:rgba(245,158,11,.12) !important;box-shadow:inset 4px 0 0 #f59e0b}
-[data-theme="dark"] .mvp-shell .violation-list tbody tr.mvp-row-active{background-color:rgba(59,130,246,.22) !important}
-[data-theme="dark"] .mvp-shell .violation-list tbody tr.mvp-row-highlighted{background-color:rgba(245,158,11,.18) !important}
+.mvp-shell .violation-list tbody tr.mvp-row-active{background-color:var(--primary-subtle) !important;outline:2px solid var(--primary,#2563eb);outline-offset:-2px}
+.mvp-shell .violation-list tbody tr.mvp-row-highlighted{background-color:var(--primary-subtle) !important;box-shadow:inset 4px 0 0 var(--warning)}
+[data-theme="dark"] .mvp-shell .violation-list tbody tr.mvp-row-active{background-color:var(--primary-subtle) !important}
+[data-theme="dark"] .mvp-shell .violation-list tbody tr.mvp-row-highlighted{background-color:var(--primary-subtle) !important}
 
 /* Tablet & Mobile (<= 768px): Menu thả gọn trên header, Drawer phủ toàn vùng làm việc, Bảng Các đợt dạng thẻ 2 tầng gọn gàng (UX25-02) */
 @media(max-width:768px){

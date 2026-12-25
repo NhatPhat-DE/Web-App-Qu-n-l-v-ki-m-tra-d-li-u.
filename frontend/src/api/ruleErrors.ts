@@ -41,6 +41,7 @@ export function ruleFeedback(cause: unknown, kind: string): RuleFeedback {
   if (['INVALID_CONFIG','INVALID_RANGE','INVALID_RANGE_TYPE'].includes(cause.code)) {
     if (kind === 'pattern' || kind === 'email') return {message:patternMessages[cause.technicalDetail ?? ''] ?? 'Mẫu định dạng chưa hợp lệ hoặc dùng cú pháp chưa được hỗ trợ. Hãy kiểm tra và sửa mẫu trước khi lưu.',field:kind==='pattern'?'pattern':'kind',detail}
     if (kind === 'numeric_range') return {message:'Hai biên phải là số hữu hạn; giá trị nhỏ nhất không được lớn hơn giá trị lớn nhất.',field:'range',detail}
+    if (kind === 'date_in_period') return {message:'Chọn định dạng ngày hợp lệ. Kỳ báo cáo và hai biên được lấy từ đợt tiếp nhận.',field:'kind',detail}
     if (kind === 'date_format') return {message:'Kiểm tra định dạng ngày và khoảng ngày: nếu giới hạn ngày, cần nhập đủ hai biên hợp lệ và ngày nhỏ nhất không được sau ngày lớn nhất.',field:'dates',detail}
     if (kind === 'allowed_values') return {message:'Nhập từ 1 đến 100 giá trị, mỗi dòng một giá trị, không để dòng chỉ có khoảng trắng hoặc giá trị trùng. Mỗi giá trị tối đa 256 ký tự và 1024 byte UTF-8.',field:'values',detail}
     return {message:'Cấu hình chưa phù hợp với loại kiểm tra. Hãy chọn lại loại và kiểm tra các ô cấu hình.',field:'kind',detail}

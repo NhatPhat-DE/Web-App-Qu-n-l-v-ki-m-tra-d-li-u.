@@ -1,19 +1,13 @@
-"""Ma trận API thật UI-6, chỉ opt-in trên database QA5178 đã định danh."""
-import os,sys
-from pathlib import Path
+"""Opt-in permission matrix, using a disposable DB and private real HTTP server."""
+import os
 import pytest
-
-sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts'))
-pytestmark=pytest.mark.skipif(os.getenv('UI6_QA_API')!='1',reason='Chỉ chạy rõ ràng UI6_QA_API=1; không tạo fixture trong DB ứng dụng.')
+from isolated_http_fixtures import isolated_http,permission_matrix
+pytestmark=pytest.mark.skipif(os.getenv('UI6_QA_API')!='1',reason='Enable UI6_QA_API=1 for disposable local HTTP integration')
 
 
 @pytest.fixture(scope='module')
-def verification():
-    from verify_ui6 import matrix
-    from qa_round2 import context
-    engine,_=context()
-    try:return matrix(engine)
-    finally:engine.dispose()
+def verification(isolated_http):
+    return permission_matrix(isolated_http)
 
 
 @pytest.mark.parametrize('role',['admin','steward','owner','other_owner','viewer'])

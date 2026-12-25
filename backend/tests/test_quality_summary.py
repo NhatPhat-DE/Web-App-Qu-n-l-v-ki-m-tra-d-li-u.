@@ -323,7 +323,9 @@ def test_constant_queries_read_only_and_repeatable_read(stored_summary, monkeypa
     assert body['overall']['violation_count'] == 16
     assert body['rules']['total'] == 7 and len(body['rules']['items']) == 1
     assert body['column_scopes']['total'] == 5 and len(body['column_scopes']['items']) == 1
-    assert len(statements) == 10  # SET + eight SELECTs + the test's SHOW.
+    # T04 find_run -> assert_batch_access adds exactly one mandatory scope lookup.
+    assert sum('from data_batches' in statement.lower() for statement in statements)==1
+    assert len(statements)==11  # SET + eight summary SELECTs + one scope SELECT + SHOW.
     assert not any(s.lstrip().upper().startswith(('UPDATE', 'INSERT', 'DELETE')) for s in statements)
     with pytest.raises(Exception) as error:
         summary.quality_summary(dataset, run)

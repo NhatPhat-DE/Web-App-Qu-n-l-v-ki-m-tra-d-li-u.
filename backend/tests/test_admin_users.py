@@ -1,4 +1,4 @@
-﻿from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 from contextlib import contextmanager
 import pytest
@@ -18,7 +18,7 @@ from test_sessions_csrf import settings
 BASE='/api/admin/users'
 ORIGIN='http://127.0.0.1:5173'
 PASSWORD='test-only password 25B'
-PUBLIC={'id','username','role','is_active','created_at','updated_at'}
+PUBLIC={'id','username','display_name','role','is_active','created_at','updated_at'}
 
 @pytest.fixture
 def setup(isolated_database,settings):

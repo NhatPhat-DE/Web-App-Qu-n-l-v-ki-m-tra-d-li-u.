@@ -19,7 +19,7 @@ MAX_RENDERED_BYTES = 64 * 1024 * 1024
 EXPORT_LIMITS = {'violations': 100_000, 'rules': 10_000, 'bytes': 32 * 1024 * 1024}
 RULE_LABELS = {'required': 'Bắt buộc có giá trị', 'unique': 'Không trùng',
                'numeric_range': 'Khoảng số', 'data_type': 'Đúng kiểu dữ liệu',
-               'date_format': 'Ngày đúng định dạng', 'allowed_values': 'Thuộc tập giá trị cho phép', 'pattern': 'Khớp mẫu toàn chuỗi'}
+               'date_in_period':'Ngày thuộc kỳ báo cáo', 'date_format': 'Ngày đúng định dạng', 'allowed_values': 'Thuộc tập giá trị cho phép', 'pattern': 'Khớp mẫu toàn chuỗi'}
 TYPE_LABELS = {'integer': 'Số nguyên', 'decimal': 'Số thập phân hữu hạn', 'boolean': 'Boolean true/false viết thường'}
 
 
@@ -61,6 +61,7 @@ def expected_condition(rule):
     if kind == 'numeric_range': return f'Cột {columns} là số hữu hạn trong khoảng đóng [{config["min"]}, {config["max"]}]; bỏ qua thiếu.'
     if kind == 'data_type': return f'Cột {columns} đúng kiểu yêu cầu {TYPE_LABELS[config["type"]]}; kiểm tra nguyên bản, không trim; bỏ qua thiếu.'
     if kind == 'date_format': return f'Cột {columns} đúng định dạng {config["format"]} và ngày Gregorian tồn tại; không đoán/trim; bỏ qua thiếu.' + (f' Khoảng ngày [{config["min"]}, {config["max"]}].' if 'min' in config else '')
+    if kind == 'date_in_period': return f'Cột {columns} là ngày {config["format"]} tồn tại và thuộc kỳ của đợt trong snapshot lần chạy, gồm hai biên; bỏ qua thiếu.'
     if kind == 'pattern': return f'Cột {columns} full match mẫu {structured(config["pattern"])}; dialect {config["dialect"]}; phân biệt hoa/thường và khoảng trắng; bỏ qua thiếu.'
     if kind == 'allowed_values': return f'Cột {columns} thuộc tập {structured(config["values"])}; phân biệt hoa/thường và khoảng trắng, không chuẩn hóa Unicode; bỏ qua thiếu.'
     reject('XLSX_UNSUPPORTED_RULE', 'Snapshot có loại quy tắc chưa hỗ trợ xuất Excel.')

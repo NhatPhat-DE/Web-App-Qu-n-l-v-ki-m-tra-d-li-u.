@@ -6,6 +6,19 @@ from decimal import Decimal, DecimalException, InvalidOperation
 
 ENGINE_VERSION = "quality-v6"
 
+
+def engine_version_for(rules):
+    # Preserve seven-rule compatibility; only runs using the new opt-in rule
+    # receive its semantic extension version. Old BUSINESS results stay current.
+    return ENGINE_VERSION+'+period-v1' if any(isinstance(r,dict) and r.get('rule_type')=='date_in_period' for r in (rules if isinstance(rules,list) else [])) else ENGINE_VERSION
+
+
+def validate_period_date_config(config):
+    if set(config)!={'format'}:
+        raise QualityInputError('INVALID_CONFIG','Ngày thuộc kỳ chỉ nhận format; hai biên được lấy từ kỳ của đợt.')
+    return _validate_date_format_config(config)
+
+
 _NUMBER = re.compile(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\Z')
 _INTEGER = re.compile(r'[+-]?[0-9]+\Z')
 _DATA_TYPE_CONFIG_MAX_BYTES = 16 * 1024
@@ -28,6 +41,7 @@ _MESSAGES = {
     "DATE_FORMAT_MISMATCH": "Giá trị không đúng định dạng {format}; cần đúng số chữ số và dấu phân cách, không có khoảng trắng ngoài.",
     "DATE_VALUE_INVALID": "Ngày theo định dạng {format} không tồn tại trong lịch Gregorian (năm 0001 đến 9999).",
     "DATE_OUT_OF_RANGE": "Ngày nằm ngoài khoảng ngày đã cấu hình.",
+    "DATE_OUTSIDE_REPORTING_PERIOD": "Ngày hợp lệ nhưng nằm ngoài kỳ báo cáo.",
 }
 
 
@@ -152,7 +166,7 @@ def validate_rules(header: list[str], rules: list[dict]) -> list[tuple]:
         if not isinstance(identifier, (str, int)) or isinstance(identifier, bool) or isinstance(identifier, str) and not identifier.strip() or identifier in ids:
             raise QualityInputError("INVALID_RULE_ID", "Mã quy tắc phải hợp lệ và không trùng.")
         ids.add(identifier)
-        if kind not in ("required", "unique", "numeric_range", "data_type", "date_format", "allowed_values", "pattern"):
+        if kind not in ("required", "unique", "numeric_range", "data_type", "date_format", "allowed_values", "pattern", "date_in_period"):
             raise QualityInputError("UNSUPPORTED_RULE", "Loại quy tắc không được hỗ trợ.")
         if not isinstance(columns, list) or not columns or any(not isinstance(column, str) or column not in header for column in columns):
             raise QualityInputError("INVALID_COLUMNS", "Cột quy tắc phải tồn tại trong header.")
@@ -171,6 +185,8 @@ def validate_rules(header: list[str], rules: list[dict]) -> list[tuple]:
             rule_option = _validate_data_type_config(config)
         elif kind == "allowed_values":
             rule_option = _validate_allowed_values_config(config)
+        elif kind == "date_in_period":
+            rule_option = validate_period_date_config(config)
         elif kind == "date_format":
             rule_option = _validate_date_format_config(config)
         elif set(config) != ({"min", "max"} if kind == "numeric_range" else set()):
@@ -185,7 +201,7 @@ def validate_rules(header: list[str], rules: list[dict]) -> list[tuple]:
     return compiled
 
 
-def check_quality(header: list[str], rows: list[list], rules: list[dict], *, pattern_admitted=False) -> dict:
+def check_quality(header: list[str], rows: list[list], rules: list[dict], *, pattern_admitted=False, period_label=None) -> dict:
     if not isinstance(header, list) or not header or any(not isinstance(name, str) or not name.strip() for name in header) or len(set(header)) != len(header):
         raise QualityInputError("INVALID_HEADER", "Header phải có tên cột hợp lệ, không trùng.")
     if not isinstance(rows, list) or not rows:
@@ -195,6 +211,11 @@ def check_quality(header: list[str], rows: list[list], rules: list[dict], *, pat
             raise QualityInputError("INVALID_ROW", f"Bản ghi {number} sai số lượng cột.", number)
         if any(value is not None and not isinstance(value, (str, int, float, bool, Decimal)) for value in row):
             raise QualityInputError("INVALID_VALUE", f"Bản ghi {number} chứa giá trị không được hỗ trợ.", number)
+    bounds=None
+    if isinstance(rules,list) and any(isinstance(r,dict) and r.get('rule_type')=='date_in_period' for r in rules):
+        from app.services.reporting_period import period_bounds
+        try:bounds=period_bounds(period_label)
+        except ValueError as error:raise QualityInputError('INVALID_REPORTING_PERIOD',str(error)) from None
     compiled = []
     for identifier, kind, columns, indexes, lower, upper, rule_option in validate_rules(header, rules):
         duplicate_rows = set()
@@ -235,6 +256,12 @@ def check_quality(header: list[str], rows: list[list], rules: list[dict], *, pat
             elif kind == "data_type" and not is_missing(values[0]):
                 if not _matches_data_type(values[0], rule_option):
                     code = f"DATA_TYPE_{rule_option.upper()}_INVALID"
+            elif kind == 'date_in_period' and not is_missing(values[0]):
+                code=_date_error(values[0],rule_option)
+                if code is None:
+                    match=_DATE_FORMATS[rule_option].fullmatch(values[0])
+                    actual=date(**{part:int(v) for part,v in match.groupdict().items()})
+                    if not bounds[0]<=actual<=bounds[1]:code='DATE_OUTSIDE_REPORTING_PERIOD'
             elif kind == 'date_format' and not is_missing(values[0]):
                 code = _date_error(values[0], rule_option)
                 if code is None:
@@ -251,7 +278,9 @@ def check_quality(header: list[str], rows: list[list], rules: list[dict], *, pat
                 code = 'PATTERN_MISMATCH'
             if code:
                 error_rows.add(number)
-                message = _MESSAGES[code].format(format=rule_option) if kind == 'date_format' else _MESSAGES[code]
+                message = _MESSAGES[code].format(format=rule_option) if kind in {'date_format','date_in_period'} else _MESSAGES[code]
+                if code=='DATE_OUTSIDE_REPORTING_PERIOD':
+                    message=f'Ngày {values[0]} nằm ngoài kỳ {period_label} (từ {bounds[0].isoformat()} đến {bounds[1].isoformat()}, gồm hai biên).'
                 if kind == 'pattern':
                     message = 'Giá trị không khớp toàn chuỗi với mẫu ' + json.dumps(rule_option, ensure_ascii=False) + ' (re2-v1); phân biệt hoa/thường, giữ khoảng trắng. Đối chiếu nguồn dữ liệu.'
                 if kind == 'allowed_values':

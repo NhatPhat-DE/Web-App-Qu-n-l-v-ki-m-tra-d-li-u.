@@ -1,5 +1,5 @@
 import ManualHandling,{handlingLabels,type Handling} from './ManualHandling'
-import { canOperateDataset } from './ownership'
+import { canOperateBatch } from './ownership'
 import { businessFetch } from '../api/business'
 import type { ReasonAction } from './handlingDraft'
 import { IssueDialog, issueLabels } from './IssueWorkflow'
@@ -21,7 +21,7 @@ import { Badge, Button, Empty, Field, LoadState, Notice, Pager, download, number
 
 type DrawerFocus = 'detail' | 'history' | ReasonAction
 
-export default function ViolationList({ dataset, run, userRole, userId, minimal=false, currentVersionNumber, batchRuns=[], initialHandlingFilter='', onSelectRun, onViewLatest }: { dataset: CatalogEntry; run: RunDetail;userRole?:string;userId?:number;minimal?:boolean;currentVersionNumber?:number;batchRuns?:RunSummary[];initialHandlingFilter?:string;onSelectRun?:(runId:number, handlingStatus?:string)=>void;onViewLatest?:()=>void }) {
+export default function ViolationList({ dataset, run, userRole, userId, assignedOwnerId, minimal=false, currentVersionNumber, batchRuns=[], initialHandlingFilter='', onSelectRun, onViewLatest }: { dataset: CatalogEntry; run: RunDetail;userRole?:string;userId?:number;assignedOwnerId?:number|null;minimal?:boolean;currentVersionNumber?:number;batchRuns?:RunSummary[];initialHandlingFilter?:string;onSelectRun?:(runId:number, handlingStatus?:string)=>void;onViewLatest?:()=>void }) {
   const handling=useLoad(signal=>minimal?request<{items:Handling[]}>(`/api/datasets/${dataset.id}/runs/${run.run_id}/handling`,signal):Promise.resolve({items:[] as Handling[]}),[dataset.id,run.run_id,minimal])
   const clean=run.status==='completed'&&run.violation_count===0
   const [type, setType] = useState('')
@@ -144,7 +144,7 @@ export default function ViolationList({ dataset, run, userRole, userId, minimal=
   const pageItems = list.data?.items ?? []
   const drawerIndex = drawer ? pageItems.findIndex(item => item.id === drawer.violationId) : -1
   const supervisor = userRole === 'admin' || userRole === 'data_steward'
-  const canBulkHandle = minimal && !clean && (supervisor || userRole === 'data_owner') && canOperateDataset(userRole ?? '', userId, dataset.owner_user_id)
+  const canBulkHandle = minimal && !clean && (supervisor || userRole === 'data_owner') && canOperateBatch(userRole ?? '', userId, assignedOwnerId)
   const pageIds = pageItems.map(i => i.id)
   const allPageSelected = pageIds.length > 0 && pageIds.every(id => selectedIds.includes(id))
   const claimableSelected = selectedIds.filter(id => !handlingMap.has(id))
@@ -361,6 +361,10 @@ export default function ViolationList({ dataset, run, userRole, userId, minimal=
         )}
       </section>
 
+      {!clean && ruleBreakdown.length > 0 && <section className="panel dg-rule-breakdown" aria-label="Quy tắc có nhiều vi phạm">
+        <div className="dg-breakdown-heading"><h2>Quy tắc có nhiều vi phạm</h2><span>Chọn quy tắc để xem lỗi tương ứng</span></div>
+        <div className="dg-breakdown-rules">{ruleBreakdown.slice(0,3).map(item => <button type="button" className={rule===String(item.rule_id_snapshot)?'is-active':''} key={item.rule_id_snapshot} aria-pressed={rule===String(item.rule_id_snapshot)} onClick={()=>{setRule(prev=>prev===String(item.rule_id_snapshot)?'':String(item.rule_id_snapshot));setMoreFiltersOpen(true);setPage(1)}}><span title={item.name}>{item.name}</span><strong>{number(item.violation_count)} <small>lượt</small></strong><i aria-hidden="true"><b style={{width:`${item.violation_count/Math.max(1,...ruleBreakdown.map(r=>r.violation_count))*100}%`}} /></i></button>)}</div>
+      </section>}
       {clean ? (
         <section className="panel mvp-clean-result-bar" data-clean={clean}>
           <p className="mvp-clean-result-text">Không phát hiện vi phạm theo các quy tắc đã áp dụng.</p>
@@ -494,7 +498,7 @@ export default function ViolationList({ dataset, run, userRole, userId, minimal=
             focus={drawer.focus}
             minimal={minimal}
             userRole={userRole}
-            userId={userId}
+            userId={userId} assignedOwnerId={assignedOwnerId}
             handling={handling}
             close={closeDrawer}
             nav={drawerIndex >= 0 ? {
@@ -641,7 +645,7 @@ export default function ViolationList({ dataset, run, userRole, userId, minimal=
           const target = e.target as HTMLElement
           if (target.closest('button, a, input, select, textarea, details, summary, label')) return
           openDrawer(item, 'detail')
-        }}>{canBulkHandle && <td className="mvp-check-col" data-label="Chọn"><input type="checkbox" aria-label={`Chọn lỗi bản ghi ${item.row_number}`} checked={isChecked} onChange={() => toggleSelect(item.id)} /></td>}<td data-label="Bản ghi"><span className="row-number">{item.row_number}</span></td><td data-label="Trường / giá trị">{item.columns.map((name, index) => <div key={name}><code>{name}</code><span className="cell-value"><CellValue value={item.values[index]} /></span></div>)}</td><td data-label="Loại lỗi"><Badge tone="warning">{ruleLabels[types.get(item.rule_id_snapshot) ?? ''] ?? item.error_code}</Badge></td><td data-label="Quy tắc và gợi ý" className="wrap-cell"><strong>{item.rule_name}</strong><small>{item.message}</small>{item.related_rows && <small>Các bản ghi cùng nhóm trùng trong phiên bản này: {item.related_rows.join(", ")}</small>}</td><>{minimal&&<td data-label="Xử lý lỗi"><ManualHandling datasetId={dataset.id} runId={run.run_id} violationId={item.id} state={handling.data?.items.find(h=>h.violation_id===item.id)} role={userRole} userId={userId} ownerId={dataset.owner_user_id} loading={handling.loading} error={handling.error} reload={handling.reload} onOpenDrawer={focus => openDrawer(item, focus)}/></td>}</><td data-label="Thao tác">{linkButtons(item.id)}<Button className="view-record" aria-label={`Xem bản ghi ${item.row_number}`} tone="ghost" onClick={() => openDrawer(item, 'detail')}><Eye size={17} aria-hidden="true" />Xem bản ghi</Button></td></tr>
+        }}>{canBulkHandle && <td className="mvp-check-col" data-label="Chọn"><input type="checkbox" aria-label={`Chọn lỗi bản ghi ${item.row_number}`} checked={isChecked} onChange={() => toggleSelect(item.id)} /></td>}<td data-label="Bản ghi"><span className="row-number">{item.row_number}</span></td><td data-label="Trường / giá trị">{item.columns.map((name, index) => <div key={name}><code>{name}</code><span className="cell-value"><CellValue value={item.values[index]} /></span></div>)}</td><td data-label="Loại lỗi"><Badge tone="warning">{ruleLabels[types.get(item.rule_id_snapshot) ?? ''] ?? item.error_code}</Badge></td><td data-label="Quy tắc và gợi ý" className="wrap-cell"><strong>{item.rule_name}</strong><small>{item.message}</small>{item.related_rows && <small>Các bản ghi cùng nhóm trùng trong phiên bản này: {item.related_rows.join(", ")}</small>}</td><>{minimal&&<td data-label="Xử lý lỗi"><ManualHandling datasetId={dataset.id} runId={run.run_id} violationId={item.id} state={handling.data?.items.find(h=>h.violation_id===item.id)} role={userRole} userId={userId} ownerId={assignedOwnerId} loading={handling.loading} error={handling.error} reload={handling.reload} onOpenDrawer={focus => openDrawer(item, focus)}/></td>}</><td data-label="Thao tác">{linkButtons(item.id)}<Button className="view-record" aria-label={`Xem bản ghi ${item.row_number}`} tone="ghost" onClick={() => openDrawer(item, 'detail')}><Eye size={17} aria-hidden="true" />Xem bản ghi</Button></td></tr>
       })}</tbody></table></div><Pager page={page} total={list.data.total} change={setPage} /></> : clean ? <p className="panel-pad">{minimal?'Lần kiểm tra này không phát hiện vi phạm theo bộ quy tắc đã áp dụng.':'Tất cả bản ghi đều đáp ứng các quy tắc đã áp dụng trong lần kiểm tra này. Có thể tải báo cáo đầy đủ ở trên.'}</p> : <Empty title="Không tìm thấy lỗi phù hợp" text="Lần kiểm tra vẫn có vi phạm. Hãy thay đổi hoặc đặt lại bộ lọc." />)}
       {links.error&&<Notice kind="warning">Chưa tải được liên kết tới vấn đề cần xử lý. <Button onClick={links.reload}>Tải lại liên kết</Button></Notice>}
       <LoadState loading={links.loading||workflow.loading} error={workflow.error} retry={workflow.reload}/>
@@ -657,7 +661,7 @@ export default function ViolationList({ dataset, run, userRole, userId, minimal=
       focus={drawer.focus}
       minimal={minimal}
       userRole={userRole}
-      userId={userId}
+      userId={userId} assignedOwnerId={assignedOwnerId}
       handling={handling}
       close={closeDrawer}
       nav={drawerIndex >= 0 ? {
@@ -681,7 +685,7 @@ function recordReason(item:Violation) {
   return reasons[item.error_code]??item.message
 }
 
-function RecordDrawer({ dataset, run, row, violationId, focus, minimal, userRole, userId, handling, close, nav, issueLinks }: { dataset: CatalogEntry; run:RunDetail; row: number; violationId: number; focus: DrawerFocus; minimal: boolean; userRole?: string; userId?: number; handling: { data: { items: Handling[] } | null; loading: boolean; error: string; reload: () => void }; close: () => void; nav?: { index: number; total: number; onPrev?: () => void; onNext?: () => void }; issueLinks:React.ReactNode }) {
+function RecordDrawer({ dataset, run, row, violationId, focus, minimal, userRole, userId, assignedOwnerId, handling, close, nav, issueLinks }: { dataset: CatalogEntry; run:RunDetail; row: number; violationId: number; focus: DrawerFocus; minimal: boolean; userRole?: string; userId?: number; assignedOwnerId?:number|null; handling: { data: { items: Handling[] } | null; loading: boolean; error: string; reload: () => void }; close: () => void; nav?: { index: number; total: number; onPrev?: () => void; onNext?: () => void }; issueLinks:React.ReactNode }) {
   const record = useLoad(signal => request<RowsPage>(`/api/datasets/${dataset.id}/versions/${run.version_id}/rows?page=${row}&page_size=1`, signal), [dataset.id, run.version_id, row])
   // Deliberately independent of the table's active rule/type/search filters and page.
   const errors = useLoad(signal => allPages<Violation>(`/api/datasets/${dataset.id}/runs/${run.run_id}/violations?row_number=${row}`,signal), [dataset.id, run.run_id, row])
@@ -727,7 +731,7 @@ function RecordDrawer({ dataset, run, row, violationId, focus, minimal, userRole
           {!!activeViolation.related_rows?.filter(n => n !== row).length && <p>Trùng với bản ghi: {activeViolation.related_rows.filter(n => n !== row).join(', ')}.</p>}
         </section>
       )}
-      {minimal && <section className="mvp-drawer-section" aria-label="Xử lý lỗi"><h3 className="mvp-drawer-section-title">Trạng thái & thao tác xử lý</h3><ManualHandling datasetId={dataset.id} runId={run.run_id} violationId={violationId} state={handling.data?.items.find(h=>h.violation_id===violationId)} role={userRole} userId={userId} ownerId={dataset.owner_user_id} loading={handling.loading} error={handling.error} reload={handling.reload} inDrawer initialAction={initialAction} initialHistory={initialHistory}/></section>}
+      {minimal && <section className="mvp-drawer-section" aria-label="Xử lý lỗi"><h3 className="mvp-drawer-section-title">Trạng thái & thao tác xử lý</h3><ManualHandling datasetId={dataset.id} runId={run.run_id} violationId={violationId} state={handling.data?.items.find(h=>h.violation_id===violationId)} role={userRole} userId={userId} ownerId={assignedOwnerId} loading={handling.loading} error={handling.error} reload={handling.reload} inDrawer initialAction={initialAction} initialHistory={initialHistory}/></section>}
       <section className="mvp-drawer-section" aria-label="Dữ liệu đầy đủ của bản ghi">
         <LoadState loading={record.loading} error={record.error} retry={record.reload}/>
         {record.data&&(values?<><h3>Dữ liệu đầy đủ của bản ghi</h3><dl className="record-values">{record.data.header.map((name,index)=><div key={name} className={fields.has(name)?'record-field-invalid':undefined} data-record-field={name}><dt><code>{name}</code>{fields.has(name)&&<strong className="record-field-marker">Trường vi phạm</strong>}</dt><dd><CellValue value={values[index]}/></dd></div>)}</dl></>:<Notice kind="error">Không tìm thấy bản ghi này trong phiên bản đã kiểm tra.</Notice>)}

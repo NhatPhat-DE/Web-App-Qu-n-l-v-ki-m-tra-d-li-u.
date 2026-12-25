@@ -35,9 +35,9 @@ def fingerprint(snapshot):
         version=FINGERPRINT_VERSION
         for rule in snapshot:
             kind=rule['rule_type'];columns=rule['columns'];config=rule['config']
-            if kind not in ('required','unique','numeric_range','data_type','date_format','allowed_values','pattern') or not isinstance(columns,list) or not columns or any(not isinstance(c,str) or not c for c in columns) or len(set(columns))!=len(columns):raise ValueError()
+            if kind not in ('required','unique','numeric_range','data_type','date_format','allowed_values','pattern','date_in_period') or not isinstance(columns,list) or not columns or any(not isinstance(c,str) or not c for c in columns) or len(set(columns))!=len(columns):raise ValueError()
             if kind!='unique' and len(columns)!=1:raise ValueError()
-            expected_keys={'min','max'} if kind=='numeric_range' else {'type'} if kind=='data_type' else {'format'} if kind=='date_format' else {'values'} if kind=='allowed_values' else {'pattern','dialect'} if kind=='pattern' else set()
+            expected_keys={'min','max'} if kind=='numeric_range' else {'type'} if kind=='data_type' else {'format'} if kind in {'date_format','date_in_period'} else {'values'} if kind=='allowed_values' else {'pattern','dialect'} if kind=='pattern' else set()
             if not isinstance(config,dict) or (set(config)!=expected_keys and not (kind=='date_format' and set(config)=={'format','min','max'})):raise ValueError()
             if kind=='numeric_range':
                 config_key={key:decimal_key(config[key]) for key in ('min','max')}
@@ -54,6 +54,9 @@ def fingerprint(snapshot):
                 _validate_allowed_values_config(config)
                 config_key={'values':sorted(config['values'])}
                 version=DATA_TYPE_FINGERPRINT_VERSION
+            elif kind=='date_in_period':
+                from app.services.quality_engine import validate_period_date_config
+                validate_period_date_config(config);config_key=dict(config);version=DATA_TYPE_FINGERPRINT_VERSION
             elif kind=='date_format':
                 from app.services.quality_engine import _validate_date_format_config
                 _validate_date_format_config(config)
@@ -74,7 +77,8 @@ def quality_trend(dataset_id,limit=30,version_id=None):
     with catalog_connection() as c:
         if c.execute(select(Dataset.id).where(Dataset.id==dataset_id,Dataset.is_deleted.is_(False))).first() is None:raise CatalogNotFound()
         if version_id is not None and c.execute(select(DatasetVersion.id).where(DatasetVersion.id==version_id,DatasetVersion.dataset_id==dataset_id)).first() is None:raise CatalogNotFound()
-        predicate=[DatasetVersion.dataset_id==dataset_id,QualityRun.status=='completed']
+        from app.services.ownership import visible_batch_ids
+        predicate=[DatasetVersion.dataset_id==dataset_id,QualityRun.status=='completed',DatasetVersion.batch_id.in_(visible_batch_ids())]
         if version_id is not None:predicate.append(QualityRun.dataset_version_id==version_id)
         total=c.execute(select(func.count()).select_from(QualityRun).join(DatasetVersion).where(*predicate)).scalar_one()
         fields=[QualityRun.id.label('run_id'),QualityRun.dataset_version_id.label('version_id'),DatasetVersion.version_number,

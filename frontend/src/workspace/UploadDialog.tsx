@@ -1,3 +1,4 @@
+import {TemplateButton} from './assignment'
 import {confirmAction} from './confirmationState'
 import CellValue from './CellValue'
 import {supplierLabel} from './Suppliers'
@@ -22,7 +23,9 @@ export default function UploadDialog({
   onSaved,
   next,
   minimal=false,
+  canManageDictionary=false,
 }: {
+  canManageDictionary?:boolean
   minimal?:boolean
   dataset?: CatalogEntry
   batch?: DataBatchItem | null
@@ -62,6 +65,7 @@ export default function UploadDialog({
   const mismatch = hasExistingSchema && !!preview && (oldHeader.length !== preview.header.length || oldHeader.some((name, index) => name !== preview.header[index]))
   async function choose(selected?: File) {
     if (!selected || reading || saving || pending) return
+    if(dataset&&!hasExistingSchema){setError('Bộ dữ liệu chưa được thiết lập cấu trúc. Vui lòng liên hệ chuyên viên quản trị dữ liệu.');return}
     const issued = ++sequence.current
     setFile(selected); setError(''); setPreview(null); setReading(true)
     try { const value = await previewCSV(selected); if (mounted.current && issued === sequence.current) { setPreview(value); setStep(2) } }
@@ -69,7 +73,7 @@ export default function UploadDialog({
     finally { if (mounted.current && issued === sequence.current) setReading(false) }
   }
   async function save() {
-    if (!file || !preview || mismatch || saveLock.current || pending) return
+    if (!file || !preview || mismatch || saveLock.current || pending || dataset&&!hasExistingSchema) return
     if (dataset && (!targetBatch || (!batch && (batches.loading || batches.error)))) { setError('Chọn đúng đợt dữ liệu trước khi lưu bản sửa.'); return }
     saveLock.current = true; setSaving(true); setError('')
     let marker:PendingUpload|null=null
@@ -140,6 +144,8 @@ export default function UploadDialog({
     {dataset && !batch && <><LoadState loading={batches.loading} error={batches.error} retry={batches.reload}/><Field label="Đợt nhận phiên bản CSV"><select value={targetBatch?.id ?? 0} onChange={e=>setSelectedBatch(Number(e.target.value))}><option value={0}>{batches.data?.length ? 'Chọn đợt nhận file CSV' : 'Chưa có đợt — hãy tạo đợt trước'}</option>{batches.data?.map(b=><option key={b.id} value={b.id}>{batchText(b)} · {supplierLabel(b.supplier)}</option>)}</select></Field><p className="helper-text"><a href={`#/datasets/${dataset.id}/batches`} onClick={event=>{if(!guard.close())event.preventDefault()}}>Mở danh sách đợt / tạo đợt dữ liệu</a>. Phiên bản là file đầy đủ thay thế bản hiện hành trong đợt đã chọn.</p></>}
     {targetBatch&&<Notice><strong>{dataset?.name} / {batchText(targetBatch)}</strong>. Nguồn cung cấp: {supplierLabel(targetBatch.supplier)}. File được lưu vào đúng đợt này.</Notice>}<ol className="wizard-steps">{steps.map((label, index) => <li key={label} className={index === displayedStep ? 'current' : index < displayedStep ? 'done' : ''}><span>{index < displayedStep ? <Check size={14} /> : index + 1}</span>{label}</li>)}</ol>
     {error && <Notice kind="error">{error}</Notice>}
+    {dataset&&!hasExistingSchema&&<Notice kind="warning">{canManageDictionary?'Bộ dữ liệu chưa có cấu trúc trường. Vui lòng thiết lập từ điển dữ liệu trước khi nộp CSV.':'Bộ dữ liệu chưa được thiết lập cấu trúc. Vui lòng liên hệ chuyên viên quản trị dữ liệu.'}{canManageDictionary&&<a className="button" href={`#/datasets/${dataset.id}/batches?tab=fields`}>Thiết lập từ điển dữ liệu</a>}</Notice>}
+    {dataset&&hasExistingSchema&&<TemplateButton datasetId={dataset.id}/>}
     {pending&&<section className="form-stack" data-upload-recovery><Notice kind="warning"><strong>Chưa xác nhận được kết quả lưu — không gửi lại ngay.</strong><p>Máy chủ có thể đã lưu {pending.filename} ({number(pending.size)} byte, {number(pending.rowCount)} bản ghi). Hãy kiểm tra dữ liệu trên máy chủ trước khi gửi thêm.</p></Notice><div className="button-row">{dataset&&targetBatch&&<Button disabled={checking} onClick={()=>void verifySaved()}>{checking?'Đang kiểm tra phiên bản…':'Kiểm tra phiên bản đã lưu'}</Button>}<Button onClick={viewVersions}>Mở danh sách phiên bản để xem dữ liệu</Button>{!dataset&&<Button onClick={()=>allowRetry(true)}>Tôi đã kiểm tra danh mục — cho phép nhập lại</Button>}</div>{recoveryError&&<Notice kind="error">{recoveryError}</Notice>}{verified&&<>{candidates.length?<><p>Có phiên bản mới trong đợt. Hãy đối chiếu file và dữ liệu trước khi chọn; hệ thống không tự suy phiên bản nào là file vừa gửi.</p><div className="table-scroll"><table><thead><tr><th>Phiên bản</th><th>File</th><th>Bản ghi</th><th></th></tr></thead><tbody>{candidates.map(v=><tr key={v.id}><td>v{v.version_number} · #{v.id}</td><td>{v.original_filename}</td><td>{number(v.row_count)}</td><td><Button onClick={()=>useSaved(v)}>Dùng phiên bản v{v.version_number} đã lưu</Button></td></tr>)}</tbody></table></div></>:<><p>Chưa thấy phiên bản mới; yêu cầu trước có thể vẫn đang xử lý. Có thể kiểm tra lại trước khi quyết định gửi một yêu cầu mới.</p><Button disabled={checking} onClick={()=>allowRetry()}>Cho phép thử lại sau khi kiểm tra</Button></>}</>}</section>}
     {!pending && step === 0 && <form onSubmit={event => { event.preventDefault(); setStep(1) }} className="form-stack">
       <div className="form-grid"><Field label="Tên bộ dữ liệu" required hint="Ví dụ: Danh sách khách hàng tháng 11"><input required maxLength={200} value={metadata.name} onChange={event => setMetadata({ ...metadata, name: event.target.value })} pattern=".*\S.*" autoFocus /></Field><Field label="Người phụ trách" required hint="Tên người liên hệ về nội dung dữ liệu; không cấp quyền tài khoản."><input required maxLength={200} value={metadata.owner} pattern=".*\S.*" onChange={event => setMetadata({ ...metadata, owner: event.target.value })} /></Field></div>

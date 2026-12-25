@@ -29,6 +29,7 @@ const objectTypeLabels: Record<string, string> = {
   dataset_version: 'Phiên bản CSV',
   batch: 'Đợt dữ liệu',
   data_batch: 'Đợt dữ liệu',
+  data_batches: 'Đợt tiếp nhận',
   rule: 'Quy tắc kiểm tra',
   quality_rule: 'Quy tắc kiểm tra',
   run: 'Lần kiểm tra',
@@ -44,7 +45,7 @@ function actionTone(action: string): 'success' | 'warning' | 'danger' | 'neutral
   const upper = action.toUpperCase()
   if (upper.includes('DELETE') || upper.includes('REMOVE') || upper.includes('DISABLE')) return 'danger'
   if (upper.includes('CREATE') || upper.includes('INSERT') || upper.includes('IMPORT') || upper.includes('UPLOAD')) return 'success'
-  if (upper.includes('UPDATE') || upper.includes('PATCH') || upper.includes('EDIT') || upper.includes('CLAIM')) return 'warning'
+  if (upper.includes('UPDATE') || upper.includes('PATCH') || upper.includes('EDIT') || upper.includes('CLAIM') || upper.includes('ASSIGN')) return 'warning'
   return 'neutral'
 }
 
@@ -181,7 +182,7 @@ export default function AuditLogPage() {
                           <strong>{item.username ?? (item.user_id ? `User #${item.user_id}` : 'Hệ thống')}</strong>
                         </td>
                         <td>
-                          <Badge tone={actionTone(item.action)}>{item.action}</Badge>
+                          <Badge tone={actionTone(item.action)}>{item.action==='ASSIGN_OWNER'?'Phân công người phụ trách báo cáo':item.action==='TRANSFER_STEWARD'?'Chuyển giao Data Steward':item.action}</Badge>
                         </td>
                         <td>{objectTypeLabels[item.object_type] ?? item.object_type}</td>
                         <td>

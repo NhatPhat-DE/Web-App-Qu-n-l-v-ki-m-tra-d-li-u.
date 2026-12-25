@@ -1,0 +1,3511 @@
+{
+  "created_before_any_engine_run": "2026-12-25T02:44:13.888348+07:00",
+  "construction": "Hand-declared injected faults and expected codes; no app import, no system output used as labels. Unique faults label both members. Optional blanks skip non-required checks; exact spelling for types/pattern/allowed_values; numeric_range permits outer whitespace.",
+  "header": [
+    "ma_nguyen_lieu",
+    "ten_nguyen_lieu",
+    "don_vi_tinh",
+    "so_luong_ton",
+    "ngay_kiem_ke",
+    "la_nguyen_lieu_chinh",
+    "so_luong_goi"
+  ],
+  "rules": [
+    {
+      "key": "required_ten",
+      "name": "NT-T05 required_ten",
+      "rule_type": "required",
+      "columns": [
+        "ten_nguyen_lieu"
+      ],
+      "config": {}
+    },
+    {
+      "key": "unique_ma",
+      "name": "NT-T05 unique_ma",
+      "rule_type": "unique",
+      "columns": [
+        "ma_nguyen_lieu"
+      ],
+      "config": {}
+    },
+    {
+      "key": "type_qty",
+      "name": "NT-T05 type_qty",
+      "rule_type": "data_type",
+      "columns": [
+        "so_luong_ton"
+      ],
+      "config": {
+        "type": "decimal"
+      }
+    },
+    {
+      "key": "date",
+      "name": "NT-T05 date",
+      "rule_type": "date_format",
+      "columns": [
+        "ngay_kiem_ke"
+      ],
+      "config": {
+        "format": "YYYY-MM-DD"
+      }
+    },
+    {
+      "key": "pattern_ma",
+      "name": "NT-T05 pattern_ma",
+      "rule_type": "pattern",
+      "columns": [
+        "ma_nguyen_lieu"
+      ],
+      "config": {
+        "pattern": "NL[0-9]{4}",
+        "dialect": "re2-v1"
+      }
+    },
+    {
+      "key": "range_qty",
+      "name": "NT-T05 range_qty",
+      "rule_type": "numeric_range",
+      "columns": [
+        "so_luong_ton"
+      ],
+      "config": {
+        "min": "0",
+        "max": "1000"
+      }
+    },
+    {
+      "key": "allowed_unit",
+      "name": "NT-T05 allowed_unit",
+      "rule_type": "allowed_values",
+      "columns": [
+        "don_vi_tinh"
+      ],
+      "config": {
+        "values": [
+          "kg",
+          "lít",
+          "gói",
+          "chai",
+          "hộp"
+        ]
+      }
+    },
+    {
+      "key": "required_qty",
+      "name": "NT-T05 required_qty",
+      "rule_type": "required",
+      "columns": [
+        "so_luong_ton"
+      ],
+      "config": {}
+    },
+    {
+      "key": "type_bool",
+      "name": "NT-T05 type_bool",
+      "rule_type": "data_type",
+      "columns": [
+        "la_nguyen_lieu_chinh"
+      ],
+      "config": {
+        "type": "boolean"
+      }
+    },
+    {
+      "key": "type_int",
+      "name": "NT-T05 type_int",
+      "rule_type": "data_type",
+      "columns": [
+        "so_luong_goi"
+      ],
+      "config": {
+        "type": "integer"
+      }
+    }
+  ],
+  "fixtures": {
+    "valid": {
+      "rows": [
+        [
+          "NL0001",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "0",
+          "2028-02-29",
+          "true",
+          "1"
+        ],
+        [
+          "NL0002",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "1000",
+          "2028-02-29",
+          "false",
+          "2"
+        ],
+        [
+          "NL0003",
+          "Sữa tươi không đường",
+          "gói",
+          "7.5",
+          "2028-02-29",
+          "true",
+          "3"
+        ],
+        [
+          "NL0004",
+          "Trà đen Ceylon",
+          "chai",
+          "10.0",
+          "2028-02-29",
+          "false",
+          "4"
+        ],
+        [
+          "NL0005",
+          "Đường tinh luyện",
+          "hộp",
+          "12.5",
+          "2028-02-29",
+          "true",
+          "5"
+        ],
+        [
+          "NL0006",
+          "Bột matcha Nhật",
+          "kg",
+          "15.0",
+          "2028-02-29",
+          "false",
+          "6"
+        ],
+        [
+          "NL0007",
+          "Sữa đặc có đường",
+          "lít",
+          "17.5",
+          "2028-02-29",
+          "true",
+          "7"
+        ],
+        [
+          "NL0008",
+          "Siro đường nâu",
+          "gói",
+          "20.0",
+          "2028-02-29",
+          "false",
+          "8"
+        ],
+        [
+          "NL0009",
+          "Bột cacao nguyên chất",
+          "chai",
+          "22.5",
+          "2028-02-29",
+          "true",
+          "9"
+        ],
+        [
+          "NL0010",
+          "Trà ô long",
+          "hộp",
+          "25.0",
+          "2028-02-29",
+          "false",
+          "10"
+        ],
+        [
+          "NL0011",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "27.5",
+          "2028-02-29",
+          "true",
+          "11"
+        ],
+        [
+          "NL0012",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "30.0",
+          "2028-02-29",
+          "false",
+          "12"
+        ],
+        [
+          "NL0013",
+          "Sữa tươi không đường",
+          "gói",
+          "32.5",
+          "2028-02-29",
+          "true",
+          "13"
+        ],
+        [
+          "NL0014",
+          "Trà đen Ceylon",
+          "chai",
+          "35.0",
+          "2028-02-29",
+          "false",
+          "14"
+        ],
+        [
+          "NL0015",
+          "Đường tinh luyện",
+          "hộp",
+          "37.5",
+          "2028-02-29",
+          "true",
+          "15"
+        ],
+        [
+          "NL0016",
+          "Bột matcha Nhật",
+          "kg",
+          "40.0",
+          "2028-02-29",
+          "false",
+          "16"
+        ],
+        [
+          "NL0017",
+          "Sữa đặc có đường",
+          "lít",
+          "42.5",
+          "2028-02-29",
+          "true",
+          "17"
+        ],
+        [
+          "NL0018",
+          "Siro đường nâu",
+          "gói",
+          "45.0",
+          "2028-02-29",
+          "false",
+          "18"
+        ],
+        [
+          "NL0019",
+          "Bột cacao nguyên chất",
+          "chai",
+          "47.5",
+          "2028-02-29",
+          "true",
+          "19"
+        ],
+        [
+          "NL0020",
+          "Trà ô long",
+          "hộp",
+          "50.0",
+          "2028-02-29",
+          "false",
+          "20"
+        ],
+        [
+          "NL0021",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "52.5",
+          "2028-02-29",
+          "true",
+          "21"
+        ],
+        [
+          "NL0022",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "55.0",
+          "2028-02-29",
+          "false",
+          "22"
+        ],
+        [
+          "NL0023",
+          "Sữa tươi không đường",
+          "gói",
+          "57.5",
+          "2028-02-29",
+          "true",
+          "23"
+        ],
+        [
+          "NL0024",
+          "Trà đen Ceylon",
+          "chai",
+          "60.0",
+          "2028-02-29",
+          "false",
+          "24"
+        ],
+        [
+          "NL0025",
+          "Đường tinh luyện",
+          "hộp",
+          "62.5",
+          "2028-02-29",
+          "true",
+          "25"
+        ],
+        [
+          "NL0026",
+          "Bột matcha Nhật",
+          "kg",
+          "65.0",
+          "2028-02-29",
+          "false",
+          "26"
+        ],
+        [
+          "NL0027",
+          "Sữa đặc có đường",
+          "lít",
+          "67.5",
+          "2028-02-29",
+          "true",
+          "27"
+        ],
+        [
+          "NL0028",
+          "Siro đường nâu",
+          "gói",
+          "70.0",
+          "2028-02-29",
+          "false",
+          "28"
+        ],
+        [
+          "NL0029",
+          "Bột cacao nguyên chất",
+          "chai",
+          "72.5",
+          "2028-02-29",
+          "true",
+          "29"
+        ],
+        [
+          "NL0030",
+          "Trà ô long",
+          "hộp",
+          "75.0",
+          "2028-02-29",
+          "false",
+          "30"
+        ],
+        [
+          "NL0031",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "77.5",
+          "2028-02-29",
+          "true",
+          "31"
+        ],
+        [
+          "NL0032",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "80.0",
+          "2028-02-29",
+          "false",
+          "32"
+        ],
+        [
+          "NL0033",
+          "Sữa tươi không đường",
+          "gói",
+          "82.5",
+          "2028-02-29",
+          "true",
+          "33"
+        ],
+        [
+          "NL0034",
+          "Trà đen Ceylon",
+          "chai",
+          "85.0",
+          "2028-02-29",
+          "false",
+          "34"
+        ],
+        [
+          "NL0035",
+          "Đường tinh luyện",
+          "hộp",
+          "87.5",
+          "2028-02-29",
+          "true",
+          "35"
+        ],
+        [
+          "NL0036",
+          "Bột matcha Nhật",
+          "kg",
+          "90.0",
+          "2028-02-29",
+          "false",
+          "36"
+        ],
+        [
+          "NL0037",
+          "Sữa đặc có đường",
+          "lít",
+          "92.5",
+          "2028-02-29",
+          "true",
+          "37"
+        ],
+        [
+          "NL0038",
+          "Siro đường nâu",
+          "gói",
+          "95.0",
+          "2028-02-29",
+          "false",
+          "38"
+        ],
+        [
+          "NL0039",
+          "Bột cacao nguyên chất",
+          "chai",
+          "97.5",
+          "2028-02-29",
+          "true",
+          "39"
+        ],
+        [
+          "NL0040",
+          "Trà ô long",
+          "hộp",
+          "100.0",
+          "2028-02-29",
+          "false",
+          "40"
+        ],
+        [
+          "NL0041",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "102.5",
+          "2028-02-29",
+          "true",
+          "41"
+        ],
+        [
+          "NL0042",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "105.0",
+          "2028-02-29",
+          "false",
+          "42"
+        ],
+        [
+          "NL0043",
+          "Sữa tươi không đường",
+          "gói",
+          "107.5",
+          "2028-02-29",
+          "true",
+          "43"
+        ],
+        [
+          "NL0044",
+          "Trà đen Ceylon",
+          "chai",
+          "110.0",
+          "2028-02-29",
+          "false",
+          "44"
+        ],
+        [
+          "NL0045",
+          "Đường tinh luyện",
+          "hộp",
+          "112.5",
+          "2028-02-29",
+          "true",
+          "45"
+        ],
+        [
+          "NL0046",
+          "Bột matcha Nhật",
+          "kg",
+          "115.0",
+          "2028-02-29",
+          "false",
+          "46"
+        ],
+        [
+          "NL0047",
+          "Sữa đặc có đường",
+          "lít",
+          "117.5",
+          "2028-02-29",
+          "true",
+          "47"
+        ],
+        [
+          "NL0048",
+          "Siro đường nâu",
+          "gói",
+          "120.0",
+          "2028-02-29",
+          "false",
+          "48"
+        ],
+        [
+          "NL0049",
+          "Bột cacao nguyên chất",
+          "chai",
+          "122.5",
+          "2028-02-29",
+          "true",
+          "49"
+        ],
+        [
+          "NL0050",
+          "Trà ô long",
+          "hộp",
+          "125.0",
+          "2028-02-29",
+          "false",
+          "50"
+        ],
+        [
+          "NL0051",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "127.5",
+          "2028-02-29",
+          "true",
+          "51"
+        ],
+        [
+          "NL0052",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "130.0",
+          "2028-02-29",
+          "false",
+          "52"
+        ],
+        [
+          "NL0053",
+          "Sữa tươi không đường",
+          "gói",
+          "132.5",
+          "2028-02-29",
+          "true",
+          "53"
+        ],
+        [
+          "NL0054",
+          "Trà đen Ceylon",
+          "chai",
+          "135.0",
+          "2028-02-29",
+          "false",
+          "54"
+        ],
+        [
+          "NL0055",
+          "Đường tinh luyện",
+          "hộp",
+          "137.5",
+          "2028-02-29",
+          "true",
+          "55"
+        ],
+        [
+          "NL0056",
+          "Bột matcha Nhật",
+          "kg",
+          "140.0",
+          "2028-02-29",
+          "false",
+          "56"
+        ],
+        [
+          "NL0057",
+          "Sữa đặc có đường",
+          "lít",
+          "142.5",
+          "2028-02-29",
+          "true",
+          "57"
+        ],
+        [
+          "NL0058",
+          "Siro đường nâu",
+          "gói",
+          "145.0",
+          "2028-02-29",
+          "false",
+          "58"
+        ],
+        [
+          "NL0059",
+          "Bột cacao nguyên chất",
+          "chai",
+          "147.5",
+          "2028-02-29",
+          "true",
+          "59"
+        ],
+        [
+          "NL0060",
+          "Trà ô long",
+          "hộp",
+          "150.0",
+          "2028-02-29",
+          "false",
+          "60"
+        ],
+        [
+          "NL0061",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "152.5",
+          "2028-02-29",
+          "true",
+          "61"
+        ],
+        [
+          "NL0062",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "155.0",
+          "2028-02-29",
+          "false",
+          "62"
+        ],
+        [
+          "NL0063",
+          "Sữa tươi không đường",
+          "gói",
+          "157.5",
+          "2028-02-29",
+          "true",
+          "63"
+        ],
+        [
+          "NL0064",
+          "Trà đen Ceylon",
+          "chai",
+          "160.0",
+          "2028-02-29",
+          "false",
+          "64"
+        ],
+        [
+          "NL0065",
+          "Đường tinh luyện",
+          "hộp",
+          "162.5",
+          "2028-02-29",
+          "true",
+          "65"
+        ],
+        [
+          "NL0066",
+          "Bột matcha Nhật",
+          "kg",
+          "165.0",
+          "2028-02-29",
+          "false",
+          "66"
+        ],
+        [
+          "NL0067",
+          "Sữa đặc có đường",
+          "lít",
+          "167.5",
+          "2028-02-29",
+          "true",
+          "67"
+        ],
+        [
+          "NL0068",
+          "Siro đường nâu",
+          "gói",
+          "170.0",
+          "2028-02-29",
+          "false",
+          "68"
+        ],
+        [
+          "NL0069",
+          "Bột cacao nguyên chất",
+          "chai",
+          "172.5",
+          "2028-02-29",
+          "true",
+          "69"
+        ],
+        [
+          "NL0070",
+          "Trà ô long",
+          "hộp",
+          "175.0",
+          "2028-02-29",
+          "false",
+          "70"
+        ],
+        [
+          "NL0071",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "177.5",
+          "2028-02-29",
+          "true",
+          "71"
+        ],
+        [
+          "NL0072",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "180.0",
+          "2028-02-29",
+          "false",
+          "72"
+        ],
+        [
+          "NL0073",
+          "Sữa tươi không đường",
+          "gói",
+          "182.5",
+          "2028-02-29",
+          "true",
+          "73"
+        ],
+        [
+          "NL0074",
+          "Trà đen Ceylon",
+          "chai",
+          "185.0",
+          "2028-02-29",
+          "false",
+          "74"
+        ],
+        [
+          "NL0075",
+          "Đường tinh luyện",
+          "hộp",
+          "187.5",
+          "2028-02-29",
+          "true",
+          "75"
+        ],
+        [
+          "NL0076",
+          "Bột matcha Nhật",
+          "kg",
+          "190.0",
+          "2028-02-29",
+          "false",
+          "76"
+        ],
+        [
+          "NL0077",
+          "Sữa đặc có đường",
+          "lít",
+          "192.5",
+          "2028-02-29",
+          "true",
+          "77"
+        ],
+        [
+          "NL0078",
+          "Siro đường nâu",
+          "gói",
+          "195.0",
+          "2028-02-29",
+          "false",
+          "78"
+        ],
+        [
+          "NL0079",
+          "Bột cacao nguyên chất",
+          "chai",
+          "197.5",
+          "2028-02-29",
+          "true",
+          "79"
+        ],
+        [
+          "NL0080",
+          "Trà ô long",
+          "hộp",
+          "200.0",
+          "2028-02-29",
+          "false",
+          "80"
+        ],
+        [
+          "NL0081",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "202.5",
+          "2028-02-29",
+          "true",
+          "81"
+        ],
+        [
+          "NL0082",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "205.0",
+          "2028-02-29",
+          "false",
+          "82"
+        ],
+        [
+          "NL0083",
+          "Sữa tươi không đường",
+          "gói",
+          "207.5",
+          "2028-02-29",
+          "true",
+          "83"
+        ],
+        [
+          "NL0084",
+          "Trà đen Ceylon",
+          "chai",
+          "210.0",
+          "2028-02-29",
+          "false",
+          "84"
+        ],
+        [
+          "NL0085",
+          "Đường tinh luyện",
+          "hộp",
+          "212.5",
+          "2028-02-29",
+          "true",
+          "85"
+        ],
+        [
+          "NL0086",
+          "Bột matcha Nhật",
+          "kg",
+          "215.0",
+          "2028-02-29",
+          "false",
+          "86"
+        ],
+        [
+          "NL0087",
+          "Sữa đặc có đường",
+          "lít",
+          "217.5",
+          "2028-02-29",
+          "true",
+          "87"
+        ],
+        [
+          "NL0088",
+          "Siro đường nâu",
+          "gói",
+          "220.0",
+          "2028-02-29",
+          "false",
+          "88"
+        ],
+        [
+          "NL0089",
+          "Bột cacao nguyên chất",
+          "chai",
+          "222.5",
+          "2028-02-29",
+          "true",
+          "89"
+        ],
+        [
+          "NL0090",
+          "Trà ô long",
+          "hộp",
+          "225.0",
+          "2028-02-29",
+          "false",
+          "90"
+        ],
+        [
+          "NL0091",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "227.5",
+          "2028-02-29",
+          "true",
+          "91"
+        ],
+        [
+          "NL0092",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "230.0",
+          "2028-02-29",
+          "false",
+          "92"
+        ],
+        [
+          "NL0093",
+          "Sữa tươi không đường",
+          "gói",
+          "232.5",
+          "2028-02-29",
+          "true",
+          "93"
+        ],
+        [
+          "NL0094",
+          "Trà đen Ceylon",
+          "chai",
+          "235.0",
+          "2028-02-29",
+          "false",
+          "94"
+        ],
+        [
+          "NL0095",
+          "Đường tinh luyện",
+          "hộp",
+          "237.5",
+          "2028-02-29",
+          "true",
+          "95"
+        ],
+        [
+          "NL0096",
+          "Bột matcha Nhật",
+          "kg",
+          "240.0",
+          "2028-02-29",
+          "false",
+          "96"
+        ],
+        [
+          "NL0097",
+          "Sữa đặc có đường",
+          "lít",
+          "242.5",
+          "2028-02-29",
+          "true",
+          "97"
+        ],
+        [
+          "NL0098",
+          "Siro đường nâu",
+          "gói",
+          "245.0",
+          "2028-02-29",
+          "false",
+          "98"
+        ],
+        [
+          "NL0099",
+          "Bột cacao nguyên chất",
+          "chai",
+          "247.5",
+          "2028-02-29",
+          "true",
+          "99"
+        ],
+        [
+          "NL0100",
+          "Trà ô long",
+          "hộp",
+          "250.0",
+          "2028-02-29",
+          "false",
+          "100"
+        ]
+      ],
+      "expected": [],
+      "csv_file": "csv/NT-T05_valid.csv",
+      "csv_sha256": "517954af56beaaf40f1916e092727d950eeb655ebabc627d575e7ffdccd932c6"
+    },
+    "mixed": {
+      "rows": [
+        [
+          "NL0001",
+          "",
+          "kg",
+          "0",
+          "2028-02-29",
+          "true",
+          "1"
+        ],
+        [
+          "NL0002",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "",
+          "2028-02-29",
+          "false",
+          "2"
+        ],
+        [
+          "NL0003",
+          "Sữa tươi không đường",
+          "gói",
+          "-1",
+          "2028-02-29",
+          "true",
+          "3"
+        ],
+        [
+          "NL0004",
+          "Trà đen Ceylon",
+          "chai",
+          "abc",
+          "2028-02-29",
+          "false",
+          "4"
+        ],
+        [
+          "NL0005",
+          "Đường tinh luyện",
+          "hộp",
+          "1000.0000000000000001",
+          "2028-02-29",
+          "true",
+          "5"
+        ],
+        [
+          "NL0006",
+          "Bột matcha Nhật",
+          "kg",
+          "15.0",
+          "2028-02-30",
+          "false",
+          "6"
+        ],
+        [
+          "NL0007",
+          "Sữa đặc có đường",
+          "lít",
+          "17.5",
+          "29/02/2028",
+          "true",
+          "7"
+        ],
+        [
+          "NL0008",
+          "Siro đường nâu",
+          "KG",
+          "20.0",
+          "2028-02-29",
+          "false",
+          "8"
+        ],
+        [
+          "XX0009",
+          "Bột cacao nguyên chất",
+          "chai",
+          "22.5",
+          "2028-02-29",
+          "true",
+          "9"
+        ],
+        [
+          "NL0011",
+          "Trà ô long",
+          "hộp",
+          "25.0",
+          "2028-02-29",
+          "false",
+          "10"
+        ],
+        [
+          "NL0011",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "27.5",
+          "2028-02-29",
+          "true",
+          "11"
+        ],
+        [
+          "NL0012",
+          " \t",
+          "lít",
+          "30.0",
+          "2028-02-29",
+          "false",
+          "12"
+        ],
+        [
+          "NL0013",
+          "Sữa tươi không đường",
+          "gói",
+          " 2.0 ",
+          "2028-02-29",
+          "true",
+          "13"
+        ],
+        [
+          "NL0014",
+          "Trà đen Ceylon",
+          "chai",
+          "35.0",
+          "2028-02-29",
+          "TRUE",
+          "14"
+        ],
+        [
+          "NL0015",
+          "Đường tinh luyện",
+          "hộp",
+          "37.5",
+          "2028-02-29",
+          "true",
+          "1.0"
+        ],
+        [
+          "NL0016",
+          "Bột matcha Nhật",
+          "kg",
+          "NaN",
+          "2028-02-29",
+          "false",
+          "16"
+        ],
+        [
+          "NL0017",
+          "Sữa đặc có đường",
+          "lít",
+          "42.5",
+          "2027-02-29",
+          "true",
+          "17"
+        ],
+        [
+          "",
+          "Siro đường nâu",
+          "gói",
+          "45.0",
+          "2028-02-29",
+          "false",
+          "18"
+        ],
+        [
+          "NL0019",
+          "Bột cacao nguyên chất",
+          "chai",
+          "1,000",
+          "2028-02-29",
+          "true",
+          "19"
+        ],
+        [
+          "nl0020",
+          "",
+          "cốc",
+          "-2",
+          "2028-02-31",
+          "false",
+          "20"
+        ],
+        [
+          "NL0021",
+          "Cà phê hạt Robusta rang mộc",
+          "kg ",
+          "52.5",
+          "2028-02-29",
+          "true",
+          "21"
+        ],
+        [
+          "NL0022",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "55.0",
+          " 2028-02-29",
+          "false",
+          "22"
+        ],
+        [
+          "NL0023",
+          "Sữa tươi không đường",
+          "gói",
+          "57.5",
+          "2028-02-29",
+          "false ",
+          "23"
+        ],
+        [
+          "NL0024",
+          "Trà đen Ceylon",
+          "chai",
+          "60.0",
+          "2028-02-29",
+          "false",
+          "١"
+        ],
+        [
+          "NL0025",
+          "Đường tinh luyện",
+          "hộp",
+          "62.5",
+          "2028-02-29",
+          "true",
+          "-1"
+        ],
+        [
+          "NL0026",
+          "Bột matcha Nhật",
+          "kg",
+          "+.5",
+          "2028-02-29",
+          "false",
+          "26"
+        ],
+        [
+          "NL0027",
+          "Sữa đặc có đường",
+          "lít",
+          "Infinity",
+          "2028-02-29",
+          "true",
+          "27"
+        ],
+        [
+          "NL0028",
+          "Siro đường nâu",
+          "gói",
+          "70.0",
+          "0000-01-01",
+          "false",
+          "28"
+        ],
+        [
+          "NL0029extra",
+          "Bột cacao nguyên chất",
+          "chai",
+          "72.5",
+          "2028-02-29",
+          "true",
+          "29"
+        ],
+        [
+          "NL0031",
+          "Trà ô long",
+          "hộp",
+          "75.0",
+          "2028-02-29",
+          "false",
+          "30"
+        ],
+        [
+          "NL0031",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "77.5",
+          "2028-02-29",
+          "true",
+          "31"
+        ],
+        [
+          "NL0032",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "80.0",
+          "2028-02-29",
+          "false",
+          "32"
+        ],
+        [
+          "NL0033",
+          "Sữa tươi không đường",
+          "gói",
+          "82.5",
+          "2028-02-29",
+          "true",
+          "33"
+        ],
+        [
+          "NL0034",
+          "Trà đen Ceylon",
+          "chai",
+          "85.0",
+          "2028-02-29",
+          "false",
+          "34"
+        ],
+        [
+          "NL0035",
+          "Đường tinh luyện",
+          "hộp",
+          "87.5",
+          "2028-02-29",
+          "true",
+          "35"
+        ],
+        [
+          "NL0036",
+          "Bột matcha Nhật",
+          "kg",
+          "90.0",
+          "2028-02-29",
+          "false",
+          "36"
+        ],
+        [
+          "NL0037",
+          "Sữa đặc có đường",
+          "lít",
+          "92.5",
+          "2028-02-29",
+          "true",
+          "37"
+        ],
+        [
+          "NL0038",
+          "Siro đường nâu",
+          "gói",
+          "95.0",
+          "2028-02-29",
+          "false",
+          "38"
+        ],
+        [
+          "NL0039",
+          "Bột cacao nguyên chất",
+          "chai",
+          "97.5",
+          "2028-02-29",
+          "true",
+          "39"
+        ],
+        [
+          "NL0040",
+          "Trà ô long",
+          "hộp",
+          "100.0",
+          "2028-02-29",
+          "false",
+          "40"
+        ],
+        [
+          "NL0041",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "102.5",
+          "2028-02-29",
+          "true",
+          "41"
+        ],
+        [
+          "NL0042",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "105.0",
+          "2028-02-29",
+          "false",
+          "42"
+        ],
+        [
+          "NL0043",
+          "Sữa tươi không đường",
+          "gói",
+          "107.5",
+          "2028-02-29",
+          "true",
+          "43"
+        ],
+        [
+          "NL0044",
+          "Trà đen Ceylon",
+          "chai",
+          "110.0",
+          "2028-02-29",
+          "false",
+          "44"
+        ],
+        [
+          "NL0045",
+          "Đường tinh luyện",
+          "hộp",
+          "112.5",
+          "2028-02-29",
+          "true",
+          "45"
+        ],
+        [
+          "NL0046",
+          "Bột matcha Nhật",
+          "kg",
+          "115.0",
+          "2028-02-29",
+          "false",
+          "46"
+        ],
+        [
+          "NL0047",
+          "Sữa đặc có đường",
+          "lít",
+          "117.5",
+          "2028-02-29",
+          "true",
+          "47"
+        ],
+        [
+          "NL0048",
+          "Siro đường nâu",
+          "gói",
+          "120.0",
+          "2028-02-29",
+          "false",
+          "48"
+        ],
+        [
+          "NL0049",
+          "Bột cacao nguyên chất",
+          "chai",
+          "122.5",
+          "2028-02-29",
+          "true",
+          "49"
+        ],
+        [
+          "NL0050",
+          "Trà ô long",
+          "hộp",
+          "125.0",
+          "2028-02-29",
+          "false",
+          "50"
+        ],
+        [
+          "NL0051",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "127.5",
+          "2028-02-29",
+          "true",
+          "51"
+        ],
+        [
+          "NL0052",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "130.0",
+          "2028-02-29",
+          "false",
+          "52"
+        ],
+        [
+          "NL0053",
+          "Sữa tươi không đường",
+          "gói",
+          "132.5",
+          "2028-02-29",
+          "true",
+          "53"
+        ],
+        [
+          "NL0054",
+          "Trà đen Ceylon",
+          "chai",
+          "135.0",
+          "2028-02-29",
+          "false",
+          "54"
+        ],
+        [
+          "NL0055",
+          "Đường tinh luyện",
+          "hộp",
+          "137.5",
+          "2028-02-29",
+          "true",
+          "55"
+        ],
+        [
+          "NL0056",
+          "Bột matcha Nhật",
+          "kg",
+          "140.0",
+          "2028-02-29",
+          "false",
+          "56"
+        ],
+        [
+          "NL0057",
+          "Sữa đặc có đường",
+          "lít",
+          "142.5",
+          "2028-02-29",
+          "true",
+          "57"
+        ],
+        [
+          "NL0058",
+          "Siro đường nâu",
+          "gói",
+          "145.0",
+          "2028-02-29",
+          "false",
+          "58"
+        ],
+        [
+          "NL0059",
+          "Bột cacao nguyên chất",
+          "chai",
+          "147.5",
+          "2028-02-29",
+          "true",
+          "59"
+        ],
+        [
+          "NL0060",
+          "Trà ô long",
+          "hộp",
+          "150.0",
+          "2028-02-29",
+          "false",
+          "60"
+        ],
+        [
+          "NL0061",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "152.5",
+          "2028-02-29",
+          "true",
+          "61"
+        ],
+        [
+          "NL0062",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "155.0",
+          "2028-02-29",
+          "false",
+          "62"
+        ],
+        [
+          "NL0063",
+          "Sữa tươi không đường",
+          "gói",
+          "157.5",
+          "2028-02-29",
+          "true",
+          "63"
+        ],
+        [
+          "NL0064",
+          "Trà đen Ceylon",
+          "chai",
+          "160.0",
+          "2028-02-29",
+          "false",
+          "64"
+        ],
+        [
+          "NL0065",
+          "Đường tinh luyện",
+          "hộp",
+          "162.5",
+          "2028-02-29",
+          "true",
+          "65"
+        ],
+        [
+          "NL0066",
+          "Bột matcha Nhật",
+          "kg",
+          "165.0",
+          "2028-02-29",
+          "false",
+          "66"
+        ],
+        [
+          "NL0067",
+          "Sữa đặc có đường",
+          "lít",
+          "167.5",
+          "2028-02-29",
+          "true",
+          "67"
+        ],
+        [
+          "NL0068",
+          "Siro đường nâu",
+          "gói",
+          "170.0",
+          "2028-02-29",
+          "false",
+          "68"
+        ],
+        [
+          "NL0069",
+          "Bột cacao nguyên chất",
+          "chai",
+          "172.5",
+          "2028-02-29",
+          "true",
+          "69"
+        ],
+        [
+          "NL0070",
+          "Trà ô long",
+          "hộp",
+          "175.0",
+          "2028-02-29",
+          "false",
+          "70"
+        ],
+        [
+          "NL0071",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "177.5",
+          "2028-02-29",
+          "true",
+          "71"
+        ],
+        [
+          "NL0072",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "180.0",
+          "2028-02-29",
+          "false",
+          "72"
+        ],
+        [
+          "NL0073",
+          "Sữa tươi không đường",
+          "gói",
+          "182.5",
+          "2028-02-29",
+          "true",
+          "73"
+        ],
+        [
+          "NL0074",
+          "Trà đen Ceylon",
+          "chai",
+          "185.0",
+          "2028-02-29",
+          "false",
+          "74"
+        ],
+        [
+          "NL0075",
+          "Đường tinh luyện",
+          "hộp",
+          "187.5",
+          "2028-02-29",
+          "true",
+          "75"
+        ],
+        [
+          "NL0076",
+          "Bột matcha Nhật",
+          "kg",
+          "190.0",
+          "2028-02-29",
+          "false",
+          "76"
+        ],
+        [
+          "NL0077",
+          "Sữa đặc có đường",
+          "lít",
+          "192.5",
+          "2028-02-29",
+          "true",
+          "77"
+        ],
+        [
+          "NL0078",
+          "Siro đường nâu",
+          "gói",
+          "195.0",
+          "2028-02-29",
+          "false",
+          "78"
+        ],
+        [
+          "NL0079",
+          "Bột cacao nguyên chất",
+          "chai",
+          "197.5",
+          "2028-02-29",
+          "true",
+          "79"
+        ],
+        [
+          "NL0080",
+          "Trà ô long",
+          "hộp",
+          "200.0",
+          "2028-02-29",
+          "false",
+          "80"
+        ],
+        [
+          "NL0081",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "202.5",
+          "2028-02-29",
+          "true",
+          "81"
+        ],
+        [
+          "NL0082",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "205.0",
+          "2028-02-29",
+          "false",
+          "82"
+        ],
+        [
+          "NL0083",
+          "Sữa tươi không đường",
+          "gói",
+          "207.5",
+          "2028-02-29",
+          "true",
+          "83"
+        ],
+        [
+          "NL0084",
+          "Trà đen Ceylon",
+          "chai",
+          "210.0",
+          "2028-02-29",
+          "false",
+          "84"
+        ],
+        [
+          "NL0085",
+          "Đường tinh luyện",
+          "hộp",
+          "212.5",
+          "2028-02-29",
+          "true",
+          "85"
+        ],
+        [
+          "NL0086",
+          "Bột matcha Nhật",
+          "kg",
+          "215.0",
+          "2028-02-29",
+          "false",
+          "86"
+        ],
+        [
+          "NL0087",
+          "Sữa đặc có đường",
+          "lít",
+          "217.5",
+          "2028-02-29",
+          "true",
+          "87"
+        ],
+        [
+          "NL0088",
+          "Siro đường nâu",
+          "gói",
+          "220.0",
+          "2028-02-29",
+          "false",
+          "88"
+        ],
+        [
+          "NL0089",
+          "Bột cacao nguyên chất",
+          "chai",
+          "222.5",
+          "2028-02-29",
+          "true",
+          "89"
+        ],
+        [
+          "NL0090",
+          "Trà ô long",
+          "hộp",
+          "225.0",
+          "2028-02-29",
+          "false",
+          "90"
+        ],
+        [
+          "NL0091",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "227.5",
+          "2028-02-29",
+          "true",
+          "91"
+        ],
+        [
+          "NL0092",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "230.0",
+          "2028-02-29",
+          "false",
+          "92"
+        ],
+        [
+          "NL0093",
+          "Sữa tươi không đường",
+          "gói",
+          "232.5",
+          "2028-02-29",
+          "true",
+          "93"
+        ],
+        [
+          "NL0094",
+          "Trà đen Ceylon",
+          "chai",
+          "235.0",
+          "2028-02-29",
+          "false",
+          "94"
+        ],
+        [
+          "NL0095",
+          "Đường tinh luyện",
+          "hộp",
+          "237.5",
+          "2028-02-29",
+          "true",
+          "95"
+        ],
+        [
+          "NL0096",
+          "Bột matcha Nhật",
+          "kg",
+          "240.0",
+          "2028-02-29",
+          "false",
+          "96"
+        ],
+        [
+          "NL0097",
+          "Sữa đặc có đường",
+          "lít",
+          "242.5",
+          "2028-02-29",
+          "true",
+          "97"
+        ],
+        [
+          "NL0098",
+          "Siro đường nâu",
+          "gói",
+          "245.0",
+          "2028-02-29",
+          "false",
+          "98"
+        ],
+        [
+          "NL0099",
+          "Bột cacao nguyên chất",
+          "chai",
+          "247.5",
+          "2028-02-29",
+          "true",
+          "99"
+        ],
+        [
+          "NL0100",
+          "Trà ô long",
+          "hộp",
+          "250.0",
+          "2028-02-29",
+          "false",
+          "100"
+        ]
+      ],
+      "expected": [
+        {
+          "row_number": 1,
+          "rule_key": "required_ten",
+          "columns": [
+            "ten_nguyen_lieu"
+          ],
+          "code": "REQUIRED_MISSING"
+        },
+        {
+          "row_number": 2,
+          "rule_key": "required_qty",
+          "columns": [
+            "so_luong_ton"
+          ],
+          "code": "REQUIRED_MISSING"
+        },
+        {
+          "row_number": 3,
+          "rule_key": "range_qty",
+          "columns": [
+            "so_luong_ton"
+          ],
+          "code": "NUMERIC_OUT_OF_RANGE"
+        },
+        {
+          "row_number": 4,
+          "rule_key": "range_qty",
+          "columns": [
+            "so_luong_ton"
+          ],
+          "code": "NUMERIC_INVALID"
+        },
+        {
+          "row_number": 4,
+          "rule_key": "type_qty",
+          "columns": [
+            "so_luong_ton"
+          ],
+          "code": "DATA_TYPE_DECIMAL_INVALID"
+        },
+        {
+          "row_number": 5,
+          "rule_key": "range_qty",
+          "columns": [
+            "so_luong_ton"
+          ],
+          "code": "NUMERIC_OUT_OF_RANGE"
+        },
+        {
+          "row_number": 16,
+          "rule_key": "range_qty",
+          "columns": [
+            "so_luong_ton"
+          ],
+          "code": "NUMERIC_INVALID"
+        },
+        {
+          "row_number": 16,
+          "rule_key": "type_qty",
+          "columns": [
+            "so_luong_ton"
+          ],
+          "code": "DATA_TYPE_DECIMAL_INVALID"
+        },
+        {
+          "row_number": 19,
+          "rule_key": "range_qty",
+          "columns": [
+            "so_luong_ton"
+          ],
+          "code": "NUMERIC_INVALID"
+        },
+        {
+          "row_number": 19,
+          "rule_key": "type_qty",
+          "columns": [
+            "so_luong_ton"
+          ],
+          "code": "DATA_TYPE_DECIMAL_INVALID"
+        },
+        {
+          "row_number": 27,
+          "rule_key": "range_qty",
+          "columns": [
+            "so_luong_ton"
+          ],
+          "code": "NUMERIC_INVALID"
+        },
+        {
+          "row_number": 27,
+          "rule_key": "type_qty",
+          "columns": [
+            "so_luong_ton"
+          ],
+          "code": "DATA_TYPE_DECIMAL_INVALID"
+        },
+        {
+          "row_number": 6,
+          "rule_key": "date",
+          "columns": [
+            "ngay_kiem_ke"
+          ],
+          "code": "DATE_VALUE_INVALID"
+        },
+        {
+          "row_number": 7,
+          "rule_key": "date",
+          "columns": [
+            "ngay_kiem_ke"
+          ],
+          "code": "DATE_FORMAT_MISMATCH"
+        },
+        {
+          "row_number": 17,
+          "rule_key": "date",
+          "columns": [
+            "ngay_kiem_ke"
+          ],
+          "code": "DATE_VALUE_INVALID"
+        },
+        {
+          "row_number": 22,
+          "rule_key": "date",
+          "columns": [
+            "ngay_kiem_ke"
+          ],
+          "code": "DATE_FORMAT_MISMATCH"
+        },
+        {
+          "row_number": 28,
+          "rule_key": "date",
+          "columns": [
+            "ngay_kiem_ke"
+          ],
+          "code": "DATE_VALUE_INVALID"
+        },
+        {
+          "row_number": 8,
+          "rule_key": "allowed_unit",
+          "columns": [
+            "don_vi_tinh"
+          ],
+          "code": "ALLOWED_VALUE_NOT_IN_SET"
+        },
+        {
+          "row_number": 21,
+          "rule_key": "allowed_unit",
+          "columns": [
+            "don_vi_tinh"
+          ],
+          "code": "ALLOWED_VALUE_NOT_IN_SET"
+        },
+        {
+          "row_number": 9,
+          "rule_key": "pattern_ma",
+          "columns": [
+            "ma_nguyen_lieu"
+          ],
+          "code": "PATTERN_MISMATCH"
+        },
+        {
+          "row_number": 29,
+          "rule_key": "pattern_ma",
+          "columns": [
+            "ma_nguyen_lieu"
+          ],
+          "code": "PATTERN_MISMATCH"
+        },
+        {
+          "row_number": 10,
+          "rule_key": "unique_ma",
+          "columns": [
+            "ma_nguyen_lieu"
+          ],
+          "code": "UNIQUE_DUPLICATE"
+        },
+        {
+          "row_number": 11,
+          "rule_key": "unique_ma",
+          "columns": [
+            "ma_nguyen_lieu"
+          ],
+          "code": "UNIQUE_DUPLICATE"
+        },
+        {
+          "row_number": 30,
+          "rule_key": "unique_ma",
+          "columns": [
+            "ma_nguyen_lieu"
+          ],
+          "code": "UNIQUE_DUPLICATE"
+        },
+        {
+          "row_number": 31,
+          "rule_key": "unique_ma",
+          "columns": [
+            "ma_nguyen_lieu"
+          ],
+          "code": "UNIQUE_DUPLICATE"
+        },
+        {
+          "row_number": 12,
+          "rule_key": "required_ten",
+          "columns": [
+            "ten_nguyen_lieu"
+          ],
+          "code": "REQUIRED_MISSING"
+        },
+        {
+          "row_number": 13,
+          "rule_key": "type_qty",
+          "columns": [
+            "so_luong_ton"
+          ],
+          "code": "DATA_TYPE_DECIMAL_INVALID"
+        },
+        {
+          "row_number": 14,
+          "rule_key": "type_bool",
+          "columns": [
+            "la_nguyen_lieu_chinh"
+          ],
+          "code": "DATA_TYPE_BOOLEAN_INVALID"
+        },
+        {
+          "row_number": 23,
+          "rule_key": "type_bool",
+          "columns": [
+            "la_nguyen_lieu_chinh"
+          ],
+          "code": "DATA_TYPE_BOOLEAN_INVALID"
+        },
+        {
+          "row_number": 15,
+          "rule_key": "type_int",
+          "columns": [
+            "so_luong_goi"
+          ],
+          "code": "DATA_TYPE_INTEGER_INVALID"
+        },
+        {
+          "row_number": 24,
+          "rule_key": "type_int",
+          "columns": [
+            "so_luong_goi"
+          ],
+          "code": "DATA_TYPE_INTEGER_INVALID"
+        },
+        {
+          "row_number": 20,
+          "rule_key": "required_ten",
+          "columns": [
+            "ten_nguyen_lieu"
+          ],
+          "code": "REQUIRED_MISSING"
+        },
+        {
+          "row_number": 20,
+          "rule_key": "range_qty",
+          "columns": [
+            "so_luong_ton"
+          ],
+          "code": "NUMERIC_OUT_OF_RANGE"
+        },
+        {
+          "row_number": 20,
+          "rule_key": "allowed_unit",
+          "columns": [
+            "don_vi_tinh"
+          ],
+          "code": "ALLOWED_VALUE_NOT_IN_SET"
+        },
+        {
+          "row_number": 20,
+          "rule_key": "date",
+          "columns": [
+            "ngay_kiem_ke"
+          ],
+          "code": "DATE_VALUE_INVALID"
+        },
+        {
+          "row_number": 20,
+          "rule_key": "pattern_ma",
+          "columns": [
+            "ma_nguyen_lieu"
+          ],
+          "code": "PATTERN_MISMATCH"
+        }
+      ],
+      "csv_file": "csv/NT-T05_mixed.csv",
+      "csv_sha256": "ab9a352e5e9248dd3e041770c604b1a8adc5ca43110f6c87ad2a728cce3baa14"
+    },
+    "corrected": {
+      "rows": [
+        [
+          "NL0001",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "0",
+          "2028-02-29",
+          "true",
+          "1"
+        ],
+        [
+          "NL0002",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "1000",
+          "2028-02-29",
+          "false",
+          "2"
+        ],
+        [
+          "NL0003",
+          "Sữa tươi không đường",
+          "gói",
+          "7.5",
+          "2028-02-29",
+          "true",
+          "3"
+        ],
+        [
+          "NL0004",
+          "Trà đen Ceylon",
+          "chai",
+          "10.0",
+          "2028-02-29",
+          "false",
+          "4"
+        ],
+        [
+          "NL0005",
+          "Đường tinh luyện",
+          "hộp",
+          "12.5",
+          "2028-02-29",
+          "true",
+          "5"
+        ],
+        [
+          "NL0006",
+          "Bột matcha Nhật",
+          "kg",
+          "15.0",
+          "2028-02-29",
+          "false",
+          "6"
+        ],
+        [
+          "NL0007",
+          "Sữa đặc có đường",
+          "lít",
+          "17.5",
+          "2028-02-29",
+          "true",
+          "7"
+        ],
+        [
+          "NL0008",
+          "Siro đường nâu",
+          "gói",
+          "20.0",
+          "2028-02-29",
+          "false",
+          "8"
+        ],
+        [
+          "NL0009",
+          "Bột cacao nguyên chất",
+          "chai",
+          "22.5",
+          "2028-02-29",
+          "true",
+          "9"
+        ],
+        [
+          "NL0010",
+          "Trà ô long",
+          "hộp",
+          "25.0",
+          "2028-02-29",
+          "false",
+          "10"
+        ],
+        [
+          "NL0011",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "27.5",
+          "2028-02-29",
+          "true",
+          "11"
+        ],
+        [
+          "NL0012",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "30.0",
+          "2028-02-29",
+          "false",
+          "12"
+        ],
+        [
+          "NL0013",
+          "Sữa tươi không đường",
+          "gói",
+          "32.5",
+          "2028-02-29",
+          "true",
+          "13"
+        ],
+        [
+          "NL0014",
+          "Trà đen Ceylon",
+          "chai",
+          "35.0",
+          "2028-02-29",
+          "false",
+          "14"
+        ],
+        [
+          "NL0015",
+          "Đường tinh luyện",
+          "hộp",
+          "37.5",
+          "2028-02-29",
+          "true",
+          "15"
+        ],
+        [
+          "NL0016",
+          "Bột matcha Nhật",
+          "kg",
+          "40.0",
+          "2028-02-29",
+          "false",
+          "16"
+        ],
+        [
+          "NL0017",
+          "Sữa đặc có đường",
+          "lít",
+          "42.5",
+          "2028-02-29",
+          "true",
+          "17"
+        ],
+        [
+          "NL0018",
+          "Siro đường nâu",
+          "gói",
+          "45.0",
+          "2028-02-29",
+          "false",
+          "18"
+        ],
+        [
+          "NL0019",
+          "Bột cacao nguyên chất",
+          "chai",
+          "47.5",
+          "2028-02-29",
+          "true",
+          "19"
+        ],
+        [
+          "NL0020",
+          "Trà ô long",
+          "hộp",
+          "50.0",
+          "2028-02-29",
+          "false",
+          "20"
+        ],
+        [
+          "NL0021",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "52.5",
+          "2028-02-29",
+          "true",
+          "21"
+        ],
+        [
+          "NL0022",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "55.0",
+          "2028-02-29",
+          "false",
+          "22"
+        ],
+        [
+          "NL0023",
+          "Sữa tươi không đường",
+          "gói",
+          "57.5",
+          "2028-02-29",
+          "true",
+          "23"
+        ],
+        [
+          "NL0024",
+          "Trà đen Ceylon",
+          "chai",
+          "60.0",
+          "2028-02-29",
+          "false",
+          "24"
+        ],
+        [
+          "NL0025",
+          "Đường tinh luyện",
+          "hộp",
+          "62.5",
+          "2028-02-29",
+          "true",
+          "25"
+        ],
+        [
+          "NL0026",
+          "Bột matcha Nhật",
+          "kg",
+          "65.0",
+          "2028-02-29",
+          "false",
+          "26"
+        ],
+        [
+          "NL0027",
+          "Sữa đặc có đường",
+          "lít",
+          "67.5",
+          "2028-02-29",
+          "true",
+          "27"
+        ],
+        [
+          "NL0028",
+          "Siro đường nâu",
+          "gói",
+          "70.0",
+          "2028-02-29",
+          "false",
+          "28"
+        ],
+        [
+          "NL0029",
+          "Bột cacao nguyên chất",
+          "chai",
+          "72.5",
+          "2028-02-29",
+          "true",
+          "29"
+        ],
+        [
+          "NL0030",
+          "Trà ô long",
+          "hộp",
+          "75.0",
+          "2028-02-29",
+          "false",
+          "30"
+        ],
+        [
+          "NL0031",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "77.5",
+          "2028-02-29",
+          "true",
+          "31"
+        ],
+        [
+          "NL0032",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "80.0",
+          "2028-02-29",
+          "false",
+          "32"
+        ],
+        [
+          "NL0033",
+          "Sữa tươi không đường",
+          "gói",
+          "82.5",
+          "2028-02-29",
+          "true",
+          "33"
+        ],
+        [
+          "NL0034",
+          "Trà đen Ceylon",
+          "chai",
+          "85.0",
+          "2028-02-29",
+          "false",
+          "34"
+        ],
+        [
+          "NL0035",
+          "Đường tinh luyện",
+          "hộp",
+          "87.5",
+          "2028-02-29",
+          "true",
+          "35"
+        ],
+        [
+          "NL0036",
+          "Bột matcha Nhật",
+          "kg",
+          "90.0",
+          "2028-02-29",
+          "false",
+          "36"
+        ],
+        [
+          "NL0037",
+          "Sữa đặc có đường",
+          "lít",
+          "92.5",
+          "2028-02-29",
+          "true",
+          "37"
+        ],
+        [
+          "NL0038",
+          "Siro đường nâu",
+          "gói",
+          "95.0",
+          "2028-02-29",
+          "false",
+          "38"
+        ],
+        [
+          "NL0039",
+          "Bột cacao nguyên chất",
+          "chai",
+          "97.5",
+          "2028-02-29",
+          "true",
+          "39"
+        ],
+        [
+          "NL0040",
+          "Trà ô long",
+          "hộp",
+          "100.0",
+          "2028-02-29",
+          "false",
+          "40"
+        ],
+        [
+          "NL0041",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "102.5",
+          "2028-02-29",
+          "true",
+          "41"
+        ],
+        [
+          "NL0042",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "105.0",
+          "2028-02-29",
+          "false",
+          "42"
+        ],
+        [
+          "NL0043",
+          "Sữa tươi không đường",
+          "gói",
+          "107.5",
+          "2028-02-29",
+          "true",
+          "43"
+        ],
+        [
+          "NL0044",
+          "Trà đen Ceylon",
+          "chai",
+          "110.0",
+          "2028-02-29",
+          "false",
+          "44"
+        ],
+        [
+          "NL0045",
+          "Đường tinh luyện",
+          "hộp",
+          "112.5",
+          "2028-02-29",
+          "true",
+          "45"
+        ],
+        [
+          "NL0046",
+          "Bột matcha Nhật",
+          "kg",
+          "115.0",
+          "2028-02-29",
+          "false",
+          "46"
+        ],
+        [
+          "NL0047",
+          "Sữa đặc có đường",
+          "lít",
+          "117.5",
+          "2028-02-29",
+          "true",
+          "47"
+        ],
+        [
+          "NL0048",
+          "Siro đường nâu",
+          "gói",
+          "120.0",
+          "2028-02-29",
+          "false",
+          "48"
+        ],
+        [
+          "NL0049",
+          "Bột cacao nguyên chất",
+          "chai",
+          "122.5",
+          "2028-02-29",
+          "true",
+          "49"
+        ],
+        [
+          "NL0050",
+          "Trà ô long",
+          "hộp",
+          "125.0",
+          "2028-02-29",
+          "false",
+          "50"
+        ],
+        [
+          "NL0051",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "127.5",
+          "2028-02-29",
+          "true",
+          "51"
+        ],
+        [
+          "NL0052",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "130.0",
+          "2028-02-29",
+          "false",
+          "52"
+        ],
+        [
+          "NL0053",
+          "Sữa tươi không đường",
+          "gói",
+          "132.5",
+          "2028-02-29",
+          "true",
+          "53"
+        ],
+        [
+          "NL0054",
+          "Trà đen Ceylon",
+          "chai",
+          "135.0",
+          "2028-02-29",
+          "false",
+          "54"
+        ],
+        [
+          "NL0055",
+          "Đường tinh luyện",
+          "hộp",
+          "137.5",
+          "2028-02-29",
+          "true",
+          "55"
+        ],
+        [
+          "NL0056",
+          "Bột matcha Nhật",
+          "kg",
+          "140.0",
+          "2028-02-29",
+          "false",
+          "56"
+        ],
+        [
+          "NL0057",
+          "Sữa đặc có đường",
+          "lít",
+          "142.5",
+          "2028-02-29",
+          "true",
+          "57"
+        ],
+        [
+          "NL0058",
+          "Siro đường nâu",
+          "gói",
+          "145.0",
+          "2028-02-29",
+          "false",
+          "58"
+        ],
+        [
+          "NL0059",
+          "Bột cacao nguyên chất",
+          "chai",
+          "147.5",
+          "2028-02-29",
+          "true",
+          "59"
+        ],
+        [
+          "NL0060",
+          "Trà ô long",
+          "hộp",
+          "150.0",
+          "2028-02-29",
+          "false",
+          "60"
+        ],
+        [
+          "NL0061",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "152.5",
+          "2028-02-29",
+          "true",
+          "61"
+        ],
+        [
+          "NL0062",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "155.0",
+          "2028-02-29",
+          "false",
+          "62"
+        ],
+        [
+          "NL0063",
+          "Sữa tươi không đường",
+          "gói",
+          "157.5",
+          "2028-02-29",
+          "true",
+          "63"
+        ],
+        [
+          "NL0064",
+          "Trà đen Ceylon",
+          "chai",
+          "160.0",
+          "2028-02-29",
+          "false",
+          "64"
+        ],
+        [
+          "NL0065",
+          "Đường tinh luyện",
+          "hộp",
+          "162.5",
+          "2028-02-29",
+          "true",
+          "65"
+        ],
+        [
+          "NL0066",
+          "Bột matcha Nhật",
+          "kg",
+          "165.0",
+          "2028-02-29",
+          "false",
+          "66"
+        ],
+        [
+          "NL0067",
+          "Sữa đặc có đường",
+          "lít",
+          "167.5",
+          "2028-02-29",
+          "true",
+          "67"
+        ],
+        [
+          "NL0068",
+          "Siro đường nâu",
+          "gói",
+          "170.0",
+          "2028-02-29",
+          "false",
+          "68"
+        ],
+        [
+          "NL0069",
+          "Bột cacao nguyên chất",
+          "chai",
+          "172.5",
+          "2028-02-29",
+          "true",
+          "69"
+        ],
+        [
+          "NL0070",
+          "Trà ô long",
+          "hộp",
+          "175.0",
+          "2028-02-29",
+          "false",
+          "70"
+        ],
+        [
+          "NL0071",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "177.5",
+          "2028-02-29",
+          "true",
+          "71"
+        ],
+        [
+          "NL0072",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "180.0",
+          "2028-02-29",
+          "false",
+          "72"
+        ],
+        [
+          "NL0073",
+          "Sữa tươi không đường",
+          "gói",
+          "182.5",
+          "2028-02-29",
+          "true",
+          "73"
+        ],
+        [
+          "NL0074",
+          "Trà đen Ceylon",
+          "chai",
+          "185.0",
+          "2028-02-29",
+          "false",
+          "74"
+        ],
+        [
+          "NL0075",
+          "Đường tinh luyện",
+          "hộp",
+          "187.5",
+          "2028-02-29",
+          "true",
+          "75"
+        ],
+        [
+          "NL0076",
+          "Bột matcha Nhật",
+          "kg",
+          "190.0",
+          "2028-02-29",
+          "false",
+          "76"
+        ],
+        [
+          "NL0077",
+          "Sữa đặc có đường",
+          "lít",
+          "192.5",
+          "2028-02-29",
+          "true",
+          "77"
+        ],
+        [
+          "NL0078",
+          "Siro đường nâu",
+          "gói",
+          "195.0",
+          "2028-02-29",
+          "false",
+          "78"
+        ],
+        [
+          "NL0079",
+          "Bột cacao nguyên chất",
+          "chai",
+          "197.5",
+          "2028-02-29",
+          "true",
+          "79"
+        ],
+        [
+          "NL0080",
+          "Trà ô long",
+          "hộp",
+          "200.0",
+          "2028-02-29",
+          "false",
+          "80"
+        ],
+        [
+          "NL0081",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "202.5",
+          "2028-02-29",
+          "true",
+          "81"
+        ],
+        [
+          "NL0082",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "205.0",
+          "2028-02-29",
+          "false",
+          "82"
+        ],
+        [
+          "NL0083",
+          "Sữa tươi không đường",
+          "gói",
+          "207.5",
+          "2028-02-29",
+          "true",
+          "83"
+        ],
+        [
+          "NL0084",
+          "Trà đen Ceylon",
+          "chai",
+          "210.0",
+          "2028-02-29",
+          "false",
+          "84"
+        ],
+        [
+          "NL0085",
+          "Đường tinh luyện",
+          "hộp",
+          "212.5",
+          "2028-02-29",
+          "true",
+          "85"
+        ],
+        [
+          "NL0086",
+          "Bột matcha Nhật",
+          "kg",
+          "215.0",
+          "2028-02-29",
+          "false",
+          "86"
+        ],
+        [
+          "NL0087",
+          "Sữa đặc có đường",
+          "lít",
+          "217.5",
+          "2028-02-29",
+          "true",
+          "87"
+        ],
+        [
+          "NL0088",
+          "Siro đường nâu",
+          "gói",
+          "220.0",
+          "2028-02-29",
+          "false",
+          "88"
+        ],
+        [
+          "NL0089",
+          "Bột cacao nguyên chất",
+          "chai",
+          "222.5",
+          "2028-02-29",
+          "true",
+          "89"
+        ],
+        [
+          "NL0090",
+          "Trà ô long",
+          "hộp",
+          "225.0",
+          "2028-02-29",
+          "false",
+          "90"
+        ],
+        [
+          "NL0091",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "227.5",
+          "2028-02-29",
+          "true",
+          "91"
+        ],
+        [
+          "NL0092",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "230.0",
+          "2028-02-29",
+          "false",
+          "92"
+        ],
+        [
+          "NL0093",
+          "Sữa tươi không đường",
+          "gói",
+          "232.5",
+          "2028-02-29",
+          "true",
+          "93"
+        ],
+        [
+          "NL0094",
+          "Trà đen Ceylon",
+          "chai",
+          "235.0",
+          "2028-02-29",
+          "false",
+          "94"
+        ],
+        [
+          "NL0095",
+          "Đường tinh luyện",
+          "hộp",
+          "237.5",
+          "2028-02-29",
+          "true",
+          "95"
+        ],
+        [
+          "NL0096",
+          "Bột matcha Nhật",
+          "kg",
+          "240.0",
+          "2028-02-29",
+          "false",
+          "96"
+        ],
+        [
+          "NL0097",
+          "Sữa đặc có đường",
+          "lít",
+          "242.5",
+          "2028-02-29",
+          "true",
+          "97"
+        ],
+        [
+          "NL0098",
+          "Siro đường nâu",
+          "gói",
+          "245.0",
+          "2028-02-29",
+          "false",
+          "98"
+        ],
+        [
+          "NL0099",
+          "Bột cacao nguyên chất",
+          "chai",
+          "247.5",
+          "2028-02-29",
+          "true",
+          "99"
+        ],
+        [
+          "NL0100",
+          "Trà ô long",
+          "hộp",
+          "250.0",
+          "2028-02-29",
+          "false",
+          "100"
+        ]
+      ],
+      "expected": [],
+      "csv_file": "csv/NT-T05_corrected.csv",
+      "csv_sha256": "517954af56beaaf40f1916e092727d950eeb655ebabc627d575e7ffdccd932c6"
+    },
+    "boundary": {
+      "rows": [
+        [
+          "NL0001",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "0",
+          "2028-02-29",
+          "true",
+          "1"
+        ],
+        [
+          "NL0002",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "1000",
+          "2028-02-29",
+          "false",
+          "2"
+        ],
+        [
+          "NL0003",
+          "Sữa tươi không đường",
+          "gói",
+          "-0",
+          "2028-02-29",
+          "true",
+          "3"
+        ],
+        [
+          "NL0004",
+          "Trà đen Ceylon",
+          "chai",
+          "1e3",
+          "2028-02-29",
+          "false",
+          "4"
+        ],
+        [
+          "NL0005",
+          "Đường tinh luyện",
+          "hộp",
+          ".5",
+          "2028-02-29",
+          "true",
+          "5"
+        ],
+        [
+          "NL0006",
+          "Bột matcha Nhật",
+          "kg",
+          "1000.0000000000001",
+          "2028-02-29",
+          "false",
+          "6"
+        ],
+        [
+          "NL0007",
+          "Sữa đặc có đường",
+          "lít",
+          "-0.0001",
+          "2028-02-29",
+          "true",
+          "7"
+        ],
+        [
+          "NL0008",
+          "Siro đường nâu",
+          "gói",
+          " 0 ",
+          "2028-02-29",
+          "false",
+          "8"
+        ],
+        [
+          "NL0009",
+          "Bột cacao nguyên chất",
+          "chai",
+          "",
+          "2028-02-29",
+          "true",
+          "9"
+        ],
+        [
+          "NL0010",
+          "Trà ô long",
+          "hộp",
+          " \t",
+          "2028-02-29",
+          "false",
+          "10"
+        ],
+        [
+          "NL0011",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "27.5",
+          "2028-02-29",
+          "true",
+          "11"
+        ],
+        [
+          "NL0012",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "30.0",
+          "2027-02-29",
+          "false",
+          "12"
+        ],
+        [
+          "NL0013",
+          "Sữa tươi không đường",
+          "gói",
+          "32.5",
+          "2000-02-29",
+          "true",
+          "13"
+        ],
+        [
+          "NL0014",
+          "Trà đen Ceylon",
+          "chai",
+          "35.0",
+          "1900-02-29",
+          "false",
+          "14"
+        ],
+        [
+          "NL0015",
+          "Đường tinh luyện",
+          "hộp",
+          "37.5",
+          "2028-2-29",
+          "true",
+          "15"
+        ],
+        [
+          "NL0016",
+          "Bột matcha Nhật",
+          "kg",
+          "40.0",
+          "9999-12-31",
+          "false",
+          "16"
+        ],
+        [
+          "NL0017",
+          "Sữa đặc có đường",
+          "lít",
+          "42.5",
+          "",
+          "true",
+          "17"
+        ],
+        [
+          "NL0018",
+          "Siro đường nâu",
+          "lít",
+          "45.0",
+          "2028-02-29",
+          "false",
+          "18"
+        ],
+        [
+          "NL0019",
+          "Bột cacao nguyên chất",
+          "LÍT",
+          "47.5",
+          "2028-02-29",
+          "true",
+          "19"
+        ],
+        [
+          "NL0020",
+          "Trà ô long",
+          "",
+          "50.0",
+          "2028-02-29",
+          "false",
+          "20"
+        ],
+        [
+          "NL0021x",
+          "Cà phê hạt Robusta rang mộc",
+          "kg",
+          "52.5",
+          "2028-02-29",
+          "true",
+          "21"
+        ],
+        [
+          "",
+          "Cà phê Arabica Cầu Đất",
+          "lít",
+          "55.0",
+          "2028-02-29",
+          "false",
+          "22"
+        ],
+        [
+          "NL0023",
+          "Sữa tươi không đường",
+          "gói",
+          "57.5",
+          "2028-02-29",
+          "true",
+          "+001"
+        ],
+        [
+          "NL0024",
+          "Trà đen Ceylon",
+          "chai",
+          "60.0",
+          "2028-02-29",
+          "False",
+          "24"
+        ],
+        [
+          "NL0025",
+          "Đường tinh luyện",
+          "hộp",
+          "62.5",
+          "2028-02-29",
+          "true",
+          "0"
+        ],
+        [
+          "NL0026",
+          "NULL",
+          "kg",
+          "65.0",
+          "2028-02-29",
+          "false",
+          "26"
+        ],
+        [
+          "NL0027",
+          "0",
+          "lít",
+          "67.5",
+          "2028-02-29",
+          "true",
+          "27"
+        ],
+        [
+          "NL0028",
+          "Siro đường nâu",
+          "gói",
+          "70.0",
+          "2028-02-29",
+          "false",
+          "28"
+        ],
+        [
+          "NL0029",
+          "Bột cacao nguyên chất",
+          "chai",
+          "72.5",
+          "2028-02-29",
+          "true",
+          "29"
+        ],
+        [
+          "NL0030",
+          "Trà ô long",
+          "hộp",
+          "75.0",
+          "2028-02-29",
+          "false",
+          "30"
+        ]
+      ],
+      "expected": [
+        {
+          "row_number": 6,
+          "rule_key": "range_qty",
+          "columns": [
+            "so_luong_ton"
+          ],
+          "code": "NUMERIC_OUT_OF_RANGE"
+        },
+        {
+          "row_number": 7,
+          "rule_key": "range_qty",
+          "columns": [
+            "so_luong_ton"
+          ],
+          "code": "NUMERIC_OUT_OF_RANGE"
+        },
+        {
+          "row_number": 8,
+          "rule_key": "type_qty",
+          "columns": [
+            "so_luong_ton"
+          ],
+          "code": "DATA_TYPE_DECIMAL_INVALID"
+        },
+        {
+          "row_number": 9,
+          "rule_key": "required_qty",
+          "columns": [
+            "so_luong_ton"
+          ],
+          "code": "REQUIRED_MISSING"
+        },
+        {
+          "row_number": 10,
+          "rule_key": "required_qty",
+          "columns": [
+            "so_luong_ton"
+          ],
+          "code": "REQUIRED_MISSING"
+        },
+        {
+          "row_number": 12,
+          "rule_key": "date",
+          "columns": [
+            "ngay_kiem_ke"
+          ],
+          "code": "DATE_VALUE_INVALID"
+        },
+        {
+          "row_number": 14,
+          "rule_key": "date",
+          "columns": [
+            "ngay_kiem_ke"
+          ],
+          "code": "DATE_VALUE_INVALID"
+        },
+        {
+          "row_number": 15,
+          "rule_key": "date",
+          "columns": [
+            "ngay_kiem_ke"
+          ],
+          "code": "DATE_FORMAT_MISMATCH"
+        },
+        {
+          "row_number": 19,
+          "rule_key": "allowed_unit",
+          "columns": [
+            "don_vi_tinh"
+          ],
+          "code": "ALLOWED_VALUE_NOT_IN_SET"
+        },
+        {
+          "row_number": 21,
+          "rule_key": "pattern_ma",
+          "columns": [
+            "ma_nguyen_lieu"
+          ],
+          "code": "PATTERN_MISMATCH"
+        },
+        {
+          "row_number": 24,
+          "rule_key": "type_bool",
+          "columns": [
+            "la_nguyen_lieu_chinh"
+          ],
+          "code": "DATA_TYPE_BOOLEAN_INVALID"
+        }
+      ],
+      "csv_file": "csv/NT-T05_boundary.csv",
+      "csv_sha256": "d64e818fb4b1946cd3de522d9756e0c7a9836bf8ec375f78a7821152b8758dcd"
+    }
+  },
+  "metric_units": {
+    "record": "row_number",
+    "field": "row_number,column (collapse multiple rules on same cell)",
+    "rule_event": "row_number,rule_key (unique uses one field here)"
+  },
+  "zero_denominator_metrics": "null / N/A, never invent a 100% precision or recall when no positives"
+}

@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {businessFetch} from '../api/business'
 import {Button,Dialog,Field,Notice,date,useFormGuard} from './ui'
 import {activeReasonDraft,clearReasonDraft,readReasonDraft,writeReasonDraft,type DraftScope,type ReasonAction} from './handlingDraft'
-import {canOperateDataset,ownerScopeMessage} from './ownership'
+import {canOperateBatch,ownerScopeMessage} from './ownership'
 export type Handling={id:number;violation_id:number;status:string;revision:number;assignee_id:number;assignee_name:string;claimed_at:string;events:{id:number;action:string;from_status:string;to_status:string;actor_label:string;note:string;created_at:string}[]}
 export const handlingLabels:Record<string,string>={OPEN:'Chưa xử lý',IN_PROGRESS:'Đang xử lý',PENDING_RECHECK:'Đã báo sửa · Chờ xác minh',RESOLVED:'Đã đóng thủ công'}
 const labels=handlingLabels
@@ -10,7 +10,7 @@ const labels=handlingLabels
 export default function ManualHandling({datasetId,runId,violationId,state,role,userId,ownerId,loading,error,reload,inDrawer=false,initialAction='',initialHistory=false,onOpenDrawer}:{datasetId:number;runId:number;violationId:number;state?:Handling;role?:string;userId?:number;ownerId?:number|null;loading:boolean;error:string;reload:()=>void;inDrawer?:boolean;initialAction?:ReasonAction|'';initialHistory?:boolean;onOpenDrawer?:(view:'detail'|'history'|ReasonAction)=>void}){
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[action,setAction]=useState<ReasonAction|''>(initialAction),[history,setHistory]=useState(initialHistory);const lock=useRef(false)
  const supervisor=role==='admin'||role==='data_steward',writer=supervisor||role==='data_owner'
- const scopeAllowed=canOperateDataset(role??'',userId,ownerId)
+ const scopeAllowed=canOperateBatch(role??'',userId,ownerId)
  const scope:DraftScope={userId:userId??0,datasetId,runId,violationId}
  useEffect(()=>{if(initialAction)setAction(initialAction)},[initialAction])
  useEffect(()=>{if(initialHistory)setHistory(true)},[initialHistory])

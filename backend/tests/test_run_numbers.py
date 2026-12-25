@@ -1,3 +1,5 @@
+from historical_fixtures import historical_catalog
+from governed_fixtures import lifecycle_request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
@@ -15,6 +17,7 @@ sys.path.insert(0,str(ROOT/'scripts'))
 from nv01_migrate import snapshot
 
 def post(c,url,**kw):
+    url,kw=lifecycle_request(c,url,kw)
     r=c.post(url,**kw);assert r.status_code in (200,201),r.text
     return r.json()
 
@@ -75,9 +78,10 @@ def test_numbers_survive_delete_failed_run_and_concurrent_requests(isolated_data
         assert [r['batch_run_number'] for r in remaining]==[13,11]
 
 def test_migration_backfills_by_creation_time_then_id_without_changing_old_cells(isolated_database):
-    with TestClient(app) as c:ds,(b,v),(other,ov)=setup(c)
     cfg=Config(str(ROOT/'backend/alembic.ini'))
-    command.downgrade(cfg,'0015')
+    command.downgrade(cfg,'0015')  # Build rows before run-number/governance migrations.
+    ds,scopes=historical_catalog(isolated_database,batches=2,populated_runs=False)
+    (b,v),(other,ov)=scopes
     with isolated_database.begin() as db:
         for identifier,version,created in [(500,v,'2026-01-02'),(300,v,'2026-01-02'),(200,v,'2026-01-01'),(600,ov,'2026-01-02')]:
             db.execute(text("INSERT INTO quality_runs(id,dataset_version_id,status,engine_version,rule_snapshot,started_at) VALUES(:id,:version,'running','backfill','[]',CAST(:date AS timestamptz))"),{'id':identifier,'version':version,'date':created})

@@ -8,6 +8,7 @@ import {
   FileSpreadsheet,
   Filter,
   Layers,
+  Plus,
   RefreshCw,
   Search,
   X,
@@ -85,7 +86,7 @@ function cleanRateOf(item: OverviewMetric): number | null {
 }
 
 function formatPct(value: number) {
-  return `${value.toFixed(1).replace(/\.0$/, '')}%`
+  return `${value.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`
 }
 
 const statusGroupLabels: Record<Exclude<StatusGroup, ''>, string> = {
@@ -328,7 +329,7 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
       groups.set(key, cur)
     }
     return [...groups.values()].sort((a, b) => b.errorRows - a.errorRows || b.batches - a.batches || a.name.localeCompare(b.name, 'vi'))
-  }, [allItems, datasetFilter, statusGroup, query])
+  }, [allItems, datasetFilter, statusGroup, timeRange, query])
 
   const workItems = useMemo(() => selectOverviewWork(filteredItems), [filteredItems])
   const allSortedItems = useMemo(
@@ -351,7 +352,7 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
           value: number(kpiStats.totalRows),
           tone: 'blue',
           icon: <FileSpreadsheet size={18} />,
-          caption: `Theo dõi ${number(kpiStats.totalBatches)} đợt (${number(kpiStats.assessedBatches)} đợt có kết quả hợp lệ)`,
+          caption: `${number(kpiStats.assessedBatches)} đợt có kết quả hợp lệ`,
         },
         {
           label: 'Dòng vi phạm',
@@ -360,7 +361,7 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
           icon: <AlertTriangle size={18} />,
           caption:
             kpiStats.totalRows > 0
-              ? `${number(kpiStats.totalViolations)} lượt vi phạm · ${number(kpiStats.violatedRows)}/${number(kpiStats.totalRows)} bản ghi`
+              ? `${number(kpiStats.totalViolations)} lượt vi phạm được phát hiện`
               : 'Chưa có bản ghi kiểm tra',
         },
         {
@@ -368,7 +369,14 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
           value: kpiStats.violationRateText,
           tone: 'teal',
           icon: <Activity size={18} />,
-          caption: kpiStats.totalRows > 0 ? `Độ sạch dữ liệu tương ứng: ${kpiStats.cleanRateText}` : 'Chưa có dữ liệu đối chiếu',
+          caption: kpiStats.totalRows > 0 ? `Dữ liệu hợp lệ: ${kpiStats.cleanRateText}` : 'Chưa có dữ liệu đối chiếu',
+        },
+        {
+          label: 'Đợt cần xử lý',
+          value: number(workItems.length),
+          tone: 'amber',
+          icon: <Layers size={18} />,
+          caption: `Trong ${number(filteredItems.length)} đợt thuộc phạm vi đang xem`,
         },
       ]
     : []
@@ -376,8 +384,9 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
   return (
     <>
       <PageTitle
-        title="Tổng quan"
-        description={dataScope === 'TEST' ? 'Đang xem dữ liệu thử (TEST) — không tính vào chỉ số nghiệp vụ chính.' : ''}
+        eyebrow="DATA QUALITY OVERVIEW"
+        title="Tổng quan chất lượng dữ liệu"
+        description={dataScope === 'TEST' ? 'Đang xem dữ liệu thử (TEST) — không tính vào chỉ số nghiệp vụ chính.' : 'Theo dõi tình trạng dữ liệu và các đợt kiểm tra tại các chi nhánh.'}
         action={
           <div className="button-row">
             {dataScope === 'TEST' && (
@@ -391,7 +400,7 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
             </Button>
             {manage && (
               <Button tone="primary" onClick={create}>
-                Tạo bộ dữ liệu
+                <Plus size={16} /> Tạo bộ dữ liệu
               </Button>
             )}
           </div>
@@ -414,7 +423,7 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
                 </Button>
                 {manage && (
                   <Button tone="secondary" onClick={create}>
-                    Tạo bộ dữ liệu
+                    <Plus size={16} /> Tạo bộ dữ liệu
                   </Button>
                 )}
               </div>
@@ -542,8 +551,8 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
               )}
             </section>
 
-            {/* Thẻ KPI (3 thẻ gọn, bỏ thanh màu gây nhiễu) */}
-            <div className="demo-kpis mvp-kpis-3">
+            {/* Chỉ số từ dữ liệu trong phạm vi đang xem */}
+            <div className="demo-kpis dg-kpis">
               {kpis.map(k => (
                 <section className={`panel demo-kpi mvp-kpi-card mvp-kpi-${k.tone}`} key={k.label}>
                   <div className="mvp-kpi-top">
@@ -557,7 +566,7 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
                 </section>
               ))}
             </div>
-            <p className="helper-text mvp-kpi-note">
+            <p className="mvp-kpi-note">
               KPI chỉ tính lần kiểm tra hợp lệ của bản hiện hành, loại các đợt cần kiểm tra lại khỏi cả số dòng và số lỗi.
               {hasFilters ? ' Đang tính theo phạm vi bộ lọc hiện tại.' : ''}
             </p>
@@ -566,8 +575,8 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
             <section className="mvp-charts-grid" aria-label="Trực quan hóa chất lượng">
               <article className="panel panel-pad mvp-chart-card">
                 <div className="mvp-chart-header">
-                  <h2>Phân bổ trạng thái các đợt</h2>
-                  <span className="mvp-chart-sub">Bấm vào từng nhóm để lọc nhanh</span>
+                  <h2>Trạng thái kiểm tra</h2>
+                  <span className="dg-count-label">{number(donutTotal)} đợt</span>
                 </div>
                 <div className="mvp-donut-layout">
                   <div className="mvp-donut-wrap">
@@ -582,7 +591,7 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
                           strokeDasharray={`${passedLen} ${circ}`}
                           strokeDashoffset="0"
                           onClick={() => toggleStatusGroup('passed')}
-                        />
+                        ><title>{statusGroupLabels.passed}: {number(passedCount)} đợt</title></circle>
                       )}
                       {errorCount > 0 && (
                         <circle
@@ -593,7 +602,7 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
                           strokeDasharray={`${errorLen} ${circ}`}
                           strokeDashoffset={-passedLen}
                           onClick={() => toggleStatusGroup('error')}
-                        />
+                        ><title>{statusGroupLabels.error}: {number(errorCount)} đợt</title></circle>
                       )}
                       {pendingCount > 0 && (
                         <circle
@@ -604,20 +613,15 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
                           strokeDasharray={`${pendingLen} ${circ}`}
                           strokeDashoffset={-(passedLen + errorLen)}
                           onClick={() => toggleStatusGroup('pending')}
-                        />
+                        ><title>{statusGroupLabels.pending}: {number(pendingCount)} đợt</title></circle>
                       )}
                     </svg>
                     <div className="mvp-donut-center">
-                      <strong>{donutTotal ? `${Math.round((passedCount / donutTotal) * 100)}%` : '0%'}</strong>
-                      <small>Đạt chuẩn</small>
+                      <strong>{number(donutTotal)}</strong>
+                      <small>đợt dữ liệu</small>
                     </div>
                   </div>
                   <div className="mvp-donut-legend">
-                    <div className="mvp-stack-bar" aria-hidden="true">
-                      {passedCount > 0 && <span className="mvp-stack-passed" style={{ width: `${(passedCount / donutTotal) * 100}%` }} />}
-                      {errorCount > 0 && <span className="mvp-stack-error" style={{ width: `${(errorCount / donutTotal) * 100}%` }} />}
-                      {pendingCount > 0 && <span className="mvp-stack-pending" style={{ width: `${(pendingCount / donutTotal) * 100}%` }} />}
-                    </div>
                     <ul className="mvp-legend-list">
                       {(
                         [
@@ -636,7 +640,7 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
                             <span className={`mvp-legend-dot ${row.dot}`} />
                             <span>{row.label}</span>
                             <strong>
-                              {number(row.count)} đợt ({donutTotal ? Math.round((row.count / donutTotal) * 100) : 0}%)
+                              {number(row.count)} <small>{donutTotal ? Math.round((row.count / donutTotal) * 100) : 0}%</small>
                             </strong>
                           </button>
                         </li>
@@ -644,35 +648,18 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
                     </ul>
                   </div>
                 </div>
-                {kpiStats && (
-                  <div className="mvp-donut-footer" aria-label="Tóm tắt phạm vi đợt">
-                    <div className="mvp-donut-foot-item">
-                      <span>Tổng đợt</span>
-                      <strong>{number(donutTotal)} đợt</strong>
-                    </div>
-                    <div className="mvp-donut-foot-item">
-                      <span>Đã kiểm tra</span>
-                      <strong>{number(kpiStats.assessedBatches)} đợt</strong>
-                    </div>
-                    <div className="mvp-donut-foot-item">
-                      <span>Độ sạch dữ liệu</span>
-                      <strong className={kpiStats.rawErrorRate <= 5 ? 'is-good' : kpiStats.rawErrorRate <= 15 ? 'is-warn' : 'is-bad'}>
-                        {kpiStats.cleanRateText}
-                      </strong>
-                    </div>
-                  </div>
-                )}
+                <p className="dg-chart-footnote">Phân bố theo trạng thái đợt · Chọn chú giải để lọc danh sách</p>
               </article>
 
               {branchStats.length > 0 && (
                 <article className="panel panel-pad mvp-chart-card mvp-branch-overview" aria-label="Chất lượng theo chi nhánh">
                   <div className="mvp-chart-header">
                     <h2>
-                      <Building2 size={16} aria-hidden="true" /> Chất lượng dữ liệu theo chi nhánh
+                      <Building2 size={16} aria-hidden="true" /> Chất lượng theo chi nhánh
                     </h2>
-                    <span className="mvp-chart-sub">Bấm vào chi nhánh để lọc nhanh</span>
+                    <span className="dg-count-label">{number(branchStats.length)} chi nhánh</span>
                   </div>
-                  <div className="mvp-branch-grid mvp-branch-grid-2">
+                  <div className="mvp-branch-grid dg-branch-list">
                     {branchStats.map(b => {
                       const cleanPct = b.totalRows > 0 ? Math.max(0, Math.min(100, ((b.totalRows - b.errorRows) / b.totalRows) * 100)) : null
                       const isSelected = storeFilter === b.key
@@ -685,9 +672,9 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
                           onClick={() => toggleStoreFilter(b.key)}
                         >
                           <div className="mvp-branch-card-top">
-                            <strong className="mvp-branch-name">{b.name}</strong>
+                            <strong className="mvp-branch-name" title={b.name}>{b.name}</strong>
                             <span className={`mvp-branch-rate ${cleanPct === null ? 'is-neutral' : cleanPct >= 95 ? 'is-good' : cleanPct >= 80 ? 'is-warn' : 'is-bad'}`}>
-                              {cleanPct === null ? 'Chưa đo' : `${formatPct(cleanPct)} sạch`}
+                              {cleanPct === null ? 'Chưa đo' : `${formatPct(cleanPct)} hợp lệ`}
                             </span>
                           </div>
                           <div className="mvp-branch-bar" aria-hidden="true">
@@ -701,7 +688,7 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
                             )}
                           </div>
                           <div className="mvp-branch-meta">
-                            <span>{number(b.batches)} đợt</span>
+                            <span>{number(b.batches)} đợt ·</span>
                             <span>
                               {b.errorRows > 0 ? (
                                 <strong className="mvp-branch-err-text">{number(b.errorRows)} dòng lỗi</strong>
@@ -769,9 +756,9 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
                   <table className="mvp-work-table">
                     <thead>
                       <tr>
-                        <th>Đợt / bộ dữ liệu</th>
+                        <th>Bộ dữ liệu / Đợt</th>
                         <th>Chi nhánh</th>
-                        <th>Dòng vi phạm</th>
+                        <th className="dg-numeric">Dòng vi phạm</th>
                         <th>Độ sạch</th>
                         <th>Tình trạng</th>
                         <th>Cập nhật</th>
@@ -785,12 +772,12 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
                           <tr key={i.batch_id}>
                             <td data-label="Đợt / bộ dữ liệu">
                               <a className="mvp-batch-link" href={batchHref(i.dataset_id, i.batch_id, nextActionTab(i))}>
-                                {i.batch_name}
+                                {i.dataset_name}
                               </a>
-                              <small>{i.dataset_name}</small>
+                              <small>{i.batch_name}</small>
                             </td>
                             <td data-label="Chi nhánh">{i.supplier?.store_name ?? 'Chưa xác định'}</td>
-                            <td data-label="Dòng vi phạm" className="mvp-error-count">
+                            <td data-label="Dòng vi phạm" className="mvp-error-count dg-numeric">
                               {i.run ? number(i.run.error_row_count) : '—'}
                             </td>
                             <td data-label="Độ sạch">
@@ -814,7 +801,7 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
                             </td>
                             <td data-label="Tiếp theo">
                               <a className="button button-secondary" href={batchHref(i.dataset_id, i.batch_id, nextActionTab(i))}>
-                                {nextActionLabel(i)}
+                                {nextActionLabel(i)} <ArrowUpRight size={14} aria-hidden="true" />
                               </a>
                             </td>
                           </tr>

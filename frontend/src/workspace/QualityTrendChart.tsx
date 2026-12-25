@@ -108,8 +108,8 @@ export default function QualityTrendChart({ datasetId }: { datasetId: number }) 
         <svg viewBox={`0 0 ${width} ${height}`} className="mvp-trend-svg" role="img" aria-label="Biểu đồ xu hướng chất lượng dữ liệu">
           <defs>
             <linearGradient id={`trendGrad-${datasetId}-${metric}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={isPassMetric ? '#10b981' : '#ef4444'} stopOpacity="0.26" />
-              <stop offset="100%" stopColor={isPassMetric ? '#10b981' : '#ef4444'} stopOpacity="0.02" />
+              <stop offset="0%" stopColor={isPassMetric ? 'var(--chart-success)' : 'var(--chart-danger)'} stopOpacity="0.26" />
+              <stop offset="100%" stopColor={isPassMetric ? 'var(--chart-success)' : 'var(--chart-danger)'} stopOpacity="0.02" />
             </linearGradient>
           </defs>
 

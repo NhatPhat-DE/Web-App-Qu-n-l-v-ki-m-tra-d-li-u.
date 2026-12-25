@@ -2,15 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Eye, EyeOff, KeyRound, Pencil, Plus, RefreshCw, Search, ShieldCheck, Users } from 'lucide-react'
 import { createUser, fetchUsers, patchUser, roleLabel, userChanges, validateCreate } from '../api/admin'
 import type { AdminUser, UserRole } from '../api/admin'
-import type { AuthUser } from '../api/auth'
+import { USER_ROLES, type AuthUser } from '../api/auth'
 import { Badge, Button, Dialog, Empty, Field, LoadState, Notice, PageTitle, Pager, date, number, useFormGuard, useLoad } from './ui'
 
 const roleDescriptions: Record<UserRole, string> = {
   admin: 'Toàn quyền hệ thống: quản lý tài khoản, chi nhánh, bộ dữ liệu, quy tắc, kiểm tra và xác minh đóng lỗi.',
   data_steward: 'Quản lý chi nhánh, bộ dữ liệu, đợt, quy tắc kiểm tra và xác minh đóng/trả lỗi.',
-  data_owner: 'Nộp CSV, chạy kiểm tra và nhận/báo sửa lỗi trên các bộ dữ liệu được giao làm Owner.',
+  data_owner: 'Nộp CSV, chạy kiểm tra và nhận/báo sửa lỗi trong các đợt tiếp nhận được phân công.',
   viewer: 'Chỉ xem tổng quan, danh mục, kết quả kiểm tra và tải báo cáo; không chỉnh sửa dữ liệu.',
-  data_manager: 'Chỉ xem màn hình Tổng quan tổng hợp chất lượng dữ liệu cấp quản lý.',
 }
 
 const roleTone: Record<UserRole, string> = {
@@ -18,7 +17,6 @@ const roleTone: Record<UserRole, string> = {
   data_steward: 'steward',
   data_owner: 'owner',
   viewer: 'viewer',
-  data_manager: 'manager',
 }
 
 function generateStrongPassword(length = 16) {
@@ -86,7 +84,6 @@ function AccountList({ user }: { user: AuthUser }) {
       data_steward: 0,
       data_owner: 0,
       viewer: 0,
-      data_manager: 0,
     }
     for (const item of items) {
       if (item.role in byRole) byRole[item.role] += 1
@@ -222,11 +219,7 @@ function AccountList({ user }: { user: AuthUser }) {
               }}
             >
               <option value="">Tất cả vai trò</option>
-              <option value="admin">Quản trị viên</option>
-              <option value="data_steward">Người phụ trách dữ liệu</option>
-              <option value="data_owner">Data Owner</option>
-              <option value="viewer">Viewer · chỉ xem</option>
-              <option value="data_manager">Data Manager · chỉ tổng hợp</option>
+              {USER_ROLES.map(role => <option key={role} value={role}>{roleLabel(role)}</option>)}
             </select>
           </Field>
           <Field label="Trạng thái">
@@ -274,7 +267,7 @@ function AccountList({ user }: { user: AuthUser }) {
                               {(item.username[0] ?? 'U').toUpperCase()}
                             </span>
                             <div>
-                              <strong>{item.username}</strong>
+                              <strong>{item.username}</strong>{item.display_name&&<small>{item.display_name}</small>}
                               {item.id === user.id && <small>Tài khoản của bạn</small>}
                             </div>
                           </div>
@@ -343,6 +336,7 @@ function AccountList({ user }: { user: AuthUser }) {
 }
 
 function AccountDialog({ item, close, saved }: { item?: AdminUser; close: () => void; saved: () => void }) {
+  const [displayName,setDisplayName]=useState(item?.display_name??'')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
@@ -357,8 +351,8 @@ function AccountDialog({ item, close, saved }: { item?: AdminUser; close: () => 
   const lock = useRef(false)
   useEffect(() => () => controller.current?.abort(), [])
 
-  const changes = item ? userChanges(item, role, active) : {}
-  const dirty = item ? Object.keys(changes).length > 0 : !!username || !!password || !!confirmation || role !== 'data_steward'
+  const changes = item ? {...userChanges(item, role, active),...(displayName!==(item.display_name??'')?{display_name:displayName.trim()||null}:{})} : {}
+  const dirty = item ? Object.keys(changes).length > 0 : !!displayName || !!username || !!password || !!confirmation || role !== 'data_steward'
   const guard = useFormGuard(dirty, busy, close)
   const pwStrength = passwordScore(password)
 
@@ -384,7 +378,7 @@ function AccountDialog({ item, close, saved }: { item?: AdminUser; close: () => 
     controller.current = req
     try {
       if (item) await patchUser(item.id, changes, req.signal)
-      else await createUser({ username, password, role }, confirmation, req.signal)
+      else await createUser({ username, password, role,display_name:displayName.trim()||null }, confirmation, req.signal)
       if (!req.signal.aborted) {
         guard.markSaved()
         setPassword('')
@@ -408,6 +402,7 @@ function AccountDialog({ item, close, saved }: { item?: AdminUser; close: () => 
       <form onSubmit={save} className="form-stack">
         {error && <Notice kind="error">{error}</Notice>}
         <fieldset disabled={busy} className="form-stack">
+          <Field label="Họ tên (tùy chọn)"><input maxLength={120} value={displayName} onChange={e=>setDisplayName(e.target.value)}/></Field>
           {!item && (
             <>
               <Field label="Tên đăng nhập" required hint="3–64 ký tự: chữ Latin, số, dấu chấm, gạch dưới hoặc gạch ngang.">
@@ -502,11 +497,7 @@ function AccountDialog({ item, close, saved }: { item?: AdminUser; close: () => 
                 setConfirmed(false)
               }}
             >
-              <option value="data_steward">Người phụ trách dữ liệu</option>
-              <option value="data_owner">Data Owner</option>
-              <option value="viewer">Viewer · chỉ xem</option>
-              <option value="data_manager">Data Manager · chỉ tổng hợp</option>
-              <option value="admin">Quản trị viên</option>
+              {USER_ROLES.map(role => <option key={role} value={role}>{roleLabel(role)}</option>)}
             </select>
           </Field>
           <div className="mvp-role-guide" role="note">

@@ -4,7 +4,7 @@ from app.models import DataIssue,IssueEvent,QualityViolation,QualityRun,DatasetV
 from app.services.quality_rules import rule_connection
 from app.services.quality_history import find_run
 from app.services.csv_scope import reject
-from app.services.ownership import assert_dataset_owner
+from app.services.ownership import assert_batch_access
 
 PREFIX='manual-violation:'
 WRITERS={'admin','data_steward','data_owner'}
@@ -47,7 +47,10 @@ def listing(dataset_id,run_id):
 def claim(dataset_id,run_id,violation_id,actor):
     permission(actor)
     with rule_connection() as c:
-        assert_dataset_owner(c,dataset_id,actor)
+        run=find_run(c,dataset_id,run_id)
+        from app.services.csv_scope import lock_batch
+        lock_batch(c,dataset_id,run['batch_id'])
+        assert_batch_access(c,dataset_id,run['batch_id'],actor)
         run,v=source(c,dataset_id,run_id,violation_id,True)
         key=PREFIX+str(violation_id)
         old=c.execute(select(DataIssue).where(DataIssue.batch_id==run['batch_id'],DataIssue.issue_key==key)).mappings().first()
@@ -67,7 +70,10 @@ def change(dataset_id,run_id,violation_id,status,note,revision,actor):
     if status not in {'PENDING_RECHECK','IN_PROGRESS','RESOLVED'}:reject(422,'INVALID_STATUS','Trạng thái yêu cầu không hợp lệ.')
     if status in {'RESOLVED','IN_PROGRESS'} and not note.strip():reject(422,'NOTE_REQUIRED','Ghi lý do và bằng chứng/ghi chú xác minh trước khi đóng hoặc trả lại lỗi.')
     with rule_connection() as c:
-        assert_dataset_owner(c,dataset_id,actor)
+        run=find_run(c,dataset_id,run_id)
+        from app.services.csv_scope import lock_batch
+        lock_batch(c,dataset_id,run['batch_id'])
+        assert_batch_access(c,dataset_id,run['batch_id'],actor)
         run,v=source(c,dataset_id,run_id,violation_id,True)
         item=c.execute(select(DataIssue).where(DataIssue.batch_id==run['batch_id'],DataIssue.issue_key==PREFIX+str(violation_id)).with_for_update()).mappings().first()
         if item is None:reject(409,'NOT_CLAIMED','Lỗi chưa được nhận xử lý.')

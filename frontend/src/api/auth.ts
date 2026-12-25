@@ -1,4 +1,7 @@
-export interface AuthUser { id: number; username: string; role: 'admin' | 'data_steward' | 'data_owner' | 'data_manager' | 'viewer' }
+export const USER_ROLES = ['admin', 'data_steward', 'data_owner', 'viewer'] as const
+export type UserRole = typeof USER_ROLES[number]
+export const isUserRole = (value: unknown): value is UserRole => typeof value === 'string' && (USER_ROLES as readonly string[]).includes(value)
+export interface AuthUser { id: number; username: string; role: UserRole }
 export type AuthState = { authenticated: true; user: AuthUser; expires_at: string; csrf_token: string } | { authenticated: false; csrf_token: string }
 export class AuthError extends Error {
   status: number
@@ -16,7 +19,7 @@ async function send(path: string, options: RequestInit = {}) {
   if (path === 'me' && response.status === 401 && typeof body?.csrf_token === 'string') return { authenticated: false, csrf_token: body.csrf_token } as const
   if (!response.ok) throw new AuthError(typeof body?.error?.message === 'string' ? body.error.message : 'Không thể xác nhận phiên đăng nhập.', response.status, /^\d+$/.test(response.headers.get('retry-after') ?? '') ? Number(response.headers.get('retry-after')) : 0)
   if (response.status === 204) return null
-  if (!body?.user || typeof body.csrf_token !== 'string' || typeof body.expires_at !== 'string') throw new AuthError('Phản hồi phiên không hợp lệ. Hãy kiểm tra lại phiên.')
+  if (!body?.user || !isUserRole(body.user.role) || typeof body.csrf_token !== 'string' || typeof body.expires_at !== 'string') throw new AuthError('Phản hồi phiên không hợp lệ. Hãy kiểm tra lại phiên.')
   return { authenticated: true, ...body } as AuthState
 }
 export const fetchMe = (signal: AbortSignal) => send('me', { signal }) as Promise<AuthState>

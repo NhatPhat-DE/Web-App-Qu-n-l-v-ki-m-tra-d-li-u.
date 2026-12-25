@@ -1,3 +1,4 @@
+from governed_fixtures import import_scoped_csv
 from nv01_fixtures import current_version_values
 from datetime import datetime, timezone
 from authenticated_client import TestClient
@@ -84,7 +85,7 @@ def test_empty_and_validation(stored):
         base=f'/api/datasets/{dataset}/runs'
         result=client.get(base+f'/{run_id}/violations').json()
         assert result=={'items':[],'total':0,'page':1,'page_size':20}
-        other=client.post('/api/datasets/import',data={'name':'other'},files={'file':('a.csv',b'a\n1')}).json()['dataset_id']
+        other=import_scoped_csv(client,data={'name':'other'},files={'file':('a.csv',b'a\n1')}).json()['dataset_id']
         for url in [f'/api/datasets/{other}/runs/{run_id}',f'/api/datasets/{other}/runs/{run_id}/violations',base+'/999999','/api/datasets/999999/runs']:
             assert client.get(url).status_code==404
         assert client.get(f'/api/datasets/{other}/runs',params={'version_id':version}).status_code==404

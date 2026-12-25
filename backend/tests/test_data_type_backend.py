@@ -1,3 +1,4 @@
+from governed_fixtures import import_scoped_csv
 from nv01_fixtures import saved_run_fields
 from nv01_fixtures import batch_rule_path
 """Authenticated PostgreSQL coverage for the manual data_type lifecycle."""
@@ -33,8 +34,7 @@ def context(isolated_database, settings):
     with TestClient(app) as client:
         client.cookies.set('datalens_session', token, path='/api')
         client.headers.update({'Origin': ORIGIN, 'X-CSRF-Token': session_csrf_token(token)})
-        response = client.post(batch_rule_path(client, '/api/datasets/import'), data={'name': 'QT-01A isolated'},
-            files={'file': ('data_type_qt01a.csv', (SAMPLES / 'data_type_qt01a.csv').read_bytes())})
+        response = import_scoped_csv(client, data={'name': 'QT-01A isolated'}, files={'file': ('data_type_qt01a.csv', (SAMPLES / 'data_type_qt01a.csv').read_bytes())})
         assert response.status_code == 201
         yield isolated_database, client, response.json(), user
 
@@ -149,8 +149,7 @@ def test_data_type_with_required_counts_distinct_error_rows(context):
 def test_decimal_representation_error_is_a_violation_not_failed_run(context):
     _, client, _, _ = context
     extreme = '1e999999999999999999999999'
-    imported = client.post(batch_rule_path(client, '/api/datasets/import'), data={'name': 'Decimal representation'},
-        files={'file': ('decimal.csv', f'value\n{extreme}\n1.234567'.encode())})
+    imported = import_scoped_csv(client, data={'name': 'Decimal representation'}, files={'file': ('decimal.csv', f'value\n{extreme}\n1.234567'.encode())})
     assert imported.status_code == 201
     dataset, version = imported.json()['dataset_id'], imported.json()['version_id']
     rule = client.post(batch_rule_path(client, f'/api/datasets/{dataset}/rules'), json={'name': 'Decimal type',

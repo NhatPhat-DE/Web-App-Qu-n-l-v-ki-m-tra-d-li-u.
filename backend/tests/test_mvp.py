@@ -1,3 +1,6 @@
+from governed_fixtures import lifecycle_request
+import pytest
+from sqlalchemy.exc import IntegrityError
 import json
 from pathlib import Path
 from sqlalchemy import text
@@ -7,6 +10,7 @@ from app.main import app
 FIXTURE=Path(__file__).resolve().parents[2]/'qa_test_data/mvp'
 
 def post(c,url,**kw):
+    url,kw=lifecycle_request(c,url,kw)
     r=c.post(url,**kw);assert r.status_code in (200,201),r.text
     return r.json()
 
@@ -41,10 +45,13 @@ def test_csv_loop_without_workflow_and_current_kpi(isolated_database):
         upload(3)
         assert c.post(f'/api/datasets/{ds}/batches/{batch}/workflow/complete',json={'confirm':True}).status_code==404
         # Raw data/export stays authenticated and Owner cannot edit rules.
-        with isolated_database.begin() as db:db.execute(text("UPDATE users SET role='data_owner' WHERE username='test_admin'"))
+        with isolated_database.begin() as db:
+            uid=db.execute(text("UPDATE users SET role='data_owner' WHERE username='test_admin' RETURNING id")).scalar_one()
+            db.execute(text('UPDATE data_batches SET assigned_owner_user_id=:uid WHERE id=:batch'),{'uid':uid,'batch':batch})
         assert c.post(f'/api/datasets/{ds}/batches/{batch}/rules',json=dict(name='Forbidden',rule_type='required',columns=['name'],config={})).status_code==403
-        with isolated_database.begin() as db:db.execute(text("UPDATE users SET role='data_manager' WHERE username='test_admin'"))
+        with pytest.raises(IntegrityError):
+            with isolated_database.begin() as db:db.execute(text("UPDATE users SET role='data_manager' WHERE username='test_admin'"))
         assert c.get('/api/batch-dashboard').status_code==200
-        assert c.get(f'/api/datasets/{ds}').status_code==403
+        assert c.get(f'/api/datasets/{ds}').status_code==200
     with __import__('fastapi.testclient',fromlist=['TestClient']).TestClient(app) as anonymous:
         assert anonymous.get(f'/api/datasets/{ds}/runs/{r1["run_id"]}/error-export-context').status_code==401

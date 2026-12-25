@@ -3,21 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#4f46e5" />
-    <meta name="description" content="Ch?t l??ng d? li?u — Quản lý danh mục, phiên bản CSV và kiểm tra chất lượng dữ liệu doanh nghiệp." />
-    <title>Chất lượng dữ liệu</title>
+    <meta name="theme-color" content="#0f766e" />
+    <meta name="description" content="DataGuard SME – Nền tảng quản trị và kiểm soát chất lượng dữ liệu đa chi nhánh cho chuỗi F&amp;B." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>DataGuard SME · Quản trị chất lượng dữ liệu</title>
     <script>
       (function() {
-        try {
-          var pref = localStorage.getItem('dataguard-theme') || 'system';
-          var resolved = pref;
-          if (pref === 'system') {
-            resolved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-          }
-          document.documentElement.setAttribute('data-theme', resolved);
-          document.documentElement.setAttribute('data-theme-preference', pref);
-          document.documentElement.style.colorScheme = resolved === 'dark' ? 'dark' : 'light';
-        } catch (e) {}
+        var stored = null;
+        try { stored = localStorage.getItem('dataguard-theme'); } catch (e) {}
+        var theme = stored === 'dark' || stored === 'galaxy' ? stored : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.setAttribute('data-theme-preference', theme);
+        document.documentElement.style.colorScheme = theme === 'light' ? 'light' : 'dark';
+        var backgrounds = { light: '#f8fafc', dark: '#0b100f', galaxy: '#090b21' };
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', backgrounds[theme]);
       })();
     </script>
   </head>

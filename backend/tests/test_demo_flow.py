@@ -1,3 +1,4 @@
+from governed_fixtures import import_scoped_csv, version_import_path
 from nv01_fixtures import saved_run_fields
 from nv01_fixtures import batch_rule_path
 """Written answer: three failing rows, five violations, 75%; fixed version 0%."""
@@ -8,7 +9,7 @@ from test_dataset_import import isolated_database
 
 def test_full_demo_flow(isolated_database):
     with TestClient(app) as client:
-        response=client.post(batch_rule_path(client, '/api/datasets/import'),data={'name':'integration-only'},files={'file':('bad.csv',b'code,amount\n,101\ndup,-1\ndup,10\nok,50\n')})
+        response=import_scoped_csv(client, data={'name':'integration-only'}, files={'file':('bad.csv',b'code,amount\n,101\ndup,-1\ndup,10\nok,50\n')})
         assert response.status_code==201
         imported=response.json();dataset=imported['dataset_id'];v1=imported['version_id']
         rules=[]
@@ -31,7 +32,7 @@ def test_full_demo_flow(isolated_database):
         errors=client.get(batch_rule_path(client, base+'/violations')).json()
         assert [(e['row_number'],e['rule_id_snapshot'],e['rule_type'],e['columns'],e['values'],e['error_code'],e['message']) for e in errors['items']]==expected
         assert client.get(batch_rule_path(client, base+'/violations'),params={'row_number':2,'rule_id_snapshot':rules[2]['id']}).json()['total']==1
-        fixed=client.post(batch_rule_path(client, f'/api/datasets/{dataset}/versions/import'),files={'file':('fixed.csv',b'code,amount\nc1,100\nc2,0\nc3,10\nok,50\n')})
+        fixed=client.post(version_import_path(client, batch_rule_path(client, f'/api/datasets/{dataset}/versions/import'), {'file':('fixed.csv',b'code,amount\nc1,100\nc2,0\nc3,10\nok,50\n')}),files={'file':('fixed.csv',b'code,amount\nc1,100\nc2,0\nc3,10\nok,50\n')})
         assert fixed.status_code==201 and fixed.json()['version_number']==2
         response=client.post(batch_rule_path(client, f'/api/datasets/{dataset}/versions/{fixed.json()["version_id"]}/runs'))
         assert response.status_code==201
@@ -42,6 +43,6 @@ def test_full_demo_flow(isolated_database):
         assert client.patch(batch_rule_path(client, f'/api/datasets/{dataset}/rules/{rules[2]["id"]}'),json={'name':'Changed range','config':{'min':'0','max':'1000'}}).status_code==200
         assert saved_run_fields(client.get(batch_rule_path(client, base)).json()) == saved_run_fields(old)
         before=client.get(batch_rule_path(client, f'/api/datasets/{dataset}')).json()
-        response=client.post(batch_rule_path(client, f'/api/datasets/{dataset}/versions/import'),files={'file':('schema.csv',b'amount,code\n1,c1')})
+        response=client.post(version_import_path(client, batch_rule_path(client, f'/api/datasets/{dataset}/versions/import'), {'file':('schema.csv',b'amount,code\n1,c1')}),files={'file':('schema.csv',b'amount,code\n1,c1')})
         assert response.status_code==422 and response.json()['error']['code']=='CSV_SCHEMA_MISMATCH'
         assert client.get(batch_rule_path(client, f'/api/datasets/{dataset}')).json()==before

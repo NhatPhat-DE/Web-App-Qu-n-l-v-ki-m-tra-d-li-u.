@@ -1,3 +1,4 @@
+from governed_fixtures import governed_metadata, scoped_batch_metadata
 from nv01_fixtures import batch_rule_path
 from datetime import datetime,timedelta,timezone
 from concurrent.futures import ThreadPoolExecutor
@@ -183,9 +184,14 @@ def test_real_http_vite_proxy_cookie_jar(account,tmp_path):
             assert r.status_code==200
             r=client.get('/api/auth/me');assert r.status_code==200
             headers={'Origin':origin,'X-CSRF-Token':r.json()['csrf_token']}
-            imported=client.post('/api/datasets/import',data={'name':'protected proxy flow'},files={'file':('a.csv',b'a\n\n')},headers=headers)
+            metadata=governed_metadata(client,{'name':'protected proxy flow','columns':[{'name':'a'}]})
+            created=client.post('/api/datasets',json=metadata,headers=headers);assert created.status_code==201,created.text
+            dataset=created.json()['id'];batch_path=f'/api/datasets/{dataset}/batches'
+            created=client.post(batch_path,json=scoped_batch_metadata(client,batch_path,{'name':'Protected proxy intake'}),headers=headers);assert created.status_code==201,created.text
+            target=f"{batch_path}/{created.json()['id']}/versions/import"
+            imported=client.post(target,files={'file':('a.csv',b'a\n\n')},headers=headers)
             assert imported.status_code==422
-            imported=client.post('/api/datasets/import',data={'name':'protected proxy flow'},files={'file':('a.csv',b'a\n1')},headers=headers)
+            imported=client.post(target,files={'file':('a.csv',b'a\n1')},headers=headers)
             assert imported.status_code==201
             dataset=imported.json()['dataset_id'];version=imported.json()['version_id']
             assert client.post(batch_rule_path(client, f'/api/datasets/{dataset}/rules'),json={'name':'required','rule_type':'required','columns':['a'],'config':{}},headers=headers).status_code==201
@@ -197,5 +203,7 @@ def test_real_http_vite_proxy_cookie_jar(account,tmp_path):
             assert client.get('/api/auth/me').status_code==401
     finally:
         for process in processes:
-            process.terminate()
+            if process.poll() is None:
+                if os.name=='nt':subprocess.run(['taskkill','/PID',str(process.pid),'/T','/F'],capture_output=True)
+                else:process.terminate()
         for process in processes:process.wait(timeout=10)

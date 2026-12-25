@@ -1,3 +1,4 @@
+from governed_fixtures import import_scoped_csv, version_import_path
 from authenticated_client import TestClient
 from sqlalchemy import select, update
 from app.main import app
@@ -11,10 +12,10 @@ def test_version_inference_and_legacy_read(isolated_database, monkeypatch):
     original = (header + '001, 2 ,TRUE,2024-02-29,,日本語\n-001,3,false,2026-01-01,  ,Tiếng Việt\n').encode()
     changed = (header + '001,2.5,true,2026-02-29,,日本語\n-001,3.0,1,2026-01-01,  ,Tiếng Việt\n').encode()
     with TestClient(app) as client:
-        response = client.post('/api/datasets/import', data={'name': 'Inference test'}, files={'file': ('one.csv', original)})
+        response = import_scoped_csv(client, data={'name': 'Inference test'}, files={'file': ('one.csv', original)})
         assert response.status_code == 201
         dataset, first = response.json()['dataset_id'], response.json()['version_id']
-        response = client.post(f'/api/datasets/{dataset}/versions/import', files={'file': ('two.csv', changed)})
+        response = client.post(version_import_path(client, f'/api/datasets/{dataset}/versions/import', {'file': ('two.csv', changed)}), files={'file': ('two.csv', changed)})
         assert response.status_code == 201
         second = response.json()['version_id']
         detail = client.get(f'/api/datasets/{dataset}').json()
@@ -34,7 +35,7 @@ def test_version_inference_and_legacy_read(isolated_database, monkeypatch):
         rows = client.get(f'/api/datasets/{dataset}/versions/{first}/rows').json()['items']
         assert [row['values'] for row in rows] == [['001', ' 2 ', 'TRUE', '2024-02-29', '', '日本語'], ['-001', '3', 'false', '2026-01-01', '  ', 'Tiếng Việt']]
         before = detail
-        assert client.post(f'/api/datasets/{dataset}/versions/import', files={'file': ('bad.csv', b'x\n1')}).status_code == 422
+        assert client.post(version_import_path(client, f'/api/datasets/{dataset}/versions/import', {'file': ('bad.csv', b'x\n1')}), files={'file': ('bad.csv', b'x\n1')}).status_code == 422
         assert client.get(f'/api/datasets/{dataset}').json() == before
         # Simulate a pre-22B version only in this disposable database.
         with isolated_database.begin() as connection:
@@ -57,10 +58,11 @@ def test_inference_precedes_database(isolated_database, monkeypatch):
     def blocked(*args, **kwargs):
         assert calls == ['inference']
         raise RuntimeError('stop before database')
-    monkeypatch.setattr(dataset_import, 'create_engine', blocked)
+    from app.services import quality_rules
+    monkeypatch.setattr(quality_rules, 'create_engine', blocked)
     import pytest
     with pytest.raises(RuntimeError, match='stop before database'):
-        dataset_import.import_dataset(parsed, 'a.csv', {'name': 'test'})
+        dataset_import.import_version(1, parsed, 'a.csv', batch_id=1)
     calls.clear()
     monkeypatch.setattr(dataset_import, 'rule_connection', blocked)
     with pytest.raises(RuntimeError, match='stop before database'):

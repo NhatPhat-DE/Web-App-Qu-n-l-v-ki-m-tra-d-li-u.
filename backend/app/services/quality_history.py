@@ -30,6 +30,8 @@ def find_run(connection, dataset_id, run_id):
                              .where(Dataset.is_deleted.is_(False),QualityRun.id == run_id, DatasetVersion.dataset_id == dataset_id)).mappings().first()
     if row is None:
         raise CatalogNotFound()
+    from app.services.ownership import assert_batch_access
+    assert_batch_access(connection,dataset_id,row['batch_id'])
     return row
 
 
@@ -39,7 +41,8 @@ def list_runs(dataset_id, version_id, page, page_size, batch_id=None):
         if version_id is not None and connection.execute(select(DatasetVersion.id).where(
             DatasetVersion.id == version_id, DatasetVersion.dataset_id == dataset_id)).first() is None:
             raise CatalogNotFound()
-        predicate = [DatasetVersion.dataset_id == dataset_id]
+        from app.services.ownership import visible_batch_ids
+        predicate = [DatasetVersion.dataset_id == dataset_id,DatasetVersion.batch_id.in_(visible_batch_ids())]
         if version_id is not None:
             predicate.append(QualityRun.dataset_version_id == version_id)
         if batch_id is not None:
@@ -61,8 +64,8 @@ def run_detail(dataset_id, run_id):
         result = serialize(find_run(connection, dataset_id, run_id))
         revision = connection.execute(select(DataBatch.rules_revision).where(DataBatch.id == result['batch_id'])).scalar_one()
         result['current_rules_revision'] = revision
-        from app.services.quality_engine import ENGINE_VERSION
-        result['rules_changed'] = result['batch_rules_revision'] != revision or result['engine_version'] != ENGINE_VERSION
+        from app.services.quality_engine import engine_version_for
+        result['rules_changed'] = result['batch_rules_revision'] != revision or result['engine_version'] != engine_version_for(result['rule_snapshot'])
         result['supplier']=(result.get('export_context_snapshot') or {}).get('supplier')
         return {'dataset_id':dataset_id, **result}
 
@@ -129,6 +132,9 @@ def export_report(dataset_id, run_id, *, limits=None):
             'batch_rules_revision': run['batch_rules_revision'], 'schema_snapshot': run['schema_snapshot'],
             'violations': [],
         }
+
+        if (run.get('export_context_snapshot') or {}).get('rule_context'):
+            report['rule_context']=run['export_context_snapshot']['rule_context']
 
         # Bound the Excel path while leaving the existing JSON export unrestricted.
         used = len(json.dumps(report, ensure_ascii=False, default=str, separators=(',', ':')).encode('utf-8')) if limits else 0

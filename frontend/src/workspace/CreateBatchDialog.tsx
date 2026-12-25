@@ -1,3 +1,8 @@
+import {ResponsibleSelect} from './assignment'
+import ReportingPeriodFields from './ReportingPeriodFields'
+import {periodSelection,periodValue} from './reportingPeriod'
+import BatchConflictNotice from './BatchConflictNotice'
+import {BatchScopeError} from '../api/datasets'
 import { useRef, useState } from 'react'
 import { Calendar, Database, FolderPlus, LoaderCircle } from 'lucide-react'
 import { createBatch } from '../api/datasets'
@@ -15,20 +20,23 @@ export default function CreateBatchDialog({
   onClose: () => void
   onCreated: (batchId: number) => void
 }) {
-  const [metadata, setMetadata] = useState({ name: '', period_label: '', description: '' })
+  const [metadata, setMetadata] = useState({ name: '', description: '' })
+  const [period,setPeriod]=useState(periodSelection),[conflict,setConflict]=useState<BatchScopeError|null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [apiError, setApiError] = useState('')
   const [copyTemplate, setCopyTemplate] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [owner,setOwner]=useState('')
   const [store,setStore]=useState('')
   const saveLock = useRef(false)
 
-  const dirty = Object.values(metadata).some(val => val.length > 0) || !copyTemplate || !!store
+  const dirty = Object.values(metadata).some(val => val.length > 0) || !copyTemplate || !!store || !!owner
   const guard = useFormGuard(dirty, saving, onClose)
 
   function validate(): boolean {
     const errors: Record<string, string> = {}
     if(!store)errors.store='Chọn chi nhánh cung cấp.'
+    if(!owner)errors.owner='Chọn Data Owner phụ trách đợt.'
     const trimmedName = metadata.name.trim()
 
     if (!trimmedName) {
@@ -37,9 +45,7 @@ export default function CreateBatchDialog({
       errors.name = 'Tên đợt dữ liệu tối đa 200 ký tự.'
     }
 
-    if (metadata.period_label && metadata.period_label.length > 100) {
-      errors.period_label = 'Kỳ tiếp nhận tối đa 100 ký tự.'
-    }
+    if(!periodValue(period))errors.period='Chọn kỳ báo cáo hợp lệ.'
     if (metadata.description && metadata.description.length > 2000) {
       errors.description = 'Mô tả tối đa 2000 ký tự.'
     }
@@ -55,21 +61,22 @@ export default function CreateBatchDialog({
 
     saveLock.current = true
     setSaving(true)
-    setApiError('')
+    setApiError('');setConflict(null)
 
     try {
       const created = await createBatch(datasetId, {
         store_id:Number(store),
+        assigned_owner_user_id:Number(owner),
         name: metadata.name.trim(),
         copy_template_rules: copyTemplate,
-        period_label: metadata.period_label.trim() || undefined,
+        period_label: periodValue(period),
         description: metadata.description.trim() || undefined,
       })
       guard.markSaved()
       onClose()
       onCreated(created.id)
     } catch (cause) {
-      setApiError(cause instanceof Error ? cause.message : 'Không thể tạo đợt dữ liệu. Vui lòng thử lại.')
+      if(cause instanceof BatchScopeError)setConflict(cause);else setApiError(cause instanceof Error ? cause.message : 'Không thể tạo đợt dữ liệu. Vui lòng thử lại.')
     } finally {
       saveLock.current = false
       setSaving(false)
@@ -84,8 +91,9 @@ export default function CreateBatchDialog({
       busy={saving}
     >
       <form onSubmit={handleSubmit} className="form-stack">
+        {conflict&&<BatchConflictNotice error={conflict} cancel={guard.close} open={()=>{guard.markSaved();onClose();if(conflict.existingBatch)onCreated(conflict.existingBatch.batch_id)}}/>}
         {apiError && <Notice kind="error">{apiError}</Notice>}
-        <SupplierFields value={store} change={setStore} disabled={saving}/>
+        <SupplierFields value={store} change={setStore} disabled={saving}/><ResponsibleSelect required value={owner} change={setOwner}/>
 
         <Field
           label="Tên đợt dữ liệu"
@@ -106,22 +114,7 @@ export default function CreateBatchDialog({
           />
         </Field>
 
-        <Field
-          label="Kỳ tiếp nhận"
-          error={fieldErrors.period_label}
-          hint="Thời gian hoặc kỳ áp dụng, ví dụ: 10/2026, Q4/2026, Tuần 42 (tối đa 100 ký tự)"
-        >
-          <input
-            maxLength={100}
-            value={metadata.period_label}
-            onChange={e => {
-              setMetadata({ ...metadata, period_label: e.target.value })
-              if (fieldErrors.period_label) setFieldErrors({ ...fieldErrors, period_label: '' })
-            }}
-            placeholder="Ví dụ: 10/2026"
-          />
-        </Field>
-
+        <ReportingPeriodFields value={period} change={setPeriod} disabled={saving}/>
         <Field
           label="Mô tả đợt dữ liệu"
           error={fieldErrors.description}

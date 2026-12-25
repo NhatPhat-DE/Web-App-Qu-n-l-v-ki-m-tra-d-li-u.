@@ -1,3 +1,4 @@
+from governed_fixtures import import_scoped_csv
 from nv01_fixtures import batch_rule_path
 from datetime import datetime
 from authenticated_client import TestClient
@@ -53,7 +54,7 @@ def test_invalid_input_and_ownership(original):
         assert client.patch(batch_rule_path(client, url),json={'name':'rename'}).status_code==409
         for body in [{},{'position':2},{'dataset_id':999},{'inferred_types':[]},{'description':123}]:
             assert client.patch(batch_rule_path(client, url),json=body).status_code==422
-        other=client.post(batch_rule_path(client, '/api/datasets/import'),data={'name':'other'},files={'file':('a.csv',b'a\n1')}).json()['dataset_id']
+        other=import_scoped_csv(client, data={'name':'other'}, files={'file':('a.csv',b'a\n1')}).json()['dataset_id']
         assert client.patch(batch_rule_path(client, f'/api/datasets/{other}/columns/{column}'),json={'description':'x'}).status_code==404
         assert client.patch(batch_rule_path(client, base+'/columns/999999'),json={'description':'x'}).status_code==404
         assert client.patch(batch_rule_path(client, '/api/datasets/999999'),json={'name':'x'}).status_code==404

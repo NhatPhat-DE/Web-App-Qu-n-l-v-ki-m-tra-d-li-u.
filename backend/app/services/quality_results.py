@@ -4,7 +4,7 @@ from decimal import Decimal, ROUND_HALF_UP, localcontext
 from sqlalchemy import select, insert, update, func
 from app.models import QualityRun, QualityViolation, DatasetVersion, DatasetRow
 from app.services.quality_rules import rule_connection, dataset_header, validate
-from app.services.quality_engine import ENGINE_VERSION
+from app.services.quality_engine import ENGINE_VERSION,engine_version_for
 
 
 class ResultValidationError(ValueError):
@@ -24,7 +24,7 @@ def complete_run(run_id: int, result: dict) -> dict:
         run = connection.execute(select(QualityRun).where(QualityRun.id == run_id).with_for_update()).mappings().first()
         if run is None or run["status"] != "running":
             raise ResultValidationError("Chỉ được hoàn tất một lần chạy đang running.")
-        if run["engine_version"] != ENGINE_VERSION:
+        if run["engine_version"] != engine_version_for(run["rule_snapshot"]):
             raise ResultValidationError("Phiên bản engine không được hỗ trợ.")
         version = connection.execute(select(DatasetVersion).where(DatasetVersion.id == run["dataset_version_id"])).mappings().one()
         header = dataset_header(connection, version["dataset_id"])
@@ -53,6 +53,7 @@ def complete_run(run_id: int, result: dict) -> dict:
         entries = []
         allowed = {"pattern": {"PATTERN_MISMATCH"}, "allowed_values": {"ALLOWED_VALUE_NOT_IN_SET"}, "required": {"REQUIRED_MISSING"}, "unique": {"UNIQUE_DUPLICATE"},
                    "numeric_range": {"NUMERIC_INVALID", "NUMERIC_OUT_OF_RANGE"},
+                   "date_in_period": {"DATE_FORMAT_MISMATCH", "DATE_VALUE_INVALID", "DATE_OUTSIDE_REPORTING_PERIOD"},
                    "date_format": {"DATE_FORMAT_MISMATCH", "DATE_VALUE_INVALID", "DATE_OUT_OF_RANGE"}}
         row_cache = {}
         for error in errors:
