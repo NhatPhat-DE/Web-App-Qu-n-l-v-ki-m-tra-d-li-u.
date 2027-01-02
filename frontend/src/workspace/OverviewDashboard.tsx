@@ -378,7 +378,7 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
           value: number(workItems.length),
           tone: 'amber',
           icon: <Layers size={18} />,
-          caption: `Trong ${number(filteredItems.length)} đợt thuộc phạm vi đang xem`,
+          caption: `Trong ${number(filteredItems.length)} đợt đang xem`,
         },
       ]
     : []
@@ -458,7 +458,7 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
                       type="search"
                       value={query}
                       onChange={e => setQuery(e.target.value)}
-                      placeholder="Tìm tên đợt, bộ dữ liệu, chi nhánh…"
+                      placeholder="Đợt, dữ liệu, chi nhánh…"
                     />
                   </div>
                 </Field>

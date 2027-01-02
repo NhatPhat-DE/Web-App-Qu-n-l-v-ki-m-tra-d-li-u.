@@ -695,7 +695,7 @@ function RecordDrawer({ dataset, run, row, violationId, focus, minimal, userRole
   const activeRule = activeViolation ? run.rule_snapshot.find(r => r.id === activeViolation.rule_id_snapshot) : undefined
   return <aside className="panel mvp-violation-drawer" aria-label={`Bản ghi ${row}`}>
     <div className="mvp-drawer-header">
-      <Button tone="ghost" className="mvp-drawer-back" onClick={close}><ArrowLeft size={16} />← Quay lại danh sách</Button>
+      <Button tone="ghost" className="mvp-drawer-back" onClick={close}><ArrowLeft size={16} />Quay lại danh sách</Button>
       <div className="mvp-drawer-title">
         <h2>Bản ghi {row}</h2>
         <p>{runLabel(run)} · Phiên bản v{run.version_number}. Dữ liệu gốc được giữ nguyên.</p>

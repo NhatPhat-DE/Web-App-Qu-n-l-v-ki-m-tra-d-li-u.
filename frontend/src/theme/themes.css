@@ -66,7 +66,7 @@
   --info-border: #bfdbfe;
   --dg-nav: #0f172a;
   --dg-nav-text: #cbd5e1;
-  --dg-nav-muted: #94a3b8;
+  --dg-nav-muted: #adbed2;
   --dg-nav-active: #173c3d;
   --brand-mark: #2dd4bf;
   color-scheme: light;
@@ -209,7 +209,7 @@ html[data-theme] .theme-switcher.theme-picker { z-index: 90; }
 html[data-theme] .theme-trigger {
   display: inline-flex; align-items: center; gap: 8px; min-height: 34px;
   padding: 7px 10px; border: 1px solid var(--border-default); border-radius: 8px;
-  background: var(--bg-surface); color: var(--text-secondary); font-size: 12px;
+  background: var(--bg-surface); color: var(--text-secondary); font-size: var(--dg-meta);
   box-shadow: var(--shadow-sm);
 }
 html[data-theme] .dg-shell .dg-topbar .theme-trigger > span { display: inline; }
@@ -349,8 +349,11 @@ html[data-theme="galaxy"] .dg-shell .dg-topbar { background: #19183df5; }
 html[data-theme="galaxy"] .dg-sidebar { background: linear-gradient(170deg, #1c123b, #100d2b 45%); border-right: 1px solid var(--border-default); }
 html[data-theme="galaxy"] .auth-shell .auth-story { background: radial-gradient(ellipse at 10% 20%, #7c3aed30, transparent 65%), radial-gradient(ellipse at 90% 70%, #06b6d420, transparent 60%), #100d2b; }
 html[data-theme="galaxy"] .dg-shell .dg-nav-link.is-active { background: linear-gradient(110deg, #7c3aed38, #22d3ee12); }
+html[data-theme="galaxy"] .dg-shell .mvp-branch-rate.is-neutral { color: var(--text-secondary); }
+html[data-theme="galaxy"] .dg-shell .mvp-branch-rate.is-good { color: var(--success); }
+html[data-theme="galaxy"] .dg-shell .mvp-branch-rate.is-warn { color: var(--warning); }
+html[data-theme="galaxy"] .dg-shell .mvp-branch-rate.is-bad { color: var(--danger); }
 html[data-theme="galaxy"] .dg-shell .mvp-kpi-card { background: #19183df5; border-color: #514276; box-shadow: 0 4px 20px #4c1d9514; }
-html[data-theme="galaxy"] .dg-shell .mvp-kpi-card:hover { border-color: #9274c6; box-shadow: 0 5px 24px #7c3aed1a; }
 html[data-theme="galaxy"] .dg-shell .mvp-kpi-icon-teal { color: var(--accent); background: linear-gradient(135deg, #22d3ee1f, #a78bfa1f); }
 html[data-theme="galaxy"] .dg-shell .mvp-kpi-icon-blue { color: var(--primary); background: linear-gradient(135deg, #a78bfa2a, #22d3ee15); }
 html[data-theme="galaxy"] .dg-shell .mvp-kpi-icon-danger { color: var(--danger); background: linear-gradient(135deg, #fb718525, #f472b619); }

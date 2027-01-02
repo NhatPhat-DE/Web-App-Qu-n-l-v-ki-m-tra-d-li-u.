@@ -1,0 +1,62 @@
+/* The ornament receives only the free height left by navigation and account. */
+.dg-flow-space {
+  flex: 1 1 0;
+  min-height: 0;
+  container: sidebar-space / size;
+  display: grid;
+  place-items: center;
+}
+.dg-flow {
+  --flow-track: color-mix(in srgb, var(--brand-mark) 22%, var(--dg-nav-muted) 22%);
+  color: var(--brand-mark);
+  display: none;
+  width: min(208px, 100%, 130cqh);
+  position: relative;
+}
+.dg-flow > svg { display: block; width: 100%; pointer-events: none }
+.dg-flow button {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  border-radius: 50%;
+  color: var(--dg-nav-muted);
+  cursor: pointer;
+}
+.dg-flow button:is(:hover,:focus-visible) { color: var(--brand-mark); background: var(--dg-nav-active) }
+@container sidebar-space (min-height: 106px) and (min-width: 158px) {
+  .dg-flow { display: block }
+}
+@media (min-width: 761px) {
+  .dg-collapsed .dg-flow-space { display: none }
+}
+@media (max-width: 760px) {
+  .dg-flow-space { display: none }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dg-flow-packets path {
+    stroke-dasharray: 1 110;
+    animation: dg-packet 10s linear infinite;
+  }
+  .dg-flow-packets path:nth-child(2) { animation-delay: -3.33s }
+  .dg-flow-packets path:nth-child(3) { animation-delay: -6.66s }
+  .dg-flow-halo { animation: dg-halo 3.333s ease-in-out infinite }
+  .dg-flow[data-paused="true"] :is(.dg-flow-packets path, .dg-flow-halo) { animation-play-state: paused }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-flow button, .dg-flow-packets { display: none }
+}
+@keyframes dg-packet {
+  0% { stroke-dashoffset: 0; opacity: 0 }
+  12%, 48% { opacity: 1 }
+  80%, 100% { stroke-dashoffset: -100; opacity: 0 }
+}
+@keyframes dg-halo {
+  0%, 100% { opacity: .55 }
+  50% { opacity: 1 }
+}

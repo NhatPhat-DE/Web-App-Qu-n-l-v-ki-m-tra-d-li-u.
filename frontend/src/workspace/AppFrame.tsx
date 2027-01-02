@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { Building2, ChevronRight, Database, History, LayoutDashboard, ListChecks, LogOut, Menu, PanelLeftClose, PanelLeftOpen, TableProperties, Users, X } from 'lucide-react'
 import type { AuthUser } from '../api/auth'
 import Brand from './Brand'
+import SidebarDataFlow from './SidebarDataFlow'
 import { ThemeSwitcher } from './ThemeSwitcher'
 import { Button, confirmLeave } from './ui'
 
@@ -38,7 +39,7 @@ export default function AppFrame({ user, logoutBusy, onLogout, section, dataset,
     sidebar?.addEventListener('keydown', trap)
     return () => { document.body.style.overflow = overflow; sidebar?.removeEventListener('keydown', trap); previous?.focus() }
   }, [open])
-  const nav = (href: string, label: string, Icon: typeof Database, active: boolean) => <a href={href} className={'dg-nav-link' + (active ? ' is-active' : '')} aria-current={active ? 'page' : undefined} title={collapsed ? label : undefined}><Icon size={19} aria-hidden="true" /><span>{label}</span>{active && <span className="dg-nav-active-dot" />}</a>
+  const nav = (href: string, label: string, Icon: typeof Database, active: boolean) => <a href={href} className={'dg-nav-link' + (active ? ' is-active' : '')} aria-current={active ? 'page' : undefined} aria-label={label} title={collapsed ? label : undefined}><Icon size={19} aria-hidden="true" /><span>{label}</span>{active && <span className="dg-nav-active-dot" />}</a>
   function toggle() { setCollapsed(v => { try { localStorage.setItem('dataguard-sidebar', v ? 'expanded' : 'collapsed') } catch { /* Keep the session preference. */ } return !v }) }
   return <div className={`workspace-app demo-shell mvp-shell dg-shell ${collapsed ? 'dg-collapsed' : ''}`}>
     <a className="dg-skip" href="#main" onClick={e => { e.preventDefault(); const main = document.getElementById('main'); main?.focus(); main?.scrollIntoView({ block: 'start' }) }}>Chuyển đến nội dung</a>
@@ -61,9 +62,10 @@ export default function AppFrame({ user, logoutBusy, onLogout, section, dataset,
           {nav('#/settings/audit', 'Nhật ký hoạt động', History, hash.includes('/settings/audit'))}
         </>}
       </nav>
+      <SidebarDataFlow />
       <div className="dg-sidebar-bottom">
         <div className="dg-sidebar-caption"><span className="dg-caption-line" />Dữ liệu rõ ràng.<br />Quyết định vững vàng.</div>
-        <div className="dg-user"><span className="dg-avatar" aria-hidden="true">{(user.username?.[0] ?? 'U').toUpperCase()}</span><span className="dg-user-info"><strong title={user.username}>{user.username}</strong><small>{roleLabel(user.role)}</small></span><Button tone="ghost" aria-label="Đăng xuất" title="Đăng xuất" disabled={logoutBusy} onClick={async () => { if (await confirmLeave()) onLogout() }}><LogOut size={17} /></Button></div>
+        <div className="dg-user"><span className="dg-avatar" aria-hidden="true">{(user.username?.[0] ?? 'U').toUpperCase()}</span><span className="dg-user-info"><strong title={user.username} tabIndex={0}>{user.username}</strong><small>{roleLabel(user.role)}</small></span><Button tone="ghost" aria-label="Đăng xuất" title="Đăng xuất" disabled={logoutBusy} onClick={async () => { if (await confirmLeave()) onLogout() }}><LogOut size={17} /></Button></div>
       </div>
     </aside>
     <div className="workspace-main dg-main" inert={open || undefined}>
