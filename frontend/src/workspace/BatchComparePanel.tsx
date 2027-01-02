@@ -71,16 +71,12 @@ export default function BatchComparePanel({
   dataset,
   batchId,
   onOpenRun,
-  onGoIntake,
-  hasFile = true,
-  hasRules = true,
+  nextStep,
 }: {
   dataset: CatalogEntry
   batchId: number
   onOpenRun?: (runId: number) => void
-  onGoIntake?: () => void
-  hasFile?: boolean
-  hasRules?: boolean
+  nextStep?: { label: string; open: () => void }
 }) {
   const runs = useLoad(
     signal => allPages<RunSummary>(`/api/datasets/${dataset.id}/runs?batch_id=${batchId}`, signal),
@@ -201,17 +197,13 @@ export default function BatchComparePanel({
 
         <LoadState loading={runs.loading} error={runs.error} retry={runs.reload} />
 
-        {!runs.loading && completed.length < 2 ? (
+        {!runs.loading && !runs.error && completed.length < 2 ? (
           <div className="mvp-compare-empty-state">
             <p className="helper-text">
               <strong>Cần ít nhất 2 lần kiểm tra hoàn tất để so sánh.</strong>{' '}
               Hiện đợt này có {number(completed.length)} lần kiểm tra hoàn tất.
             </p>
-            {onGoIntake && (
-              <Button tone="primary" onClick={onGoIntake}>
-                {!hasFile ? 'Nộp tệp CSV đầu tiên' : !hasRules ? 'Mở đợt thiết lập quy tắc' : 'Nộp bản sửa hoặc chạy thêm lần kiểm tra'}
-              </Button>
-            )}
+            {nextStep && <Button tone="primary" onClick={nextStep.open}>{nextStep.label}</Button>}
           </div>
         ) : (
           <>
