@@ -24,8 +24,10 @@ export default function UploadDialog({
   next,
   minimal=false,
   canManageDictionary=false,
+  canRun=false,
 }: {
   canManageDictionary?:boolean
+  canRun?:boolean
   minimal?:boolean
   dataset?: CatalogEntry
   batch?: DataBatchItem | null
@@ -173,9 +175,14 @@ export default function UploadDialog({
         })}
       </div>
       <div><div className="section-label"><h3>Xem trước dữ liệu</h3><span>Tối đa 10 bản ghi đầu</span></div><div className="table-scroll"><table><thead><tr><th>Bản ghi</th>{preview.header.map(name => <th key={name}>{name}</th>)}</tr></thead><tbody>{preview.rows.map((row, index) => <tr key={index}><td>{index + 1}</td>{row.map((value, cell) => <td key={cell}><CellValue value={value} /></td>)}</tr>)}</tbody></table></div></div>
-      <Notice>Đây là kiểm tra cấu trúc file. Sau khi lưu, hãy thiết lập quy tắc và chạy kiểm tra để phát hiện lỗi nội dung.</Notice>
+      <Notice>Đây là kiểm tra cấu trúc file. Sau khi lưu, hãy chạy kiểm tra theo quy tắc đang bật của đợt để phát hiện lỗi nội dung.</Notice>
       <div className="dialog-footer"><Button disabled={saving} onClick={() => setStep(1)}><ArrowLeft size={16} />Quay lại</Button><Button tone="primary" disabled={mismatch || saving || (!!dataset && !targetBatch)} onClick={() => void save()}>{saving ? <LoaderCircle className="spin" size={17} /> : <Check size={17} />}{saving ? 'Đang lưu phiên bản…' : 'Xác nhận lưu phiên bản'}</Button></div>
     </div>}
-    {step === 3 && result && <div className="upload-success"><div><CheckCircle2 size={42} /></div><h3>Đã lưu phiên bản v{result.version}</h3><p>{number(result.rowCount)} bản ghi đã sẵn sàng. Bước tiếp theo là thiết lập quy tắc hoặc chạy kiểm tra.</p><div className="button-row"><Button onClick={() => { onClose(); next(result.id, 'rules', result.batchId, result.versionId) }}>Thiết lập quy tắc</Button><Button tone="primary" onClick={() => { onClose(); next(result.id, 'run', result.batchId, result.versionId) }}>Chạy kiểm tra <ArrowRight size={16} /></Button></div></div>}
+    {step === 3 && result && <div className="upload-success"><div><CheckCircle2 size={42} /></div><h3>Đã lưu phiên bản v{result.version}</h3><p>{number(result.rowCount)} bản ghi đã lưu. {canRun ? 'Chạy kiểm tra để xem kết quả của phiên bản này.' : canManageDictionary ? 'Kiểm tra quy tắc đang bật trước khi chạy.' : 'Khi đợt có quy tắc đang bật, bạn có thể chạy kiểm tra từ tab Phiên bản.'}</p>
+      <div className="button-row">
+        {canManageDictionary && <Button onClick={() => { onClose(); next(result.id, 'rules', result.batchId, result.versionId) }}>Thiết lập quy tắc</Button>}
+        {!canManageDictionary && <Button onClick={() => { onClose(); next(result.id, 'intake', result.batchId) }}>Xem phiên bản</Button>}
+        {canRun && <Button tone="primary" onClick={() => { onClose(); next(result.id, 'run', result.batchId, result.versionId) }}>Chạy kiểm tra <ArrowRight size={16} /></Button>}
+      </div></div>}
   </Dialog>
 }

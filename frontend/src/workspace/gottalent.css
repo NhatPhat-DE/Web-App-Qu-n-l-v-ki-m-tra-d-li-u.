@@ -54,3 +54,83 @@ body{margin:0;line-height:1.5}*{box-sizing:border-box}button,input,select,textar
 .dg-shell .mvp-fields-table{table-layout:auto;min-width:1150px}.dg-shell .mvp-fields-table th:first-child,.dg-shell .mvp-fields-table td:first-child{width:65px}.dg-shell .mvp-fields-table td:last-child .button{white-space:nowrap;min-width:110px}
 
 .dg-shell .t04-manage-fields th:last-child,.dg-shell .t04-manage-fields td:last-child{position:sticky;right:0;background:var(--surface);z-index:1;box-shadow:-1px 0 0 var(--border-default)}
+
+
+/* Dataset and batch workspaces */
+.dg-shell .dg-trend summary {
+  display:flex; gap:9px; align-items:center; padding:13px 18px;
+  font-weight:550; font-size:13px; cursor:pointer; color:var(--text-primary);
+}
+.dg-shell .dg-trend summary svg {color:var(--primary)}
+.dg-shell .dg-trend summary::after {
+  content:''; margin-left:auto; width:7px; height:7px; flex:none;
+  border:solid var(--text-muted); border-width:0 1.5px 1.5px 0; transform:rotate(45deg);
+}
+.dg-shell .dg-trend[open] summary::after {transform:rotate(225deg)}
+.dg-shell .dg-trend .mvp-trend-card {padding:0 18px 16px}
+.dg-shell .mvp-handling-status-line {display:grid;gap:4px}
+.dg-shell .mvp-result-donut-center {font-size:13px;font-variant-numeric:tabular-nums}
+.dg-shell .mvp-batch-strip {padding:15px 20px;gap:12px}
+.dg-shell .mvp-strip-items {gap:10px 26px;padding-top:12px}
+.dg-shell .dg-batch-tools {justify-content:flex-end;gap:8px}
+.dg-shell .dg-batch-tools .button {min-height:32px;padding:6px 11px}
+.dg-shell .mvp-batches-table td small {display:block;margin-top:4px;color:var(--text-muted);font-size:12px}
+@media(min-width:901px) {
+  .dg-shell .mvp-context-summary {padding:14px 18px;gap:12px 18px}
+  .dg-shell .mvp-context-summary .mvp-context-item small {font-size:11px;letter-spacing:.025em}
+  .dg-shell .mvp-context-summary .button {padding:6px 10px;min-height:32px}
+  .dg-shell .mvp-batches-table {table-layout:fixed;min-width:850px;width:100%}
+  .dg-shell .mvp-batches-table :is(td,th) {white-space:normal;min-width:0;padding:12px 10px;overflow-wrap:anywhere}
+  .dg-shell .mvp-batches-table :is(td,th):first-child {width:21%;padding-left:16px}
+  .dg-shell .mvp-batches-table th:nth-child(2) {width:15%}
+  .dg-shell .mvp-batches-table th:nth-child(3) {width:16%}
+  .dg-shell .mvp-batches-table th:nth-child(4) {width:12%}
+  .dg-shell .mvp-batches-table th:nth-child(5) {width:11%}
+  .dg-shell .mvp-batches-table th:nth-child(6) {width:13%}
+  .dg-shell .mvp-batches-table .button,.dg-shell .mvp-batches-table .mvp-status-pill {white-space:normal;padding:6px 9px}
+  .dg-shell .mvp-batches-table .mvp-error-count {font-variant-numeric:tabular-nums}
+  .dg-shell .mvp-result-compact-bar {padding:14px 18px}
+  .dg-shell .mvp-result-summary-layout {gap:12px 18px}
+  .dg-shell .mvp-result-kpi-grid {padding-top:12px}
+  .dg-shell .mvp-result-kpi-item {gap:3px}
+  .dg-shell .mvp-result-kpi-item strong {font-size:24px}
+  .dg-shell .mvp-results-minimal {gap:12px}
+  .dg-shell .dg-rule-breakdown {padding:12px 18px}
+  .dg-shell .mvp-results-action-bar {padding:10px 16px}
+}
+
+@media(min-width:1280px) {
+  .dg-shell .mvp-result-summary-layout {
+    grid-template-columns:minmax(328px,1fr) minmax(434px,1.35fr) auto;
+    align-items:center;
+  }
+  .dg-shell .mvp-result-kpi-grid {
+    grid-area:1 / 2; padding:0 0 0 16px; gap:8px;
+    border-top:0; border-left:1px solid var(--border-subtle);
+  }
+  .dg-shell .mvp-result-export-col {grid-column:3}
+  .dg-shell .mvp-result-compact-bar > .notice {margin:0}
+  .dg-shell .dg-rule-breakdown {display:flex;align-items:center;gap:24px}
+  .dg-shell .dg-breakdown-heading {margin:0;display:grid;gap:2px}
+  .dg-shell .dg-breakdown-rules {flex:1;min-width:0}
+}
+
+@media(min-width:901px) and (max-width:1279px) {
+  .dg-shell .mvp-batches-table {min-width:790px}
+  .dg-shell .dg-overview-work {table-layout:fixed;width:100%;min-width:790px}
+  .dg-shell .dg-overview-work th:first-child {width:22%}
+  .dg-shell .dg-overview-work th:nth-child(2) {width:15%}
+  .dg-shell .dg-overview-work th:nth-child(3) {width:10%}
+  .dg-shell .dg-overview-work th:nth-child(4) {width:11%}
+  .dg-shell .dg-overview-work th:nth-child(5) {width:15%}
+  .dg-shell .dg-overview-work th:nth-child(6) {width:12%}
+  .dg-shell .mvp-work-table.dg-overview-work :is(th,td,td:first-child,td:nth-child(2),td time),
+  .dg-shell .mvp-batches-table :is(td,th) {
+    min-width:0;padding-inline:7px;white-space:normal;overflow-wrap:anywhere;
+  }
+  .dg-shell .dg-overview-work :is(.button,.mvp-status-pill),
+  .dg-shell .mvp-batches-table :is(.button,.mvp-status-pill) {
+    white-space:normal;padding:6px;max-width:100%;overflow-wrap:anywhere;
+  }
+  .dg-shell .mvp-work-table.dg-overview-work td time {padding:0}
+}

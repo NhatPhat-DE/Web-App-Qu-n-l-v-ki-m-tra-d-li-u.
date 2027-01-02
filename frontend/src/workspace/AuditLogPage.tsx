@@ -22,7 +22,17 @@ interface AuditPage {
   object_types: string[]
 }
 
+const actionLabels: Record<string, string> = {
+  CREATE: 'Tạo mới', UPDATE: 'Cập nhật', DELETE: 'Xóa',
+  STATUS_CHANGE: 'Đổi trạng thái xử lý',
+  ASSIGN_OWNER: 'Phân công người phụ trách báo cáo',
+  TRANSFER_STEWARD: 'Chuyển giao Data Steward',
+}
+
 const objectTypeLabels: Record<string, string> = {
+  data_issues: 'Hồ sơ lỗi',
+  dataset_columns: 'Trường dữ liệu',
+  quality_rules: 'Quy tắc kiểm tra',
   dataset: 'Bộ dữ liệu',
   datasets: 'Bộ dữ liệu',
   dataset_column: 'Trường dữ liệu',
@@ -127,7 +137,7 @@ export default function AuditLogPage() {
               <option value="">Tất cả hành động</option>
               {(list.data?.actions ?? []).map(a => (
                 <option key={a} value={a}>
-                  {a}
+                  {actionLabels[a] ? `${actionLabels[a]} (${a})` : a}
                 </option>
               ))}
             </select>
@@ -143,7 +153,7 @@ export default function AuditLogPage() {
               <option value="">Tất cả đối tượng</option>
               {(list.data?.object_types ?? []).map(t => (
                 <option key={t} value={t}>
-                  {objectTypeLabels[t] ?? t}
+                  {objectTypeLabels[t] ? `${objectTypeLabels[t]} (${t})` : t}
                 </option>
               ))}
             </select>
@@ -182,9 +192,9 @@ export default function AuditLogPage() {
                           <strong>{item.username ?? (item.user_id ? `User #${item.user_id}` : 'Hệ thống')}</strong>
                         </td>
                         <td>
-                          <Badge tone={actionTone(item.action)}>{item.action==='ASSIGN_OWNER'?'Phân công người phụ trách báo cáo':item.action==='TRANSFER_STEWARD'?'Chuyển giao Data Steward':item.action}</Badge>
+                          <Badge tone={actionTone(item.action)}><span title={item.action}>{actionLabels[item.action] ?? item.action}</span></Badge>
                         </td>
-                        <td>{objectTypeLabels[item.object_type] ?? item.object_type}</td>
+                        <td><span title={item.object_type}>{objectTypeLabels[item.object_type] ?? item.object_type}</span></td>
                         <td>
                           <code>#{item.object_id}</code>
                         </td>

@@ -63,7 +63,12 @@ function updatedAt(item: OverviewMetric) {
     .sort((a, b) => Date.parse(b) - Date.parse(a))[0]
 }
 
-function nextActionLabel(i: OverviewMetric) {
+function nextActionLabel(i: OverviewMetric, manage: boolean) {
+  if (!manage) {
+    if (!i.current_version) return 'Xem đợt'
+    if (!i.active_rule_count) return 'Xem quy tắc'
+    if (!i.run || i.rules_changed || i.status === 'FAILED') return 'Xem phiên bản'
+  }
   if (!i.current_version) return 'Nộp CSV'
   if (!i.active_rule_count) return 'Cấu hình quy tắc'
   if (!i.run || i.rules_changed || i.status === 'FAILED') return 'Kiểm tra bản hiện hành'
@@ -75,6 +80,7 @@ function nextActionLabel(i: OverviewMetric) {
 function nextActionTab(i: OverviewMetric) {
   if (!i.current_version) return 'intake'
   if (!i.active_rule_count) return 'rules'
+  if (!i.run || i.rules_changed || i.status === 'FAILED') return 'intake'
   return 'results'
 }
 
@@ -83,10 +89,6 @@ function cleanRateOf(item: OverviewMetric): number | null {
     return null
   }
   return Math.max(0, Math.min(100, ((item.run.total_rows - item.run.error_row_count) / item.run.total_rows) * 100))
-}
-
-function formatPct(value: number) {
-  return `${value.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`
 }
 
 const statusGroupLabels: Record<Exclude<StatusGroup, ''>, string> = {
@@ -230,7 +232,7 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
         totalViolations,
         violationRateText: d.violation_rate === null ? 'Chưa có' : percent(d.violation_rate),
         errorRateText: d.violation_rate === null ? '0%' : percent(d.violation_rate),
-        cleanRateText: totalRows > 0 ? formatPct(100 - rawErrorRate) : '100%',
+        cleanRateText: totalRows > 0 ? percent(100 - rawErrorRate) : '100%',
         rawErrorRate,
       }
     }
@@ -247,7 +249,7 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
       }
     }
     const rawErrorRate = totalRows > 0 ? (violatedRows / totalRows) * 100 : 0
-    const rateStr = totalRows > 0 ? formatPct(rawErrorRate) : 'Chưa có'
+    const rateStr = totalRows > 0 ? percent(rawErrorRate) : 'Chưa có'
     return {
       totalBatches: filteredItems.length,
       assessedBatches,
@@ -256,7 +258,7 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
       totalViolations,
       violationRateText: rateStr,
       errorRateText: totalRows > 0 ? rateStr : '0%',
-      cleanRateText: totalRows > 0 ? formatPct(100 - rawErrorRate) : '100%',
+      cleanRateText: totalRows > 0 ? percent(100 - rawErrorRate) : '100%',
       rawErrorRate,
     }
   }, [d, filteredItems, hasFilters])
@@ -415,7 +417,7 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
             <section className="panel panel-pad">
               <h2>Chưa có dữ liệu nghiệp vụ trong phạm vi đang xem</h2>
               <p className="helper-text">
-                Hiện có {number(testProbe.data!.items.length)} đợt dữ liệu thử (TEST) trên hệ thống. Bạn có thể chuyển sang xem dữ liệu thử hoặc tạo bộ dữ liệu nghiệp vụ mới.
+                Hiện có {number(testProbe.data!.items.length)} đợt dữ liệu thử (TEST) trên hệ thống. Bạn có thể chuyển sang xem dữ liệu thử{manage ? ' hoặc tạo bộ dữ liệu nghiệp vụ mới' : ''}.
               </p>
               <div className="button-row">
                 <Button tone="primary" onClick={() => setDataScope('TEST')}>
@@ -430,13 +432,13 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
             </section>
           ) : (
             <section className="panel panel-pad">
-              <h2>Bắt đầu với tệp CSV từ chi nhánh</h2>
+              {manage ? <><h2>Bắt đầu với tệp CSV từ chi nhánh</h2>
               <ol>
                 <li>Thêm chi nhánh cung cấp dữ liệu.</li>
                 <li>Tạo bộ dữ liệu, tạo đợt với tên và chi nhánh.</li>
-                <li>Nộp tệp CSV, cấu hình quy tắc rồi chạy kiểm tra.</li>
+                <li>Thiết lập từ điển, nộp tệp CSV và kiểm tra theo quy tắc của đợt.</li>
                 <li>Xuất lỗi để sửa bên ngoài và nộp phiên bản mới vào cùng đợt.</li>
-              </ol>
+              </ol></> : <h2>Chưa có đợt dữ liệu trong phạm vi đang xem</h2>}
               {manage && (
                 <a className="button button-secondary" href="#/settings/branches">
                   Thêm chi nhánh
@@ -674,7 +676,7 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
                           <div className="mvp-branch-card-top">
                             <strong className="mvp-branch-name" title={b.name}>{b.name}</strong>
                             <span className={`mvp-branch-rate ${cleanPct === null ? 'is-neutral' : cleanPct >= 95 ? 'is-good' : cleanPct >= 80 ? 'is-warn' : 'is-bad'}`}>
-                              {cleanPct === null ? 'Chưa đo' : `${formatPct(cleanPct)} hợp lệ`}
+                              {cleanPct === null ? 'Chưa đo' : `${percent(cleanPct)} hợp lệ`}
                             </span>
                           </div>
                           <div className="mvp-branch-bar" aria-hidden="true">
@@ -753,7 +755,7 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
                 )
               ) : (
                 <div className="table-scroll">
-                  <table className="mvp-work-table">
+                  <table className="mvp-work-table dg-overview-work">
                     <thead>
                       <tr>
                         <th>Bộ dữ liệu / Đợt</th>
@@ -787,7 +789,7 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
                                 <span
                                   className={`mvp-clean-rate ${cleanRate >= 95 ? 'is-good' : cleanRate >= 80 ? 'is-warn' : 'is-bad'}`}
                                 >
-                                  {formatPct(cleanRate)}
+                                  {percent(cleanRate)}
                                 </span>
                               )}
                             </td>
@@ -801,7 +803,7 @@ export default function OverviewDashboard({ create, manage }: { create: () => vo
                             </td>
                             <td data-label="Tiếp theo">
                               <a className="button button-secondary" href={batchHref(i.dataset_id, i.batch_id, nextActionTab(i))}>
-                                {nextActionLabel(i)} <ArrowUpRight size={14} aria-hidden="true" />
+                                {nextActionLabel(i, manage)} <ArrowUpRight size={14} aria-hidden="true" />
                               </a>
                             </td>
                           </tr>

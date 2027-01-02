@@ -6,7 +6,9 @@ import { IssueDialog, issueLabels } from './IssueWorkflow'
 import type { Workflow } from './IssueWorkflow'
 import { runWorkflowMessage } from './demoUxState'
 import CellValue from './CellValue'
-import {runLabel} from './presentation'
+import {percent, runLabel} from './presentation'
+import { handlingSnapshot, incompleteHistory, previousRuns } from './handlingState'
+import PreviousPending from './PreviousPending'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Download, Eye, FileSpreadsheet, RefreshCw, X } from 'lucide-react'
 import { fetchQualitySummary, fetchReport } from '../api/runs'
@@ -21,8 +23,20 @@ import { Badge, Button, Empty, Field, LoadState, Notice, Pager, download, number
 
 type DrawerFocus = 'detail' | 'history' | ReasonAction
 
-export default function ViolationList({ dataset, run, userRole, userId, assignedOwnerId, minimal=false, currentVersionNumber, batchRuns=[], initialHandlingFilter='', onSelectRun, onViewLatest }: { dataset: CatalogEntry; run: RunDetail;userRole?:string;userId?:number;assignedOwnerId?:number|null;minimal?:boolean;currentVersionNumber?:number;batchRuns?:RunSummary[];initialHandlingFilter?:string;onSelectRun?:(runId:number, handlingStatus?:string)=>void;onViewLatest?:()=>void }) {
-  const handling=useLoad(signal=>minimal?request<{items:Handling[]}>(`/api/datasets/${dataset.id}/runs/${run.run_id}/handling`,signal):Promise.resolve({items:[] as Handling[]}),[dataset.id,run.run_id,minimal])
+export default function ViolationList({ dataset, run, userRole, userId, assignedOwnerId, minimal=false, currentVersionNumber, batchRuns=[], initialHandlingFilter='', onSelectRun, onViewLatest, onReloadRuns }: { dataset: CatalogEntry; run: RunDetail;userRole?:string;userId?:number;assignedOwnerId?:number|null;minimal?:boolean;currentVersionNumber?:number;batchRuns?:RunSummary[];initialHandlingFilter?:string;onSelectRun?:(runId:number, handlingStatus?:string)=>void;onViewLatest?:()=>void;onReloadRuns?:()=>void }) {
+  const snapshot = useLoad(async signal => {
+    const data = minimal
+      ? await request<{ items: Handling[] }>(`/api/datasets/${dataset.id}/runs/${run.run_id}/handling`, signal)
+      : { items: [] }
+    return handlingSnapshot(data, minimal ? run.violation_count : 0)
+  }, [dataset.id, run.run_id, minimal, run.violation_count])
+  const handling = {
+    ...snapshot,
+    error: snapshot.error || (!snapshot.loading && !snapshot.data ? 'Không tải được trạng thái xử lý.' : ''),
+  }
+  const handlingMap = !handling.loading && !handling.error ? handling.data?.byViolation ?? null : null
+  const handlingReady = handlingMap !== null
+  const previous = previousRuns(batchRuns, run)
   const clean=run.status==='completed'&&run.violation_count===0
   const [type, setType] = useState('')
   const [column, setColumn] = useState('')
@@ -43,17 +57,13 @@ export default function ViolationList({ dataset, run, userRole, userId, assigned
     signal => (!clean ? fetchQualitySummary(dataset.id, run.run_id, 1, 1, signal).catch(() => null) : Promise.resolve(null)),
     [dataset.id, run.run_id, clean],
   )
-  const handlingMap = useMemo(() => {
-    const map = new Map<number, Handling>()
-    for (const h of handling.data?.items ?? []) map.set(h.violation_id, h)
-    return map
-  }, [handling.data])
   const handlingStats = useMemo(() => {
+    if (!handlingMap) return null
     const total = run.violation_count ?? 0
     let inProgress = 0
     let pendingRecheck = 0
     let resolved = 0
-    for (const h of handling.data?.items ?? []) {
+    for (const h of handlingMap.values()) {
       if (h.status === 'IN_PROGRESS') inProgress += 1
       else if (h.status === 'PENDING_RECHECK') pendingRecheck += 1
       else if (h.status === 'RESOLVED') resolved += 1
@@ -61,7 +71,7 @@ export default function ViolationList({ dataset, run, userRole, userId, assigned
     const open = Math.max(0, total - inProgress - pendingRecheck - resolved)
     const handled = inProgress + pendingRecheck + resolved
     return { total, open, inProgress, pendingRecheck, resolved, handled }
-  }, [handling.data, run.violation_count])
+  }, [handlingMap, run.violation_count])
   const ruleBreakdown = useMemo(
     () =>
       (ruleSummary.data?.rules.items ?? [])
@@ -93,6 +103,7 @@ export default function ViolationList({ dataset, run, userRole, userId, assigned
   const ids = run.rule_snapshot.filter(item => (!type || item.rule_type === type) && (!column || item.columns.includes(column)) && (!rule || String(item.id) === rule)).map(item => item.id)
   const scopeKey = ids.join(',')
   const invalidRow = !!row && (!Number.isSafeInteger(Number(row)) || Number(row) < 1)
+  const filterBlocked = !!handlingStatus && !handlingReady
   const serverPaged = !q && !handlingStatus && (!scoped || ids.length <= 1)
   const url = (id?: number) => `/api/datasets/${dataset.id}/runs/${run.run_id}/violations?${new URLSearchParams({ ...(row ? { row_number: row } : {}), ...(id !== undefined ? { rule_id_snapshot: String(id) } : {}) })}`
   async function allFiltered(signal: AbortSignal) {
@@ -106,6 +117,7 @@ export default function ViolationList({ dataset, run, userRole, userId, assigned
     }
     return values.filter(item => {
       if (handlingStatus) {
+        if (!handlingMap) return false
         const st = handlingMap.get(item.id)?.status ?? 'OPEN'
         if (st !== handlingStatus) return false
       }
@@ -115,12 +127,13 @@ export default function ViolationList({ dataset, run, userRole, userId, assigned
   }
   const list = useLoad(async signal => {
     if (invalidRow || scoped && !ids.length) return { items: [], total: 0, page, page_size: 10 }
+    if (filterBlocked) return null
     if (serverPaged) return request<Page<Violation>>(`${url(scoped ? ids[0] : undefined)}&page=${page}&page_size=10`, signal)
     const items = await allFiltered(signal)
     return { items: items.slice((page - 1) * 10, page * 10), total: items.length, page, page_size: 10 }
-  }, [dataset.id, run.run_id, page, type, column, rule, row, q, handlingStatus, handlingMap, scopeKey, invalidRow, serverPaged])
+  }, [dataset.id, run.run_id, page, type, column, rule, row, q, handlingStatus, handlingMap, filterBlocked, scopeKey, invalidRow, serverPaged])
   async function exportReport(format: 'csv' | 'json' | 'xlsx') {
-    if (exportLock.current) return
+    if (exportLock.current || (format === 'csv' && filterBlocked)) return
     exportLock.current = true; setExporting(true); setExportError(''); setExportSuccess('')
     const controller = new AbortController(); exportController.current = controller
     try {
@@ -144,12 +157,12 @@ export default function ViolationList({ dataset, run, userRole, userId, assigned
   const pageItems = list.data?.items ?? []
   const drawerIndex = drawer ? pageItems.findIndex(item => item.id === drawer.violationId) : -1
   const supervisor = userRole === 'admin' || userRole === 'data_steward'
-  const canBulkHandle = minimal && !clean && (supervisor || userRole === 'data_owner') && canOperateBatch(userRole ?? '', userId, assignedOwnerId)
+  const canBulkHandle = handlingReady && minimal && !clean && (supervisor || userRole === 'data_owner') && canOperateBatch(userRole ?? '', userId, assignedOwnerId)
   const pageIds = pageItems.map(i => i.id)
   const allPageSelected = pageIds.length > 0 && pageIds.every(id => selectedIds.includes(id))
-  const claimableSelected = selectedIds.filter(id => !handlingMap.has(id))
+  const claimableSelected = handlingMap ? selectedIds.filter(id => !handlingMap.has(id)) : []
   const reportableSelected = selectedIds.filter(id => {
-    const h = handlingMap.get(id)
+    const h = handlingMap?.get(id)
     return h?.status === 'IN_PROGRESS' && (supervisor || h.assignee_id === userId)
   })
   function toggleSelect(id: number) {
@@ -161,7 +174,7 @@ export default function ViolationList({ dataset, run, userRole, userId, assigned
   }
   async function runBulk(action: 'claim' | 'report_fixed') {
     const targets = action === 'claim' ? claimableSelected : reportableSelected
-    if (!targets.length || bulkBusy) return
+    if (!canBulkHandle || !handlingMap || !targets.length || bulkBusy) return
     setBulkBusy(true)
     setBulkFeedback(null)
     let okCount = 0
@@ -213,21 +226,7 @@ export default function ViolationList({ dataset, run, userRole, userId, assigned
     window.addEventListener('keydown', onKey)
     return () => { document.removeEventListener('pointerdown', onOutside, true); window.removeEventListener('keydown', onKey) }
   }, [exportMenuOpen])
-  // P0.1: Check previous completed runs for PENDING_RECHECK issues when current run is clean
-  const prevPending = useLoad(async signal => {
-    if (!minimal || !clean || !run.is_current) return null
-    const prevCandidates = batchRuns
-      .filter(r => r.run_id !== run.run_id && r.status === 'completed' && (r.error_row_count ?? 0) > 0)
-      .sort((a, b) => b.run_id - a.run_id)
-    for (const prev of prevCandidates.slice(0, 3)) {
-      const data = await request<{ items: Handling[] }>(`/api/datasets/${dataset.id}/runs/${prev.run_id}/handling`, signal).catch(() => ({ items: [] }))
-      const pendingCount = data.items.filter(h => h.status === 'PENDING_RECHECK').length
-      if (pendingCount > 0) return { run: prev, count: pendingCount }
-    }
-    return null
-  }, [minimal, clean, run.is_current, run.run_id, dataset.id, batchRuns.length])
-  const fmtViPct = (value: number) => `${value.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`
-  const fmtDonutPct = (value: number) => `${value.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`
+  const fmtViPct = percent
   const totalRowsCount = run.total_rows ?? 0
   const errorRowCount = run.error_row_count ?? 0
   const cleanRowCount = Math.max(0, totalRowsCount - errorRowCount)
@@ -239,6 +238,7 @@ export default function ViolationList({ dataset, run, userRole, userId, assigned
   const failArc = (errorRate / 100) * donutCirc
   const extraFilterCount = [type, column, rule, row, search.trim()].filter(Boolean).length
   const statusPillMeta = (st?: string) => {
+    if (!handlingReady) return { tone: 'neutral', label: handling.loading ? 'Đang tải…' : 'Chưa xác định' }
     if (st === 'RESOLVED') return { tone: 'success', label: 'Đã đóng' }
     if (st === 'PENDING_RECHECK') return { tone: 'primary', label: 'Chờ xác minh' }
     if (st === 'IN_PROGRESS') return { tone: 'warning', label: 'Đang xử lý' }
@@ -257,7 +257,7 @@ export default function ViolationList({ dataset, run, userRole, userId, assigned
             <FileSpreadsheet size={15} /> Xuất Excel (.xlsx)
           </button>
           {!clean && (
-            <button type="button" role="menuitem" disabled={list.loading || !!list.error || exporting || invalidRow || q !== search} onClick={() => { setExportMenuOpen(false); void exportReport('csv') }}>
+            <button type="button" role="menuitem" disabled={filterBlocked || list.loading || !!list.error || exporting || invalidRow || q !== search} onClick={() => { setExportMenuOpen(false); void exportReport('csv') }}>
               <Download size={15} /> Xuất CSV lỗi (.csv)
             </button>
           )}
@@ -293,7 +293,7 @@ export default function ViolationList({ dataset, run, userRole, userId, assigned
                   />
                 )}
               </svg>
-              <span className={`mvp-result-donut-center ${clean ? 'is-ok' : ''}`}>{fmtDonutPct(passRate)}</span>
+              <span className={`mvp-result-donut-center ${clean ? 'is-ok' : ''}`}>{fmtViPct(passRate)}</span>
             </div>
             <div className="mvp-result-donut-info">
               <div className="mvp-result-compact-title">
@@ -347,18 +347,15 @@ export default function ViolationList({ dataset, run, userRole, userId, assigned
         {run.rules_changed && <Notice kind="warning">Kết quả dùng bộ quy tắc cũ; không đưa vào KPI hiện tại.</Notice>}
         {exportError && <Notice kind="error">{exportError}</Notice>}
         {exportSuccess && <Notice kind="success">{exportSuccess}</Notice>}
-        {clean && prevPending.data && onSelectRun && (
-          <Notice
-            kind="warning"
-            action={
-              <Button tone="secondary" onClick={() => onSelectRun(prevPending.data!.run.run_id, 'PENDING_RECHECK')}>
-                Xem lỗi chờ xác minh
-              </Button>
-            }
-          >
-            Còn <strong>{number(prevPending.data.count)}</strong> lỗi đang chờ xác minh tại phiên bản trước (v{prevPending.data.run.version_number} · {runLabel(prevPending.data.run)}).
+        {onReloadRuns && incompleteHistory(batchRuns, run) && (
+          <Notice kind="warning" action={<Button onClick={onReloadRuns}>Tải lại lịch sử</Button>}>
+            Lịch sử kiểm tra chưa đầy đủ. Chưa thể đối chiếu hết hồ sơ chờ xác minh.
           </Notice>
         )}
+        {previous.length > 0 && onSelectRun && <PreviousPending
+          key={`${dataset.id}:${run.run_id}:${previous.map(r => r.run_id).join(',')}`}
+          datasetId={dataset.id} runs={previous} select={onSelectRun}
+        />}
       </section>
 
       {!clean && ruleBreakdown.length > 0 && <section className="panel dg-rule-breakdown" aria-label="Quy tắc có nhiều vi phạm">
@@ -373,7 +370,7 @@ export default function ViolationList({ dataset, run, userRole, userId, assigned
         <section className="panel violation-list mvp-results-table-pane" data-clean={clean}>
           <div className="mvp-results-action-bar">
             <div className="mvp-status-pill-bar" role="group" aria-label="Lọc nhanh theo trạng thái xử lý">
-              {(
+              {!handlingStats ? <span role="status">{handling.loading ? 'Đang tải trạng thái xử lý…' : 'Trạng thái xử lý · Chưa xác định'}</span> : (
                 [
                   { key: '', label: 'Tất cả', count: handlingStats.total },
                   { key: 'OPEN', label: 'Chưa xử lý', count: handlingStats.open },
@@ -414,9 +411,9 @@ export default function ViolationList({ dataset, run, userRole, userId, assigned
             </div>
           )}
           {invalidRow && <Notice kind="error">Số bản ghi phải là số nguyên từ 1 trở lên.</Notice>}
-          {handling.error && <Notice kind="error" action={<Button onClick={handling.reload}>Tải lại trạng thái xử lý</Button>}>{handling.error}</Notice>}
+          {handling.error && <Notice kind="error" action={<Button onClick={handling.reload}>Thử lại trạng thái</Button>}>{handling.error} {filterBlocked && "Chưa thể áp dụng bộ lọc trạng thái."}</Notice>}
           <LoadState loading={list.loading} error={list.error} retry={list.reload} />
-          {list.data && (list.data.items.length ? (
+          {!filterBlocked && list.data && (list.data.items.length ? (
             <>
               <div className="table-scroll">
                 <table className="mvp-violations-compact-table">
@@ -433,7 +430,7 @@ export default function ViolationList({ dataset, run, userRole, userId, assigned
                     {list.data.items.map(item => {
                       const isActive = drawer?.violationId === item.id
                       const isHighlighted = !isActive && (highlightedViolationId === item.id || highlightedRow === item.row_number)
-                      const hState = handlingMap.get(item.id)
+                      const hState = handlingMap?.get(item.id)
                       const pill = statusPillMeta(hState?.status)
                       return (
                         <tr
@@ -521,7 +518,7 @@ export default function ViolationList({ dataset, run, userRole, userId, assigned
           {!clean&&<details><summary>Cách xác định số bản ghi</summary><p>Bản ghi 1 là bản ghi dữ liệu đầu tiên sau dòng tiêu đề, không phải số dòng vật lý của file.</p></details>}
         </div>
         <div className="button-row">
-          {!clean&&<Button disabled={list.loading || !!list.error || exporting || invalidRow || q !== search} onClick={() => void exportReport('csv')}><Download size={16} />Xuất CSV lỗi</Button>}
+          {!clean&&<Button disabled={filterBlocked || list.loading || !!list.error || exporting || invalidRow || q !== search} onClick={() => void exportReport('csv')}><Download size={16} />Xuất CSV lỗi</Button>}
           <Button disabled={exporting} onClick={() => void exportReport('xlsx')}><FileSpreadsheet size={16} />Xuất Excel</Button>
           <Button tone="ghost" disabled={exporting} onClick={() => void exportReport('json')}><Download size={15} />JSON</Button>
         </div>
@@ -574,7 +571,7 @@ export default function ViolationList({ dataset, run, userRole, userId, assigned
           </div>
         </div>
       )}
-      {minimal && !clean && handlingStats.total > 0 && (
+      {minimal && !clean && handlingStats && handlingStats.total > 0 && (
         <div className="mvp-handling-progress-bar" aria-label="Tiến độ xử lý lỗi thủ công">
           <div className="mvp-handling-progress-head">
             <strong>
@@ -582,7 +579,7 @@ export default function ViolationList({ dataset, run, userRole, userId, assigned
               {Math.round((handlingStats.resolved / handlingStats.total) * 100)}%)
             </strong>
             <div className="mvp-handling-chips">
-              {(
+              {!handlingStats ? <span role="status">{handling.loading ? 'Đang tải trạng thái xử lý…' : 'Trạng thái xử lý · Chưa xác định'}</span> : (
                 [
                   { key: 'OPEN', label: 'Chưa xử lý', count: handlingStats.open, cls: 'is-open' },
                   { key: 'IN_PROGRESS', label: 'Đang xử lý', count: handlingStats.inProgress, cls: 'is-progress' },
@@ -613,7 +610,7 @@ export default function ViolationList({ dataset, run, userRole, userId, assigned
           </div>
         </div>
       )}
-      {!clean&&<details className="violation-filters result-disclosure" open={!clean}><summary>Bộ lọc lỗi</summary><div className="filter-bar"><Field label="Loại kiểm tra"><select value={type} onChange={event => { setType(event.target.value); setPage(1) }}><option value="">Tất cả loại lỗi</option>{[...new Set(run.rule_snapshot.map(item => item.rule_type))].map(value => <option key={value} value={value}>{ruleLabels[value] ?? value}</option>)}</select></Field><Field label="Trường dữ liệu"><select value={column} onChange={event => { setColumn(event.target.value); setPage(1) }}><option value="">Tất cả trường</option>{dataset.columns.map(item => <option key={item.id}>{item.name}</option>)}</select></Field><Field label="Quy tắc đã áp dụng"><select value={rule} onChange={event => { setRule(event.target.value); setPage(1) }}><option value="">Tất cả quy tắc</option>{run.rule_snapshot.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>{minimal&&<Field label="Trạng thái xử lý"><select value={handlingStatus} onChange={event => { setHandlingStatus(event.target.value); setPage(1) }}><option value="">Tất cả trạng thái</option>{Object.entries(handlingLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></Field>}<Field label="Số bản ghi"><input type="number" min="1" step="1" placeholder="Tất cả" value={row} onChange={event => { setRow(event.target.value); setPage(1) }} /></Field><Field label="Tìm nội dung lỗi"><input type="search" placeholder="Tìm nội dung…" value={search} onChange={event => { setSearch(event.target.value); setPage(1) }} /></Field><Button tone="ghost" onClick={reset}><RefreshCw size={15} />Đặt lại</Button></div></details>}
+      {!clean&&<details className="violation-filters result-disclosure" open={!clean}><summary>Bộ lọc lỗi</summary><div className="filter-bar"><Field label="Loại kiểm tra"><select value={type} onChange={event => { setType(event.target.value); setPage(1) }}><option value="">Tất cả loại lỗi</option>{[...new Set(run.rule_snapshot.map(item => item.rule_type))].map(value => <option key={value} value={value}>{ruleLabels[value] ?? value}</option>)}</select></Field><Field label="Trường dữ liệu"><select value={column} onChange={event => { setColumn(event.target.value); setPage(1) }}><option value="">Tất cả trường</option>{dataset.columns.map(item => <option key={item.id}>{item.name}</option>)}</select></Field><Field label="Quy tắc đã áp dụng"><select value={rule} onChange={event => { setRule(event.target.value); setPage(1) }}><option value="">Tất cả quy tắc</option>{run.rule_snapshot.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>{minimal&&<Field label="Trạng thái xử lý"><select disabled={!handlingReady} value={handlingStatus} onChange={event => { setHandlingStatus(event.target.value); setPage(1) }}><option value="">Tất cả trạng thái</option>{Object.entries(handlingLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></Field>}<Field label="Số bản ghi"><input type="number" min="1" step="1" placeholder="Tất cả" value={row} onChange={event => { setRow(event.target.value); setPage(1) }} /></Field><Field label="Tìm nội dung lỗi"><input type="search" placeholder="Tìm nội dung…" value={search} onChange={event => { setSearch(event.target.value); setPage(1) }} /></Field><Button tone="ghost" onClick={reset}><RefreshCw size={15} />Đặt lại</Button></div></details>}
       {invalidRow && <Notice kind="error">Số bản ghi phải là số nguyên từ 1 trở lên.</Notice>}{!serverPaged && <p className="helper-text panel-pad">Bộ lọc loại, trường hoặc nội dung được áp dụng trên toàn bộ các vi phạm thuộc quy tắc/bản ghi đã chọn, không chỉ trang đang xem.</p>}
       {minimal&&handling.error&&<Notice kind="error" action={<Button onClick={handling.reload}>Tải lại trạng thái xử lý</Button>}>{handling.error}</Notice>}
       {bulkFeedback && <Notice kind={bulkFeedback.kind}>{bulkFeedback.text}</Notice>}
@@ -637,7 +634,7 @@ export default function ViolationList({ dataset, run, userRole, userId, assigned
           </div>
         </div>
       )}
-      <LoadState loading={list.loading} error={list.error} retry={list.reload} />{list.data && (list.data.items.length ? <><div className="table-scroll"><table><thead><tr>{canBulkHandle && <th className="mvp-check-col"><input type="checkbox" aria-label="Chọn tất cả lỗi trên trang này" checked={allPageSelected} onChange={toggleSelectPage} /></th>}<th>Bản ghi</th><th>Trường / giá trị</th><th>Loại lỗi</th><th>Quy tắc và gợi ý</th>{minimal&&<th>Xử lý lỗi</th>}<th scope="col">Thao tác</th></tr></thead><tbody>{list.data.items.map(item => {
+      <LoadState loading={list.loading} error={list.error} retry={list.reload} />{!filterBlocked && list.data && (list.data.items.length ? <><div className="table-scroll"><table><thead><tr>{canBulkHandle && <th className="mvp-check-col"><input type="checkbox" aria-label="Chọn tất cả lỗi trên trang này" checked={allPageSelected} onChange={toggleSelectPage} /></th>}<th>Bản ghi</th><th>Trường / giá trị</th><th>Loại lỗi</th><th>Quy tắc và gợi ý</th>{minimal&&<th>Xử lý lỗi</th>}<th scope="col">Thao tác</th></tr></thead><tbody>{list.data.items.map(item => {
         const isActive = drawer?.violationId === item.id
         const isHighlighted = !isActive && (highlightedViolationId === item.id || highlightedRow === item.row_number)
         const isChecked = selectedIds.includes(item.id)

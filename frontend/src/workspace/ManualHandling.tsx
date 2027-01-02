@@ -23,7 +23,7 @@ export default function ManualHandling({datasetId,runId,violationId,state,role,u
  },[supervisor,loading,error,state?.status,userId,datasetId,runId,violationId,inDrawer,onOpenDrawer])
  const base=`/api/datasets/${datasetId}/runs/${runId}/violations/${violationId}/handling`
  async function send(status?:string,note=''){
-  if(lock.current||!scopeAllowed)return false;lock.current=true;setBusy(true);setMessage('')
+  if(loading||error||lock.current||!scopeAllowed)return false;lock.current=true;setBusy(true);setMessage('')
   try{await businessFetch(base+(status?'/status':'/claim'),{method:status?'PATCH':'POST',headers:{'Content-Type':'application/json'},...(status?{body:JSON.stringify({status,note,expected_revision:state!.revision})}:{})},async r=>{const d=await r.json();if(!r.ok)throw Error(d.error?.message??'Không cập nhật được trạng thái xử lý.')});reload();return true}catch(e){setMessage(e instanceof Error?e.message:'Không cập nhật được trạng thái xử lý.');reload();return false}finally{lock.current=false;setBusy(false)}
  }
  function triggerReason(nextAction:ReasonAction){
@@ -34,9 +34,12 @@ export default function ManualHandling({datasetId,runId,violationId,state,role,u
   if(!inDrawer&&onOpenDrawer){onOpenDrawer('history');return}
   setHistory(v=>!v)
  }
+ if(loading||error)return <div className="form-stack mvp-handling-box" role="status">
+  {loading?'Đang tải trạng thái…':<><strong>Trạng thái xử lý · Chưa xác định</strong><Button onClick={reload}>Thử lại trạng thái</Button></>}
+ </div>
  return <div className="form-stack mvp-handling-box" data-handling-violation={violationId}>
   <div className="mvp-handling-status-line">
-   <strong>{loading?'Đang tải trạng thái':error?'Chưa xác định trạng thái':labels[state?.status??'OPEN']}</strong>
+   <strong>{labels[state?.status??'OPEN']}</strong>
    {state&&<small>Người nhận: {state.assignee_name} · {date(state.claimed_at)}</small>}
   </div>
   {message&&<Notice kind="error">{message}</Notice>}
@@ -46,11 +49,11 @@ export default function ManualHandling({datasetId,runId,violationId,state,role,u
    {state?.status==='PENDING_RECHECK'&&supervisor&&<><Button onClick={()=>triggerReason('RESOLVED')}>Đóng lỗi</Button><Button onClick={()=>triggerReason('IN_PROGRESS')}>Trả lại xử lý</Button></>}
    {state&&<Button tone="ghost" onClick={triggerHistory}>{inDrawer&&history?'Ẩn lịch sử xử lý':'Lịch sử xử lý'}</Button>}
   </div>
-  {state?.status==='IN_PROGRESS'&&<small>Sửa dữ liệu bên ngoài rồi báo đã sửa. Đây là lỗi của lần kiểm tra đang xem.</small>}
+  {state?.status==='IN_PROGRESS'&&writer&&<small>Sửa dữ liệu bên ngoài rồi báo đã sửa. Đây là lỗi của lần kiểm tra đang xem.</small>}
   {state?.status==='PENDING_RECHECK'&&<small>Chờ Data Steward xác minh; chưa được coi là đã khắc phục.</small>}
   {state?.status==='RESOLVED'&&<small>Đóng theo xác minh thủ công, không thay kết quả kiểm tra gốc.</small>}
-  {inDrawer&&action&&<ReasonInline key={action} scope={scope} action={action} close={()=>setAction('')} busy={busy} save={async note=>{const ok=await send(action,note);return ok}}/>}
-  {!inDrawer&&action&&<Reason scope={scope} action={action} close={()=>setAction('')} busy={busy} save={async note=>{const ok=await send(action,note);return ok}}/>}
+  {inDrawer&&action&&supervisor&&state?.status==='PENDING_RECHECK'&&<ReasonInline key={action} scope={scope} action={action} close={()=>setAction('')} busy={busy} save={async note=>{const ok=await send(action,note);return ok}}/>}
+  {!inDrawer&&action&&supervisor&&state?.status==='PENDING_RECHECK'&&<Reason scope={scope} action={action} close={()=>setAction('')} busy={busy} save={async note=>{const ok=await send(action,note);return ok}}/>}
   {inDrawer&&state&&(history||state.events.length>0)&&<section className="mvp-drawer-history" aria-label="Lịch sử xử lý lỗi"><h4>Lịch sử xử lý lỗi ({state.events.length})</h4><div className="manual-handling-history">{state.events.map(e=><article key={e.id}><strong>{labels[e.from_status]??e.from_status} → {labels[e.to_status]??e.to_status}</strong><p>{e.actor_label} · {date(e.created_at)}</p><p>{e.note||'Không có ghi chú thêm.'}</p></article>)}</div></section>}
   {!inDrawer&&history&&state&&<Dialog title="Lịch sử xử lý lỗi" onClose={()=>setHistory(false)}><div className="manual-handling-history">{state.events.map(e=><article key={e.id}><strong>{labels[e.from_status]} → {labels[e.to_status]}</strong><p>{e.actor_label} · {date(e.created_at)}</p><p>{e.note||'Không có ghi chú thêm.'}</p></article>)}</div></Dialog>}
  </div>

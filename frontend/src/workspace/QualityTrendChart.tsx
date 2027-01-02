@@ -41,7 +41,7 @@ export default function QualityTrendChart({ datasetId }: { datasetId: number }) 
   const width = 760
   const height = 190
   const padL = 48
-  const padR = 20
+  const padR = 34
   const padT = 16
   const padB = 30
   const plotW = width - padL - padR
@@ -72,16 +72,11 @@ export default function QualityTrendChart({ datasetId }: { datasetId: number }) 
   const isPassMetric = metric === 'pass_rate'
 
   return (
-    <section className="panel panel-pad mvp-trend-card" aria-label="Biểu đồ xu hướng chất lượng">
-      <div className="mvp-trend-header">
-        <div>
-          <h2>
-            <TrendingUp size={17} aria-hidden="true" /> Xu hướng chất lượng ({number(points.length)} lần kiểm tra gần nhất)
-          </h2>
-          <p className="helper-text">
-            Di chuột qua từng điểm để xem chi tiết, hoặc bấm để mở kết quả lần kiểm tra tương ứng.
-          </p>
-        </div>
+    <details className="panel dg-trend">
+      <summary><TrendingUp size={17} aria-hidden="true" /> Xu hướng chất lượng · {number(points.length)} lần kiểm tra gần nhất</summary>
+      <div className="mvp-trend-card">
+       <div className="mvp-trend-header">
+        <p className="helper-text">Trục ngang hiển thị mã lần kiểm tra. Chọn một điểm để mở kết quả.</p>
         <div className="mvp-segmented" role="tablist" aria-label="Chỉ số xu hướng">
           <button
             type="button"
@@ -148,7 +143,13 @@ export default function QualityTrendChart({ datasetId }: { datasetId: number }) 
                   className={`mvp-trend-dot ${isPassMetric ? 'is-pass' : 'is-error'} ${isSelected ? 'is-active' : ''}`}
                   tabIndex={0}
                   role="button"
-                  aria-label={`Phiên bản v${c.point.version_number}, đạt chuẩn ${percent(c.point.pass_rate)}, ${c.point.error_row_count} dòng lỗi`}
+                  aria-label={`Lần #${c.point.run_id}, ${date(c.point.started_at)}, phiên bản v${c.point.version_number}, đạt chuẩn ${percent(c.point.pass_rate)}, ${c.point.error_row_count} dòng lỗi`}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      location.hash = `#/datasets/${datasetId}/runs/${c.point.run_id}`
+                    }
+                  }}
                   onMouseEnter={() => setActiveIdx(idx)}
                   onFocus={() => setActiveIdx(idx)}
                   onClick={() => {
@@ -157,7 +158,7 @@ export default function QualityTrendChart({ datasetId }: { datasetId: number }) 
                 />
                 {showLabel && (
                   <text x={c.x} y={height - 8} textAnchor="middle" className="mvp-trend-axis-label">
-                    v{c.point.version_number}
+                    #{c.point.run_id}
                   </text>
                 )}
               </g>
@@ -192,6 +193,7 @@ export default function QualityTrendChart({ datasetId }: { datasetId: number }) 
           <ArrowUpRight size={14} />
         </a>
       </div>
-    </section>
+      </div>
+    </details>
   )
 }
